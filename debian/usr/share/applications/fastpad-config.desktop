@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=FastPad - Settings
+Name[pt_BR]=FastPad - Configurações
+GenericName=Controller settings
+GenericName[pt_BR]=Configurações de controles
+Comment=Configure controllers, applications and confirmations
+Comment[pt_BR]=Configure controles, aplicativos e confirmações
+Exec=fastpad-config
+Icon=fastpad
+Terminal=false
+Categories=Settings;Game;Utility;
+StartupNotify=true
+StartupWMClass=fastpad-config
+X-AppInstall-Package=fastpad

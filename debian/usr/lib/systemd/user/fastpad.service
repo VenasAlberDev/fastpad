@@ -1,0 +1,19 @@
+[Unit]
+Description=FastPad - chooses applications when a controller connects
+After=graphical-session.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/fastpad-monitor
+Restart=on-failure
+RestartSec=8
+KillMode=control-group
+Environment=PYTHONUNBUFFERED=1
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

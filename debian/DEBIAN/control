@@ -1,0 +1,13 @@
+Package: fastpad
+Section: games
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-3.0, python3-evdev, python3-pyudev, systemd, udev, procps, python3-cairo, python3-gi-cairo
+Recommends: xdotool, wmctrl, x11-utils, onboard
+Conflicts: gamepad-launcher
+Replaces: gamepad-launcher
+Maintainer: FastPad Project
+Description: Chooses and starts applications when a controller is connected
+ FastPad shows application choices when it detects a controller.
+ The choice is made with the gamepad, with analog stick support and optional
+ confirmation. Includes a GTK settings program and detailed logs for diagnosis.

@@ -1,0 +1,121 @@
+/* Aparência do Launcher (GTK 3 CSS). As cores usadas em mais de um lugar têm nome aqui em cima. */
+@define-color app_window_background #171a20;
+@define-color app_text_strong #ffffff;
+@define-color app_text #f4f5f7;
+@define-color app_text_body #c8cbd2;
+@define-color app_text_control #e5e7eb;
+@define-color app_text_soft #d1d5db;
+@define-color app_text_hint #9ca3af;
+@define-color app_control_hover #303640;
+@define-color app_control_border #64748b;
+@define-color app_choice_background #555b66;
+@define-color app_choice_yes #16a34a;
+@define-color app_choice_no #dc2626;
+
+/* `.background`: toda janela e popover do GTK, inclusive as caixas de aviso, que não são `window` nem `dialog`. */
+window, .background, menu { background-color: @app_window_background; color: @app_text; }
+.heading { font-size: 27px; font-weight: 800; color: @app_text_strong; }
+.gear-glyph { font-size: 30px; font-weight: 700; color: @app_text_control; }
+.settings-key-hint { color: @app_text_control; background-color: @app_control_hover; border: 1px solid @app_control_border; border-radius: 13px; font-size: 11px; font-weight: 700; padding: 2px 5px; }
+.body { font-size: 16px; color: @app_text_body; }
+.button-caption { font-size: 11px; color: #f1f5f9; }
+.choice-title { font-size: 28px; font-weight: 800; color: @app_text_strong; }
+.checkbox-caption { color: @app_text_control; font-size: 13px; }
+.button-glyph {
+    min-width: 21px; min-height: 21px; padding: 1px;
+    color: @app_text_strong; background-color: #252b35;
+    border: 1px solid rgba(255,255,255,0.24); border-radius: 12px;
+    font-size: 11px; font-weight: 800;
+}
+.key-hint { color: @app_text_soft; font-size: 11px; }
+.edge-fade-left {
+    background-image: linear-gradient(to right, rgba(23,26,32,0.96), rgba(23,26,32,0.72) 30%, rgba(23,26,32,0.0));
+}
+.edge-fade-right {
+    background-image: linear-gradient(to left, rgba(23,26,32,0.96), rgba(23,26,32,0.72) 30%, rgba(23,26,32,0.0));
+}
+
+/* GTK themes may paint hovered/active buttons white. Override every state. */
+button.choice,
+button.choice:hover,
+button.choice:active,
+button.choice:focus,
+button.choice:backdrop,
+button.choice.unselected,
+button.choice.unselected:hover,
+button.choice.unselected:active,
+button.choice.unselected:focus,
+button.choice.unselected:backdrop {
+    min-height: 68px; min-width: 230px; padding: 5px 8px; border-radius: 13px;
+    font-size: 19px; font-weight: 700; color: #f3f4f6;
+    background-color: @app_choice_background; background-image: none;
+    border: 0; box-shadow: none; text-shadow: none;
+    -gtk-icon-shadow: none;
+}
+button.choice.selected.yes,
+button.choice.selected.yes:hover,
+button.choice.selected.yes:active,
+button.choice.selected.yes:focus,
+button.choice.selected.yes:backdrop {
+    color: @app_text_strong; background-color: @app_choice_yes; background-image: none;
+    border: 0; box-shadow: none; text-shadow: none;
+}
+button.choice.selected.no,
+button.choice.selected.no:hover,
+button.choice.selected.no:active,
+button.choice.selected.no:focus,
+button.choice.selected.no:backdrop {
+    color: @app_text_strong; background-color: @app_choice_no; background-image: none;
+    border: 0; box-shadow: none; text-shadow: none;
+}
+button.settings-button,
+button.settings-button:hover,
+button.settings-button:active,
+button.settings-button:focus,
+button.settings-button:backdrop {
+    min-width: 42px; min-height: 36px; padding: 2px;
+    color: @app_text_soft; background-color: transparent; background-image: none;
+    border: 2px solid transparent; border-radius: 10px;
+    box-shadow: none; text-shadow: none;
+}
+button.settings-button:hover { color: @app_text_strong; background-color: @app_control_hover; }
+button.settings-button.focused { color: @app_text_strong; background-color: #3b4655; border-color: @app_text_soft; }
+button:focus { outline: none; box-shadow: none; }
+/* Avisos: o mesmo botão do configurador (`button` em config.css). */
+messagedialog button {
+    min-width: 20px; min-height: 42px; padding: 7px 14px; border: 2px solid @app_control_border; border-radius: 8px;
+    color: #f4f7fb; background-color: #303d4d; background-image: none; box-shadow: none; text-shadow: none;
+}
+messagedialog button:hover, messagedialog button:focus {
+    color: @app_text_strong; background-color: #3c4d62; border-color: #93c5fd;
+}
+messagedialog button:active { color: @app_text_strong; background-color: #1d4ed8; border-color: #93c5fd; }
+/* Barra de título dos avisos: a escura, como no configurador (`headerbar` em config.css). */
+headerbar {
+    color: @app_text_control; background-color: @app_window_background; background-image: none;
+    border: 0; border-bottom: 1px solid @app_control_border; box-shadow: none; min-height: 36px;
+}
+headerbar label { color: @app_text_control; font-weight: 700; }
+headerbar button {
+    color: @app_text_control; background-color: @app_control_hover; background-image: none;
+    border: 1px solid @app_control_border; box-shadow: none; min-width: 34px; min-height: 30px; padding: 0;
+}
+checkbutton { color: @app_text_control; font-size: 14px; }
+/* Desmarcada, a imagem do tema é uma caixa branca; a nossa é a do configurador. */
+check { background-color: #263241; background-image: none; border: 1px solid #8a9bb0; }
+check:not(:checked) { -gtk-icon-source: none; }
+check:checked { background-color: #2563eb; border-color: #93c5fd; }
+.hint { font-size: 12px; color: @app_text_hint; }
+.app-version { font-size: 11px; color: #a3b1c4; }
+.empty-list { font-size: 18px; color: @app_text_soft; }
+
+/* Cartões: base comum. As cores de cada cartão saem do ícone do aplicativo (ui/launcher) e os estados
+   "em execução", "fechando" e "encerrado" ficam em launcher-card-states.css, aplicado depois delas. */
+button.app-card, button.app-card:hover, button.app-card:active,
+button.app-card:focus, button.app-card:backdrop {
+    min-width: 170px; min-height: 180px; padding: 14px 12px;
+    border-radius: 17px; background-color: transparent; background-image: linear-gradient(to bottom, #353d49, #202630);
+    border: 2px solid #788596;
+    box-shadow: 0 7px 14px rgba(0,0,0,0.44), inset 0 1px 0 rgba(255,255,255,0.12);
+    text-shadow: none;
+}

@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+# Idioma das mensagens, o mesmo que o programa usa: o primeiro definido de LANGUAGE, LC_ALL,
+# LC_MESSAGES e LANG. Português quando começa por "pt"; inglês em qualquer outro caso.
+case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in pt*) GL_PT=1 ;; *) GL_PT=0 ;; esac
+# msg INGLÊS PORTUGUÊS: o texto no idioma do sistema.
+msg() { if [ "$GL_PT" -eq 1 ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+case "${1:-}" in
+    configure)
+        if command -v udevadm >/dev/null 2>&1; then
+            udevadm control --reload-rules || true
+            udevadm trigger --subsystem-match=input --action=change || true
+        fi
+        if [ -x /usr/lib/fastpad/package-session-hook.sh ]; then
+            /usr/lib/fastpad/package-session-hook.sh start
+        else
+            echo "FastPad: $(msg "ERROR: the session helper was not installed." "ERRO: helper de sessão não foi instalado.")" >&2
+            exit 1
+        fi
+        ;;
+esac
+exit 0

@@ -1,0 +1,29 @@
+#!/bin/sh
+set -u
+HOOK=/usr/lib/fastpad/package-session-hook.sh
+# Idioma das mensagens, o mesmo que o programa usa: o primeiro definido de LANGUAGE, LC_ALL,
+# LC_MESSAGES e LANG. Português quando começa por "pt"; inglês em qualquer outro caso.
+case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in pt*) GL_PT=1 ;; *) GL_PT=0 ;; esac
+# msg INGLÊS PORTUGUÊS: o texto no idioma do sistema.
+msg() { if [ "$GL_PT" -eq 1 ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+case "${1:-}" in
+    remove)
+        # Cinnamon/Software Manager and apt both reach this DPKG lifecycle hook.
+        # Stop every per-user service/process before dpkg deletes the system-wide
+        # unit and autostart entry. User data (~/.config/fastpad,
+        # ~/.local/state/fastpad) is preserved.
+        if [ -x "$HOOK" ]; then
+            if ! "$HOOK" remove; then
+                echo "FastPad: $(msg "ERROR: stopping the user processes was not confirmed. The removal was stopped so the service is not left orphaned." "ERRO: a limpeza de processos/arquivos do usuário não foi confirmada. A remoção foi interrompida para não deixar o serviço órfão.")" >&2
+                exit 1
+            fi
+        fi
+        ;;
+    upgrade|deconfigure)
+        # Stop processes before replacing files, but preserve user preferences/logs.
+        if [ -x "$HOOK" ]; then
+            "$HOOK" upgrade || true
+        fi
+        ;;
+esac
+exit 0

@@ -1,0 +1,257 @@
+"""Regras de dependência da arquitetura 1.0, conferidas por AST.
+
+Aplicadas a todo o `src/`, cujos módulos são importados direto (`from input.gamepad import ...`). O
+verificador é provado contra uma árvore sintética com violações conhecidas.
+
+Camadas (pelo caminho dentro de `src/`):
+1. regras puras (`input/`, `config/schema.py`, `launcher/rules.py`): sem `gi`, `evdev`, `pyudev`,
+   `subprocess`, `fcntl` e sem tocar arquivos;
+2. integração com o sistema (`devices/`, `system/`, `config/store.py`): sem `gi`;
+3. interface (`ui/`): sem `subprocess` e sem gravar arquivos;
+4. pontos de entrada (`monitor_main.py`, `config_main.py`): nenhum módulo os importa;
+5. `ui/launcher` não importa `ui/config` e vice-versa; `ui/components` não importa nenhum dos dois;
+6. só `ui/components` cria ou herda os itens de tela do GTK (`COMPONENT_WIDGETS`): as telas usam os componentes;
+7. ninguém importa os nomes antigos dos programas; na raiz de `src/` só ficam os módulos de `ROOT_MODULES`;
+8. GTK e GDK só entram por `ui/gtk.py`, que fixa a versão 3 antes do import (beta.13: antes, texto procurado no código).
+"""
+from __future__ import annotations
+
+import ast
+import textwrap
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PACKAGE_DIR = ROOT / "src"
+
+PURE_FORBIDDEN = {"gi", "evdev", "pyudev", "subprocess", "fcntl"}
+FILE_READ_WRITE = {"read_text", "write_text", "read_bytes", "write_bytes", "mkdir", "unlink",
+                   "rmdir", "touch", "rename"}
+FILE_WRITE = {"write_text", "write_bytes", "mkdir", "unlink", "rmdir", "touch", "rename"}
+# Nomes dos programas até a 1.0.0-beta.5: não voltam.
+LOOSE_MODULES = {"controller_launcher", "config_gui"}
+ENTRY_POINTS = {"monitor_main", "config_main"}
+ROOT_MODULES = ENTRY_POINTS | {"app_info", "diagnostics", "i18n", "logging_setup", "paths"}
+
+COMPONENT_WIDGETS = {"Button", "ToggleButton", "CheckButton", "RadioButton", "MenuButton", "Entry", "SearchEntry",
+                     "TreeView", "ComboBox", "ComboBoxText", "Dialog", "MessageDialog"}
+
+
+def module_name(path: Path, package_dir: Path) -> str:
+    rel = path.relative_to(package_dir).with_suffix("")
+    parts = list(rel.parts)
+    if parts[-1] == "__init__":
+        parts.pop()
+    return ".".join(parts)
+
+
+def layer(module: str) -> str | None:
+    if _top(module) == "input" or module in ("config.schema", "launcher.rules"):
+        return "pure"
+    if _top(module) in ("devices", "system") or module == "config.store":
+        return "system"
+    if _top(module) == "ui":
+        return "ui"
+    return None
+
+
+def imported_modules(tree: ast.AST, module: str, is_package: bool) -> set[str]:
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                base = module.split(".")
+                base = base if is_package else base[:-1]
+                base = base[:len(base) - (node.level - 1)]
+                prefix = ".".join(base + ([node.module] if node.module else []))
+            else:
+                prefix = node.module or ""
+            names.add(prefix)
+            names.update(f"{prefix}.{alias.name}" for alias in node.names)
+    return names
+
+
+def _top(name: str) -> str:
+    return name.split(".", 1)[0]
+
+
+def _file_calls(tree: ast.AST, attributes: set[str], write_only: bool) -> list[str]:
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Attribute) and func.attr in attributes:
+            found.append(f"{func.attr}() na linha {node.lineno}")
+        elif isinstance(func, ast.Name) and func.id == "open":
+            mode = node.args[1] if len(node.args) > 1 else next(
+                (k.value for k in node.keywords if k.arg == "mode"), None)
+            mode_text = mode.value if isinstance(mode, ast.Constant) and isinstance(mode.value, str) else "r"
+            if not write_only or any(flag in mode_text for flag in "wax+"):
+                found.append(f"open(..., {mode_text!r}) na linha {node.lineno}")
+    return found
+
+
+def raw_widgets(tree: ast.AST) -> list[str]:
+    """Itens de tela criados (`Gtk.Button()`, `Gtk.Button.new_with_label()`, `Button()` importado do gi) ou herdados."""
+    imported = {alias.asname or alias.name: alias.name for node in ast.walk(tree)
+                if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("gi.repository.Gtk")
+                for alias in node.names}
+
+    def widget(node):
+        if isinstance(node, ast.Name):
+            return imported.get(node.id)
+        if not isinstance(node, ast.Attribute):
+            return None
+        if isinstance(node.value, ast.Name) and node.value.id == "Gtk":
+            return node.attr
+        return widget(node.value) if node.attr.startswith("new") else None
+    found = []
+    for node in ast.walk(tree):
+        used = [node.func] if isinstance(node, ast.Call) else node.bases if isinstance(node, ast.ClassDef) else []
+        found.extend(f"Gtk.{widget(each)} na linha {node.lineno}" for each in used if widget(each) in COMPONENT_WIDGETS)
+    return found
+
+
+def loose_gtk(tree: ast.AST) -> list[str]:
+    """`from gi.repository import Gtk`/`Gdk` ou `gi.require_version` fora de `ui/gtk.py`."""
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module == "gi.repository":
+            found.extend(f"importa {alias.name} sem passar por ui.gtk" for alias in node.names
+                         if alias.name in ("Gtk", "Gdk"))
+        elif isinstance(node, ast.ImportFrom) and (node.module or "").startswith(("gi.repository.Gtk", "gi.repository.Gdk.")):
+            found.append(f"importa {node.module} sem passar por ui.gtk")
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "require_version":
+            found.append("fixa versão do gi fora de ui.gtk")
+    return found
+
+
+def violations(package_dir: Path) -> list[str]:
+    problems: list[str] = []
+    if not package_dir.is_dir():
+        return problems
+    for path in sorted(package_dir.rglob("*.py")):
+        module = module_name(path, package_dir)
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        imports = imported_modules(tree, module, path.name == "__init__.py")
+        kind = layer(module)
+        tops = {_top(name) for name in imports}
+        if kind == "pure":
+            for name in sorted(tops & PURE_FORBIDDEN):
+                problems.append(f"{module}: regra pura importa {name}")
+            for call in _file_calls(tree, FILE_READ_WRITE, write_only=False):
+                problems.append(f"{module}: regra pura toca arquivo ({call})")
+        if kind == "system" and "gi" in tops:
+            problems.append(f"{module}: integração com o sistema importa gi")
+        if kind == "ui":
+            if "subprocess" in tops:
+                problems.append(f"{module}: interface abre subprocesso diretamente")
+            for call in _file_calls(tree, FILE_WRITE, write_only=True):
+                problems.append(f"{module}: interface grava arquivo ({call})")
+            if not module.startswith("ui.components"):
+                problems.extend(f"{module}: usa {each}, e não o componente" for each in raw_widgets(tree))
+        if module != "ui.gtk":
+            problems.extend(f"{module}: {each}" for each in loose_gtk(tree))
+        for name in sorted(tops & LOOSE_MODULES):
+            problems.append(f"{module}: importa o nome antigo {name}")
+        for entry in sorted(ENTRY_POINTS):
+            if module != entry and any(name == entry or name.startswith(entry + ".") for name in imports):
+                problems.append(f"{module}: importa o ponto de entrada {entry}")
+        for own, other in (("ui.launcher", "ui.config"), ("ui.config", "ui.launcher"),
+                           ("ui.components", "ui.config"), ("ui.components", "ui.launcher")):
+            if (module == own or module.startswith(own + ".")) and any(
+                    name == other or name.startswith(other + ".") for name in imports):
+                problems.append(f"{module}: {own} importa {other}")
+    return problems
+
+
+def test_src_segue_as_regras_de_dependencia():
+    assert len(list(PACKAGE_DIR.rglob("*.py"))) > 5      # não passar por falta de módulos
+    assert violations(PACKAGE_DIR) == []
+
+
+def test_na_raiz_de_src_so_os_modulos_previstos():
+    assert {path.stem for path in PACKAGE_DIR.glob("*.py")} == ROOT_MODULES
+
+
+# --- o verificador funciona (pacote sintético) -----------------------------------------------------
+def build(tmp_path: Path, files: dict[str, str]) -> Path:
+    package_dir = tmp_path / "src"
+    for rel, source in files.items():
+        path = package_dir / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(textwrap.dedent(source), encoding="utf-8")
+    return package_dir
+
+
+def test_verificador_aceita_um_pacote_que_segue_as_regras(tmp_path):
+    package_dir = build(tmp_path, {
+        "input/latch.py": "import math\nfrom config import schema\n",
+        "config/schema.py": "import json\n",
+        "config/store.py": "import fcntl\nfrom pathlib import Path\nPath('x').write_text('y')\n",
+        "devices/reader.py": "import evdev, pyudev, subprocess\n",
+        "ui/gtk.py": "import gi\ngi.require_version('Gtk', '3.0')\nfrom gi.repository import Gdk, Gtk\n",
+        "ui/common/style.py": "from ..gtk import Gtk\nfrom gi.repository import GdkX11, Gio\n",
+        "ui/components/button.py": "from ..common import style\nclass Button(Gtk.Button): pass\n",
+        "ui/config/form.py": "from ..components.button import Button\nButton()\nisinstance(1, Gtk.Button)\nGtk.Label()\n",
+        "ui/launcher/window.py": "from ui.gtk import Gtk\nfrom ..common import style\n"
+                                 "from config import store\nopen('x').read()\n",
+        "monitor_main.py": "from ui.launcher import window\nfrom devices import reader\n",
+    })
+    assert violations(package_dir) == []
+
+
+def test_verificador_acusa_cada_regra_quebrada(tmp_path):
+    package_dir = build(tmp_path, {
+        "input/latch.py": "import evdev\nfrom gi.repository import Gtk\nopen('x')\n",
+        "launcher/rules.py": "import subprocess\nfrom pathlib import Path\nPath('x').read_text()\n",
+        "config/schema.py": "import fcntl\n",
+        "system/power.py": "import gi\nimport controller_launcher\n",
+        "ui/config/editor.py": "import subprocess\nopen('x', 'w')\n"
+                               "from ui.launcher import window\n",
+        "ui/launcher/window.py": "from ..config import editor\nimport monitor_main\n",
+        "ui/components/button.py": "from ..config import editor\nfrom ui.launcher import window\n",
+        "ui/config/raw.py": "from gi.repository.Gtk import Entry\nclass Own(Gtk.Dialog): pass\nGtk.Button()\n"
+                            "Gtk.CheckButton.new_with_label('x')\nEntry()\n",
+        "ui/config/loose.py": "import gi\ngi.require_version('Gtk', '3.0')\nfrom gi.repository import Gdk\n",
+        "monitor_main.py": "",
+    })
+    found = "\n".join(violations(package_dir))
+    for expected in (
+        "input.latch: regra pura importa evdev",
+        "input.latch: importa Gtk sem passar por ui.gtk",
+        "ui.config.loose: importa Gdk sem passar por ui.gtk",
+        "ui.config.loose: fixa versão do gi fora de ui.gtk",
+        "input.latch: regra pura importa gi",
+        "input.latch: regra pura toca arquivo (open(..., 'r')",
+        "launcher.rules: regra pura importa subprocess",
+        "launcher.rules: regra pura toca arquivo (read_text()",
+        "config.schema: regra pura importa fcntl",
+        "system.power: integração com o sistema importa gi",
+        "system.power: importa o nome antigo controller_launcher",
+        "ui.config.editor: interface abre subprocesso diretamente",
+        "ui.config.editor: interface grava arquivo (open(..., 'w')",
+        "ui.config.editor: ui.config importa ui.launcher",
+        "ui.launcher.window: ui.launcher importa ui.config",
+        "ui.components.button: ui.components importa ui.config",
+        "ui.components.button: ui.components importa ui.launcher",
+        "ui.launcher.window: importa o ponto de entrada monitor_main",
+        "ui.config.raw: usa Gtk.Dialog na linha 2, e não o componente",
+        "ui.config.raw: usa Gtk.Button na linha 3, e não o componente",
+        "ui.config.raw: usa Gtk.CheckButton na linha 4, e não o componente",
+        "ui.config.raw: usa Gtk.Entry na linha 5, e não o componente",
+    ):
+        assert expected in found, f"faltou: {expected}\nachados:\n{found}"
+
+
+def test_ui_gtk_carrega_gtk_e_gdk_3():
+    """Comportamento do `ui/gtk.py` num processo limpo: GDK e GTK 3, mesmo sem tela."""
+    import subprocess
+    import sys
+    code = ("import gi, ui.gtk as g; print(g.Gtk.get_major_version(), gi.get_required_version('Gdk'), "
+            "gi.get_required_version('Gtk'))")
+    out = subprocess.run([sys.executable, "-c", code], cwd=PACKAGE_DIR, capture_output=True, text=True,
+                         env={"PATH": "/usr/bin:/bin", "PYTHONPATH": str(PACKAGE_DIR)}, timeout=60)
+    assert out.stdout.split() == ["3", "3.0", "3.0"], out.stderr

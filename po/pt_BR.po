@@ -1,0 +1,1294 @@
+# Tradução do FastPad: pt_BR.
+# Gerado e atualizado por tools/translations.py update; só o msgstr se edita à mão.
+msgid ""
+msgstr ""
+"Project-Id-Version: fastpad\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/config_main.py
+#, python-brace-format
+msgid "ERROR: could not load GTK 3/GDK 3 for the settings window. On Debian/Ubuntu/Mint, install: sudo apt install python3-gi gir1.2-gtk-3.0. Technical details: {error}"
+msgstr "ERRO: não foi possível carregar GTK 3/GDK 3 para o configurador. No Debian/Ubuntu/Mint, instale: sudo apt install python3-gi gir1.2-gtk-3.0. Detalhes técnicos: {error}"
+
+#: src/config_main.py
+#, python-brace-format
+msgid "ERROR: the settings window modules were not loaded: {error}"
+msgstr "ERRO: módulos do configurador não foram carregados: {error}"
+
+#: src/config_main.py
+msgid "Configures FastPad"
+msgstr "Configura o FastPad"
+
+#: src/config_main.py
+msgid "controller event device for navigation (e.g. /dev/input/event24)"
+msgstr "dispositivo event do controle para navegação (ex.: /dev/input/event24)"
+
+#: src/config_main.py
+msgid "opens the launcher entry editor directly at the given index"
+msgstr "abrir diretamente o editor do iniciador no índice informado"
+
+#: src/config_main.py
+msgid "initial input mode of the hints (inherited from the Launcher that opened this window)"
+msgstr "modo de entrada inicial das legendas (herdado do Launcher que abriu esta janela)"
+
+#: src/config_main.py
+msgid "logs detailed focus, navigation and closing events"
+msgstr "registra eventos detalhados de foco, navegação e fechamento"
+
+#: src/diagnostics.py
+msgid "FastPad - startup diagnostics"
+msgstr "FastPad - diagnóstico de inicialização"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "Version: {version}"
+msgstr "Versão: {version}"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "The loaded GTK is not GTK 3 (version {version})."
+msgstr "GTK carregado não é GTK 3 (versão {version})."
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "[OK] GTK {version} / GDK 3 loaded."
+msgstr "[OK] GTK {version} / GDK 3 carregados."
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "Could not query the GTK version: {error}"
+msgstr "Não foi possível consultar a versão GTK: {error}"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "[OK] Graphical session variable found: {display}"
+msgstr "[OK] Variável de sessão gráfica encontrada: {display}"
+
+#: src/diagnostics.py
+msgid "[WARNING] DISPLAY and WAYLAND_DISPLAY are not set. The interface will not be able to open in this session."
+msgstr "[AVISO] DISPLAY e WAYLAND_DISPLAY não estão definidos. A interface não poderá abrir nesta sessão."
+
+#: src/diagnostics.py
+msgid "[OK] udev/netlink access initialized."
+msgstr "[OK] Acesso ao udev/netlink inicializado."
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "Failed to initialize udev: {error}"
+msgstr "Falha ao inicializar udev: {error}"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "[OK] Accessible controller: {name} ({path})"
+msgstr "[OK] Controle acessível: {name} ({path})"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "Controller detected, but without read permission: {name} ({path}). Check the ACL/input group and reconnect the controller."
+msgstr "Controle detectado, mas sem permissão de leitura: {name} ({path}). Verifique ACL/grupo input e reconecte o controle."
+
+#: src/diagnostics.py
+msgid "[WARNING] No accessible gamepad was found now. Connect the controller to test."
+msgstr "[AVISO] Nenhum gamepad acessível foi encontrado agora. Conecte o controle para testar."
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "Failed to list the input devices: {error}"
+msgstr "Falha ao enumerar dispositivos de entrada: {error}"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "[OK] Configuration loaded: {path}"
+msgstr "[OK] Configuração carregada: {path}"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "[OK] Configured applications: {count}"
+msgstr "[OK] Aplicativos configurados: {count}"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "[OK] Controllers that open the Launcher on connection: {count}"
+msgstr "[OK] Controles na abertura automática: {count}"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "Could not read the configuration {path}: {error}"
+msgstr "Não foi possível ler a configuração {path}: {error}"
+
+#: src/diagnostics.py
+msgid "[FAILURE] The diagnostics found problems:"
+msgstr "[FALHA] O diagnóstico encontrou problemas:"
+
+#: src/diagnostics.py
+#, python-brace-format
+msgid "See the log: {path}"
+msgstr "Consulte o log: {path}"
+
+#: src/diagnostics.py
+msgid "[OK] Checks completed. Dependencies and basic startup available."
+msgstr "[OK] Verificações concluídas. Dependências e inicialização básica disponíveis."
+
+#: src/diagnostics.py
+msgid "Note: --check does not open the window nor simulate the physical connection of a controller."
+msgstr "Observação: --check não abre a janela nem simula a conexão física de um controle."
+
+#: src/i18n.py
+msgid "usage: "
+msgstr "uso: "
+
+#: src/i18n.py
+msgid "options"
+msgstr "opções"
+
+#: src/i18n.py
+msgid "show this help message and exit"
+msgstr "mostra esta ajuda e sai"
+
+#: src/i18n.py
+msgid "show program's version number and exit"
+msgstr "mostra a versão do programa e sai"
+
+#: src/i18n.py
+msgid "%(prog)s: error: %(message)s\n"
+msgstr "%(prog)s: erro: %(message)s\n"
+
+#: src/i18n.py
+msgid "unrecognized arguments: %s"
+msgstr "argumentos não reconhecidos: %s"
+
+#: src/i18n.py
+msgid "argument %(argument_name)s: %(message)s"
+msgstr "argumento %(argument_name)s: %(message)s"
+
+#: src/i18n.py
+msgid "expected one argument"
+msgstr "esperava um argumento"
+
+#: src/i18n.py
+msgid "invalid choice: %(value)r (choose from %(choices)s)"
+msgstr "escolha inválida: %(value)r (escolha entre %(choices)s)"
+
+#: src/i18n.py
+msgid "invalid %(type)s value: %(value)r"
+msgstr "valor %(type)s inválido: %(value)r"
+
+#: src/i18n.py
+msgid "ambiguous option: %(option)s could match %(matches)s"
+msgstr "opção ambígua: %(option)s pode ser %(matches)s"
+
+#: src/i18n.py
+msgid "ignored explicit argument %r"
+msgstr "argumento explícito ignorado: %r"
+
+#: src/input/buttons.py
+msgid "BUTTON"
+msgstr "BOTÃO"
+
+#: src/input/keyboard.py src/ui/config/actions_section.py
+msgid "Up"
+msgstr "Cima"
+
+#: src/input/keyboard.py src/ui/config/actions_section.py
+msgid "Down"
+msgstr "Baixo"
+
+#: src/input/keyboard.py src/ui/config/actions_section.py
+msgid "Left"
+msgstr "Esquerda"
+
+#: src/input/keyboard.py src/ui/config/actions_section.py
+msgid "Right"
+msgstr "Direita"
+
+#: src/input/keyboard.py src/ui/common/button_labels.py src/ui/config/actions_section.py src/ui/config/help_dialog.py
+msgid "Confirm"
+msgstr "Confirmar"
+
+#: src/input/keyboard.py src/ui/common/button_labels.py src/ui/config/actions_section.py src/ui/config/help_dialog.py
+msgid "Back"
+msgstr "Voltar"
+
+#: src/input/keyboard.py src/ui/common/button_labels.py src/ui/config/help_dialog.py
+msgid "Close application"
+msgstr "Fechar aplicativo"
+
+#: src/input/keyboard.py src/ui/common/button_labels.py src/ui/config/help_dialog.py
+msgid "Edit launcher entry"
+msgstr "Editar iniciador"
+
+#: src/input/keyboard.py src/ui/common/button_labels.py src/ui/config/actions_section.py src/ui/config/help_dialog.py
+msgid "Settings"
+msgstr "Configurações"
+
+#: src/input/keyboard.py src/ui/config/help_dialog.py
+msgid "Global shortcut"
+msgstr "Atalho global"
+
+#: src/input/keyboard.py src/ui/drawing/keyboard.py
+msgid "SPACE"
+msgstr "ESPAÇO"
+
+#: src/input/keyboard.py
+msgid "Invalid key."
+msgstr "Tecla inválida."
+
+#: src/input/keyboard.py src/ui/config/app_shortcuts.py src/ui/config/remap/capture.py
+msgid "Modifier keys (Shift, Ctrl, Alt, Super...) cannot be used alone."
+msgstr "Teclas modificadoras (Shift, Ctrl, Alt, Super...) não podem ser usadas sozinhas."
+
+#: src/input/keyboard.py
+#, python-brace-format
+msgid "This key is already the “{action}” (opens the Launcher)."
+msgstr "Essa tecla já é o “{action}” (abre o Launcher)."
+
+#: src/input/keyboard.py
+#, python-brace-format
+msgid "This key is already used by “{action}”."
+msgstr "Essa tecla já está em uso por “{action}”."
+
+#: src/input/keyboard.py
+msgid "Use at least two keys at the same time, at least one of them other than Ctrl, Alt, Shift and Super."
+msgstr "Use ao menos duas teclas ao mesmo tempo, sendo ao menos uma delas diferente de Ctrl, Alt, Shift e Super."
+
+#: src/input/keyboard.py src/ui/config/app_shortcuts.py
+#, python-brace-format
+msgid "Use at most {count} keys in the combination."
+msgstr "Use no máximo {count} teclas na combinação."
+
+#: src/input/keyboard.py
+msgid "NITRO KEY"
+msgstr "TECLA NITRO"
+
+#: src/input/keyboard.py
+#, python-brace-format
+msgid "KEY {code}"
+msgstr "TECLA {code}"
+
+#: src/input/keyboard.py
+#, python-brace-format
+msgid "This key is already used by “{action}” inside the Launcher."
+msgstr "Essa tecla já está em uso por “{action}” dentro do Launcher."
+
+#: src/launcher/monitor.py
+#, python-brace-format
+msgid "Could not prepare the controller connection monitor via udev. Check that systemd-udevd is running and that the python3-pyudev package is installed. Technical details: {error}"
+msgstr "Não foi possível preparar o monitor de conexão de controles via udev. Verifique se systemd-udevd está ativo e se o pacote python3-pyudev está instalado. Detalhes técnicos: {error}"
+
+#: src/launcher/monitor.py
+#, python-brace-format
+msgid "Could not start listening to udev events. Check systemd-udevd and the permissions of the session environment. Technical details: {error}"
+msgstr "Não foi possível iniciar a escuta de eventos udev. Verifique systemd-udevd e as permissões do ambiente de sessão. Detalhes técnicos: {error}"
+
+#: src/launcher/rules.py
+msgid "The Executable field is empty"
+msgstr "O campo Executável está vazio"
+
+#: src/monitor_main.py
+#, python-brace-format
+msgid "Missing Python dependency ({packages}). Install with: sudo apt install {apt_packages}. Details: {details}"
+msgstr "Dependência Python ausente ({packages}). Instale com: sudo apt install {apt_packages}. Detalhes: {details}"
+
+#: src/monitor_main.py
+msgid "GDK/GTK version conflict: the process already loaded an incompatible version. FastPad requires GDK 3 and GTK 3. Make sure the executable uses /usr/bin/python3 and that no GTK 4 imports are injected by PYTHONPATH/sitecustomize."
+msgstr "Conflito de versões GDK/GTK: o processo já carregou uma versão incompatível. O FastPad requer GDK 3 e GTK 3. Confirme que o executável usa /usr/bin/python3 e que não há imports GTK 4 injetados por PYTHONPATH/sitecustomize."
+
+#: src/monitor_main.py
+msgid "Could not load GTK 3/GDK 3. Install or repair the packages: sudo apt install python3-gi gir1.2-gtk-3.0."
+msgstr "Não foi possível carregar GTK 3/GDK 3. Instale ou repare os pacotes: sudo apt install python3-gi gir1.2-gtk-3.0."
+
+#: src/monitor_main.py
+#, python-brace-format
+msgid "{reason} Technical details: {error}"
+msgstr "{reason} Detalhes técnicos: {error}"
+
+#: src/monitor_main.py
+msgid "The evdev module is not available to find the controller."
+msgstr "O módulo evdev não está disponível para localizar o controle."
+
+#: src/monitor_main.py
+msgid "Monitors controllers and offers the configured applications."
+msgstr "Monitora controles e oferece os aplicativos configurados."
+
+#: src/monitor_main.py
+msgid "Examples: fastpad-monitor --check; fastpad-monitor --debug; journalctl --user -u fastpad.service -f"
+msgstr "Exemplos: fastpad-monitor --check; fastpad-monitor --debug; journalctl --user -u fastpad.service -f"
+
+#: src/monitor_main.py
+msgid "shows detailed events and error tracebacks"
+msgstr "exibe eventos detalhados e rastreamentos de erro"
+
+#: src/monitor_main.py
+msgid "FILE"
+msgstr "ARQUIVO"
+
+#: src/monitor_main.py
+msgid "sets the log file"
+msgstr "define o arquivo de log"
+
+#: src/monitor_main.py
+msgid "checks dependencies, GTK/GDK, udev, controllers and configuration without opening the window"
+msgstr "verifica dependências, GTK/GDK, udev, controles e configuração sem abrir a janela"
+
+#: src/monitor_main.py
+msgid "opens the picker now for an already connected controller"
+msgstr "abre o seletor agora para um controle já conectado"
+
+#: src/monitor_main.py
+msgid "controller event device to use with --open-launcher"
+msgstr "dispositivo event do controle a usar com --open-launcher"
+
+#: src/monitor_main.py
+msgid "initial input mode of the hints (inherited from whoever opened the Launcher)"
+msgstr "modo de entrada inicial das legendas (herdado de quem abriu o Launcher)"
+
+#: src/monitor_main.py
+msgid "No graphical session was found (DISPLAY/WAYLAND_DISPLAY missing). Start FastPad from the Cinnamon session or check the environment of the systemd --user service."
+msgstr "Nenhuma sessão gráfica foi encontrada (DISPLAY/WAYLAND_DISPLAY ausentes). Inicie o FastPad a partir da sessão do Cinnamon ou verifique o ambiente do serviço systemd --user."
+
+#: src/monitor_main.py
+#, python-brace-format
+msgid "ERROR: {error}"
+msgstr "ERRO: {error}"
+
+#: src/monitor_main.py
+msgid "Diagnostics: fastpad-monitor --check"
+msgstr "Diagnóstico: fastpad-monitor --check"
+
+#: src/monitor_main.py
+#, python-brace-format
+msgid "PERMISSION ERROR: {error}. Check the permissions of ~/.config/fastpad, ~/.local/state/fastpad and /dev/input/event*. Do not run the monitor with sudo."
+msgstr "ERRO DE PERMISSÃO: {error}. Verifique permissões de ~/.config/fastpad, ~/.local/state/fastpad e /dev/input/event*. Não execute o monitor com sudo."
+
+#: src/monitor_main.py
+#, python-brace-format
+msgid "SYSTEM ERROR: {error}. Check paths, permissions and input devices."
+msgstr "ERRO DO SISTEMA: {error}. Verifique caminhos, permissões e dispositivos de entrada."
+
+#: src/monitor_main.py
+msgid "Run fastpad-monitor --check for diagnostics."
+msgstr "Execute fastpad-monitor --check para diagnóstico."
+
+#: src/monitor_main.py
+#, python-brace-format
+msgid "UNEXPECTED ERROR: {error}"
+msgstr "ERRO INESPERADO: {error}"
+
+#: src/monitor_main.py
+#, python-brace-format
+msgid "See: {path}"
+msgstr "Consulte: {path}"
+
+#: src/monitor_main.py
+msgid "Run again with --debug to get the full traceback."
+msgstr "Execute novamente com --debug para obter o rastreamento completo."
+
+#: src/system/desktop/cinnamon.py
+msgid "switch windows"
+msgstr "trocar de janela"
+
+#: src/system/desktop/cinnamon.py
+msgid "switch windows (reverse)"
+msgstr "trocar de janela (sentido inverso)"
+
+#: src/system/desktop/cinnamon.py
+msgid "close the window"
+msgstr "fechar a janela"
+
+#: src/system/desktop/cinnamon.py
+msgid "run a command"
+msgstr "executar comando"
+
+#: src/system/desktop/cinnamon.py
+msgid "window menu"
+msgstr "menu da janela"
+
+#: src/system/desktop/cinnamon.py
+msgid "open the terminal"
+msgstr "abrir o terminal"
+
+#: src/system/desktop/cinnamon.py
+msgid "session exit menu"
+msgstr "menu de sair da sessão"
+
+#: src/system/desktop/cinnamon.py
+msgid "restart Cinnamon"
+msgstr "reiniciar o Cinnamon"
+
+#: src/system/desktop/cinnamon.py
+msgid "lock the screen"
+msgstr "travar a tela"
+
+#: src/system/desktop/cinnamon.py
+msgid "show the desktop"
+msgstr "mostrar a área de trabalho"
+
+#: src/system/desktop/cinnamon.py
+msgid "open the file manager"
+msgstr "abrir o gerenciador de arquivos"
+
+#: src/system/desktop/cinnamon.py
+msgid "workspace overview"
+msgstr "visão geral das áreas de trabalho"
+
+#: src/system/desktop/cinnamon.py
+msgid "window overview"
+msgstr "visão geral das janelas"
+
+#: src/system/desktop/cinnamon.py
+msgid "previous workspace"
+msgstr "área de trabalho anterior"
+
+#: src/system/desktop/cinnamon.py
+msgid "next workspace"
+msgstr "próxima área de trabalho"
+
+#: src/system/desktop/cinnamon.py
+msgid "move window to the previous workspace"
+msgstr "mover janela para a área anterior"
+
+#: src/system/desktop/cinnamon.py
+msgid "move window to the next workspace"
+msgstr "mover janela para a próxima área"
+
+#: src/system/desktop/cinnamon.py
+msgid "snap the window to the left"
+msgstr "ajustar a janela à esquerda"
+
+#: src/system/desktop/cinnamon.py
+msgid "snap the window to the right"
+msgstr "ajustar a janela à direita"
+
+#: src/system/desktop/cinnamon.py
+msgid "maximize the window"
+msgstr "maximizar a janela"
+
+#: src/system/desktop/cinnamon.py
+msgid "restore the window"
+msgstr "restaurar a janela"
+
+#: src/system/desktop/cinnamon.py
+msgid "screenshot of the window"
+msgstr "captura de tela da janela"
+
+#: src/system/desktop/cinnamon.py
+msgid "screenshot of an area"
+msgstr "captura de tela de uma área"
+
+#: src/system/desktop/cinnamon.py
+msgid "screenshot to the clipboard"
+msgstr "captura de tela para a área de transferência"
+
+#: src/system/desktop/cinnamon.py
+msgid "end the graphical session"
+msgstr "encerrar a sessão gráfica"
+
+#: src/system/desktop/cinnamon.py
+#, python-brace-format
+msgid "system shortcut ({name})"
+msgstr "atalho do sistema ({name})"
+
+#: src/system/desktop/cinnamon.py
+#, python-brace-format
+msgid "system shortcut (custom {name})"
+msgstr "atalho do sistema (personalizado {name})"
+
+#: src/system/desktop/shortcuts.py
+msgid "copy"
+msgstr "copiar"
+
+#: src/system/desktop/shortcuts.py
+msgid "paste"
+msgstr "colar"
+
+#: src/system/desktop/shortcuts.py
+msgid "cut"
+msgstr "recortar"
+
+#: src/system/desktop/shortcuts.py
+msgid "undo"
+msgstr "desfazer"
+
+#: src/system/desktop/shortcuts.py
+msgid "redo"
+msgstr "refazer"
+
+#: src/system/desktop/shortcuts.py
+msgid "select all"
+msgstr "selecionar tudo"
+
+#: src/system/desktop/shortcuts.py
+msgid "save"
+msgstr "salvar"
+
+#: src/system/desktop/shortcuts.py
+msgid "close the tab/window"
+msgstr "fechar a aba/janela"
+
+#: src/system/desktop/shortcuts.py
+msgid "quit the application"
+msgstr "sair do aplicativo"
+
+#: src/system/desktop/shortcuts.py
+msgid "new"
+msgstr "novo"
+
+#: src/system/desktop/shortcuts.py
+msgid "new tab"
+msgstr "nova aba"
+
+#: src/system/desktop/shortcuts.py
+msgid "find"
+msgstr "buscar"
+
+#: src/system/desktop/shortcuts.py
+msgid "print"
+msgstr "imprimir"
+
+#: src/system/desktop/shortcuts.py
+msgid "open"
+msgstr "abrir"
+
+#: src/system/desktop/shortcuts.py
+#, python-brace-format
+msgid "{action} (common application shortcut)"
+msgstr "{action} (atalho comum de aplicativos)"
+
+#: src/system/desktop/shortcuts.py
+#, python-brace-format
+msgid "This combination is already used by the system: {action}."
+msgstr "Essa combinação já é usada pelo sistema: {action}."
+
+#: src/ui/common/button_labels.py src/ui/config/app_dialog.py src/ui/config/help_dialog.py
+msgid "Launch"
+msgstr "Iniciar"
+
+#: src/ui/common/button_labels.py src/ui/config/remap/dialog.py
+msgid "Global shortcut (opens the Launcher)"
+msgstr "Atalho global (abre o Launcher)"
+
+#: src/ui/common/button_labels.py
+msgid "D-pad up"
+msgstr "Direcional para cima"
+
+#: src/ui/common/button_labels.py
+msgid "D-pad down"
+msgstr "Direcional para baixo"
+
+#: src/ui/common/button_labels.py
+msgid "D-pad left"
+msgstr "Direcional para esquerda"
+
+#: src/ui/common/button_labels.py
+msgid "D-pad right"
+msgstr "Direcional para direita"
+
+#: src/ui/common/dialogs.py
+msgid "Minimize"
+msgstr "Minimizar"
+
+#: src/ui/common/dialogs.py
+msgid "Maximize / restore"
+msgstr "Maximizar / restaurar"
+
+#: src/ui/common/dialogs.py src/ui/components/dialog.py src/ui/config/help_dialog.py
+msgid "Close"
+msgstr "Fechar"
+
+#: src/ui/components/dialog.py
+msgid "OK"
+msgstr "OK"
+
+#: src/ui/components/shortcut_field.py src/ui/config/apps_section.py src/ui/config/devices_section.py
+msgid "Remove"
+msgstr "Remover"
+
+#: src/ui/config/actions_section.py src/ui/config/remap/dialog.py
+msgid "Remap"
+msgstr "Remapear"
+
+#: src/ui/config/actions_section.py
+msgid "Buttons and actions"
+msgstr "Botões e ações"
+
+#: src/ui/config/actions_section.py
+msgid "Close app"
+msgstr "Fechar app"
+
+#: src/ui/config/actions_section.py src/ui/config/apps_section.py
+msgid "Edit"
+msgstr "Editar"
+
+#: src/ui/config/actions_section.py
+msgid "Global Shortcut"
+msgstr "Atalho Global"
+
+#: src/ui/config/actions_section.py
+msgid "Launcher global shortcut (click to remap)"
+msgstr "Atalho global do Launcher (clique para remapear)"
+
+#: src/ui/config/app_dialog.py src/ui/config/devices_section.py
+msgid "Connected"
+msgstr "Conectado"
+
+#: src/ui/config/app_dialog.py src/ui/config/devices_section.py
+msgid "Disconnected"
+msgstr "Desconectado"
+
+#: src/ui/config/app_dialog.py
+#, python-brace-format
+msgid "Controller {detail}"
+msgstr "Controle {detail}"
+
+#: src/ui/config/app_dialog.py
+msgid "Removed from the list"
+msgstr "Removido da lista"
+
+#: src/ui/config/app_dialog.py
+msgid "Configure launcher entry"
+msgstr "Configurar iniciador"
+
+#: src/ui/config/app_dialog.py src/ui/config/apps_section.py src/ui/config/devices_section.py src/ui/config/icon_picker.py src/ui/config/launcher_search.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/capture.py src/ui/config/remap/dialog.py
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/ui/config/app_dialog.py src/ui/config/remap/dialog.py
+msgid "Save"
+msgstr "Salvar"
+
+#: src/ui/config/app_dialog.py src/ui/config/icon_picker.py
+msgid "Select icon"
+msgstr "Selecionar ícone"
+
+#: src/ui/config/app_dialog.py
+msgid "Display name"
+msgstr "Nome exibido"
+
+#: src/ui/config/app_dialog.py
+msgid "Executable or command"
+msgstr "Executável ou comando"
+
+#: src/ui/config/app_dialog.py
+msgid "Arguments (optional)"
+msgstr "Argumentos (opcional)"
+
+#: src/ui/config/app_dialog.py
+msgid "Application name"
+msgstr "Nome do aplicativo"
+
+#: src/ui/config/app_dialog.py
+msgid "Behavior of this launcher entry"
+msgstr "Comportamento deste iniciador"
+
+#: src/ui/config/app_dialog.py
+msgid "Launch when any controller is connected"
+msgstr "Iniciar quando qualquer controle for conectado"
+
+#: src/ui/config/app_dialog.py
+msgid "Launch automatically when connected"
+msgstr "Iniciar automaticamente quando conectado"
+
+#: src/ui/config/app_dialog.py
+msgid "No known controller: connect a controller"
+msgstr "Nenhum controle conhecido: conecte um controle"
+
+#: src/ui/config/app_dialog.py src/ui/config/devices_section.py src/ui/config/help_dialog.py src/ui/config/remap/dialog.py
+msgid "Controller"
+msgstr "Controle"
+
+#: src/ui/config/app_dialog.py src/ui/config/devices_section.py
+msgid "State"
+msgstr "Estado"
+
+#: src/ui/config/app_shortcuts.py
+msgid "NONE"
+msgstr "NENHUM"
+
+#: src/ui/config/app_shortcuts.py
+msgid "This key is used for typing. Hold Ctrl, Alt or Super with it."
+msgstr "Essa tecla é usada para digitar. Segure junto Ctrl, Alt ou Super."
+
+#: src/ui/config/app_shortcuts.py
+msgid "These keys clash with the global shortcut, which opens the Launcher."
+msgstr "Essas teclas se confundem com o atalho global, que abre o Launcher."
+
+#: src/ui/config/app_shortcuts.py
+#, python-brace-format
+msgid "These keys clash with the shortcut of “{name}” ({keys})."
+msgstr "Essas teclas se confundem com o atalho de “{name}” ({keys})."
+
+#: src/ui/config/app_shortcuts.py
+msgid "Use at least two buttons at the same time. Release everything and try again."
+msgstr "Use ao menos dois botões ao mesmo tempo. Solte tudo e tente de novo."
+
+#: src/ui/config/app_shortcuts.py
+msgid "These buttons clash with the global shortcut, which opens the Launcher."
+msgstr "Esses botões se confundem com o atalho global, que abre o Launcher."
+
+#: src/ui/config/app_shortcuts.py
+#, python-brace-format
+msgid "These buttons clash with the shortcut of “{name}” ({buttons})."
+msgstr "Esses botões se confundem com o atalho de “{name}” ({buttons})."
+
+#: src/ui/config/app_shortcuts.py
+#, python-brace-format
+msgid "This global shortcut clashes with the one of “{name}” ({keys})."
+msgstr "Esse atalho global se confunde com o de “{name}” ({keys})."
+
+#: src/ui/config/app_shortcuts.py
+#, python-brace-format
+msgid "The controller global shortcut clashes with the one of “{name}” ({buttons})."
+msgstr "O atalho global do controle se confunde com o de “{name}” ({buttons})."
+
+#: src/ui/config/app_shortcuts.py
+msgid "Keyboard shortcut"
+msgstr "Atalho no teclado"
+
+#: src/ui/config/app_shortcuts.py
+msgid "Controller shortcut"
+msgstr "Atalho no controle"
+
+#: src/ui/config/app_shortcuts.py
+#, python-brace-format
+msgid "Warning: {message}"
+msgstr "Atenção: {message}"
+
+#: src/ui/config/apps_section.py src/ui/config/help_dialog.py
+msgid "Help"
+msgstr "Ajuda"
+
+#: src/ui/config/apps_section.py
+msgid "Applications"
+msgstr "Aplicativos"
+
+#: src/ui/config/apps_section.py
+msgid "Name"
+msgstr "Nome"
+
+#: src/ui/config/apps_section.py
+msgid "Executable"
+msgstr "Executável"
+
+#: src/ui/config/apps_section.py
+msgid "Arguments"
+msgstr "Argumentos"
+
+#: src/ui/config/apps_section.py
+msgid "Add option"
+msgstr "Adicionar opção"
+
+#: src/ui/config/apps_section.py
+msgid "Select an application"
+msgstr "Selecione um aplicativo"
+
+#: src/ui/config/apps_section.py
+msgid "No application"
+msgstr "Nenhum aplicativo"
+
+#: src/ui/config/apps_section.py
+msgid "Initial Option"
+msgstr "Opção Inicial"
+
+#: src/ui/config/apps_section.py
+msgid "Launcher entry added."
+msgstr "Iniciador adicionado."
+
+#: src/ui/config/apps_section.py
+msgid "Launcher entry updated."
+msgstr "Iniciador atualizado."
+
+#: src/ui/config/apps_section.py
+#, python-brace-format
+msgid "Remove “{name}” from the application list?"
+msgstr "Remover “{name}” da lista de aplicativos?"
+
+#: src/ui/config/apps_section.py
+msgid "The change is saved when you choose Open Launcher or Exit."
+msgstr "A mudança é gravada ao escolher Abrir Launcher ou Sair."
+
+#: src/ui/config/apps_section.py src/ui/config/devices_section.py
+msgid "Removal canceled."
+msgstr "Remoção cancelada."
+
+#: src/ui/config/apps_section.py
+msgid "Launcher entry removed. Use Open Launcher or Exit to save."
+msgstr "Iniciador removido. Use Abrir Launcher ou Sair para salvar."
+
+#: src/ui/config/apps_section.py
+msgid "Select a launcher entry in the list to remove."
+msgstr "Selecione um iniciador na lista para remover."
+
+#: src/ui/config/behavior_section.py
+msgid "System"
+msgstr "Sistema"
+
+#: src/ui/config/behavior_section.py
+msgid "Behavior"
+msgstr "Comportamento"
+
+#: src/ui/config/behavior_section.py
+msgid "Open the launcher with any controller"
+msgstr "Abrir launcher com qualquer controle"
+
+#: src/ui/config/behavior_section.py
+msgid "Show a confirmation before launching the application"
+msgstr "Mostrar confirmação antes de iniciar o aplicativo"
+
+#: src/ui/config/behavior_section.py
+msgid "When closing an app, also close the processes it opened"
+msgstr "Ao fechar um app, fechar também os processos abertos por ele"
+
+#: src/ui/config/behavior_section.py
+msgid "Ends the app and everything it started (SIGTERM and, if it does not exit within 2 s, SIGKILL). Uncheck to close only the app's process."
+msgstr "Encerra o app e tudo o que ele iniciou (SIGTERM e, se não sair em 2 s, SIGKILL). Desmarque para fechar só o processo do app."
+
+#: src/ui/config/behavior_section.py
+msgid "Enable debug logs"
+msgstr "Ativar logs de depuração"
+
+#: src/ui/config/behavior_section.py
+msgid "Language"
+msgstr "Idioma"
+
+#: src/ui/config/behavior_section.py
+msgid "Open logs folder"
+msgstr "Abrir pasta de logs"
+
+#: src/ui/config/behavior_section.py
+#, python-brace-format
+msgid "Logs folder opened: {folder}"
+msgstr "Pasta de logs aberta: {folder}"
+
+#: src/ui/config/behavior_section.py
+#, python-brace-format
+msgid "Could not open the logs folder: {error}"
+msgstr "Não foi possível abrir a pasta de logs: {error}"
+
+#: src/ui/config/devices_section.py
+msgid "Open"
+msgstr "Abrir"
+
+#: src/ui/config/devices_section.py
+msgid "Identifier"
+msgstr "Identificador"
+
+#: src/ui/config/devices_section.py
+msgid "Removes the selected controller from the list (disconnected only)"
+msgstr "Remove da lista o controle selecionado (somente desconectados)"
+
+#: src/ui/config/devices_section.py
+msgid "No controller found"
+msgstr "Nenhum controle encontrado"
+
+#: src/ui/config/devices_section.py
+msgid "Connect a controller"
+msgstr "Conecte um controle"
+
+#: src/ui/config/devices_section.py
+#, python-brace-format
+msgid "Remove “{name}” from the controller list?"
+msgstr "Remover “{name}” da lista de controles?"
+
+#: src/ui/config/devices_section.py
+msgid "The controller will be forgotten, along with the button mapping saved for it. If it is connected again, it returns to the list as a new controller."
+msgstr "O controle será esquecido, junto com o mapeamento de botões salvo para ele. Se for conectado de novo, volta à lista como um controle novo."
+
+#: src/ui/config/devices_section.py
+msgid "Select a controller in the list to remove."
+msgstr "Selecione um controle na lista para remover."
+
+#: src/ui/config/devices_section.py
+msgid "There is no controller to remove."
+msgstr "Não há controle para remover."
+
+#: src/ui/config/devices_section.py
+#, python-brace-format
+msgid "“{name}” is connected. Disconnect it to remove it from the list."
+msgstr "“{name}” está conectado. Desconecte-o para removê-lo da lista."
+
+#: src/ui/config/devices_section.py
+#, python-brace-format
+msgid "“{name}” was removed from the list."
+msgstr "“{name}” foi removido da lista."
+
+#: src/ui/config/devices_section.py
+msgid "Known controllers"
+msgstr "Controles conhecidos"
+
+#: src/ui/config/devices_section.py
+msgid "Open the Launcher when these devices are connected"
+msgstr "Abrir Launcher quando este(s) dispositivo(s) forem conectados"
+
+#: src/ui/config/help_dialog.py
+msgid "FastPad Help"
+msgstr "Ajuda do FastPad"
+
+#: src/ui/config/help_dialog.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/dialog.py
+msgid "Keyboard"
+msgstr "Teclado"
+
+#: src/ui/config/help_dialog.py
+msgid "The keys and the buttons can be changed in Remap."
+msgstr "As teclas e os botões podem ser alterados em Remapear."
+
+#: src/ui/config/icon_picker.py
+msgid "Automatic icon"
+msgstr "Ícone automático"
+
+#: src/ui/config/icon_picker.py
+msgid "Installed programs"
+msgstr "Programas instalados"
+
+#: src/ui/config/icon_picker.py
+msgid "Browse file..."
+msgstr "Procurar arquivo..."
+
+#: src/ui/config/icon_picker.py
+#, python-brace-format
+msgid "Could not open {folder}: {error}"
+msgstr "Não foi possível abrir {folder}: {error}"
+
+#: src/ui/config/icon_picker.py
+msgid "Parent folder"
+msgstr "Pasta acima"
+
+#: src/ui/config/icon_picker.py
+msgid "(no image in this folder)"
+msgstr "(nenhuma imagem nesta pasta)"
+
+#: src/ui/config/icon_picker.py
+#, python-brace-format
+msgid "(only the first {shown} of {total})"
+msgstr "(só os {shown} primeiros de {total})"
+
+#: src/ui/config/launcher_search.py
+msgid "Find launchers"
+msgstr "Buscar launchers"
+
+#: src/ui/config/launcher_search.py
+msgid "Add"
+msgstr "Adicionar"
+
+#: src/ui/config/launcher_search.py
+#, python-brace-format
+msgid "Already in the list: {names}."
+msgstr "Já estão na lista: {names}."
+
+#: src/ui/config/launcher_search.py
+msgid "Check the ones that should go into the application list."
+msgstr "Marque os que devem entrar na lista de aplicativos."
+
+#: src/ui/config/launcher_search.py
+msgid "No other known launcher was found."
+msgstr "Nenhum outro launcher conhecido foi encontrado."
+
+#: src/ui/config/launcher_search.py
+msgid ""
+"No known launcher was found.\n"
+"Searched for: Steam, Heroic, Lutris, Bottles, RetroArch and ES-DE. Use “Add option” for the others."
+msgstr ""
+"Nenhum launcher conhecido foi encontrado.\n"
+"Procurados: Steam, Heroic, Lutris, Bottles, RetroArch e ES-DE. Use “Adicionar opção” para os demais."
+
+#: src/ui/config/launcher_search.py
+msgid "Launcher added."
+msgstr "Launcher adicionado."
+
+#: src/ui/config/launcher_search.py
+#, python-brace-format
+msgid "{count} launchers added."
+msgstr "{count} launchers adicionados."
+
+#: src/ui/config/navigation.py
+#, python-brace-format
+msgid "Could not open the controller {path}: {error}"
+msgstr "Não foi possível abrir o controle {path}: {error}"
+
+#: src/ui/config/navigation.py
+#, python-brace-format
+msgid "{key}: Remove"
+msgstr "{key}: Remover"
+
+#: src/ui/config/navigation.py
+#, python-brace-format
+msgid "{key}: Edit"
+msgstr "{key}: Editar"
+
+#: src/ui/config/navigation.py
+msgid "Controller reading interrupted"
+msgstr "Leitura do controle interrompida"
+
+#: src/ui/config/onscreen_keyboard.py
+msgid "Accents"
+msgstr "Acentos"
+
+#: src/ui/config/onscreen_keyboard.py
+msgid "Symbols"
+msgstr "Símbolos"
+
+#: src/ui/config/onscreen_keyboard.py
+msgid "Caps"
+msgstr "Maiúsculas"
+
+#: src/ui/config/onscreen_keyboard.py
+msgid "Space"
+msgstr "Espaço"
+
+#: src/ui/config/onscreen_keyboard.py
+msgid "Delete"
+msgstr "Apagar"
+
+#: src/ui/config/onscreen_keyboard.py
+msgid "Clear"
+msgstr "Limpar"
+
+#: src/ui/config/onscreen_keyboard.py
+msgid "Done"
+msgstr "Concluir"
+
+#: src/ui/config/onscreen_keyboard.py
+#, python-brace-format
+msgid "System virtual keyboard: {command}"
+msgstr "Teclado virtual do sistema: {command}"
+
+#: src/ui/config/remap/capture.py
+msgid "Waiting for input..."
+msgstr "Aguardando Input..."
+
+#: src/ui/config/remap/capture.py
+msgid "Capture button"
+msgstr "Capturar botão"
+
+#: src/ui/config/remap/capture.py
+msgid "Capture canceled."
+msgstr "Captura cancelada."
+
+#: src/ui/config/remap/capture.py
+msgid "Use the controller being remapped."
+msgstr "Use o controle que está sendo remapeado."
+
+#: src/ui/config/remap/capture.py
+#, python-brace-format
+msgid "{buttons} + …  (release to confirm)"
+msgstr "{buttons} + …  (solte para confirmar)"
+
+#: src/ui/config/remap/capture.py
+msgid "Use at most 4 buttons. Release everything and try again."
+msgstr "Use no máximo 4 botões. Solte tudo e tente de novo."
+
+#: src/ui/config/remap/capture.py
+msgid "The D-pad can only be used for the D-pad functions. Press a button."
+msgstr "O direcional só pode ser usado nas funções de direcional. Pressione um botão."
+
+#: src/ui/config/remap/capture.py
+msgid "Could not identify the code of this key."
+msgstr "Não foi possível identificar o código dessa tecla."
+
+#: src/ui/config/remap/capture.py
+#, python-brace-format
+msgid "{keys} + …  (now press the other key)"
+msgstr "{keys} + …  (agora pressione a outra tecla)"
+
+#: src/ui/config/remap/capture.py
+#, python-brace-format
+msgid "{key} + …  (hold another key with it, or release to use only {key})"
+msgstr "{key} + …  (segure outra tecla junto, ou solte para usar só {key})"
+
+#: src/ui/config/remap/capture.py
+msgid "Capture key"
+msgstr "Capturar tecla"
+
+#: src/ui/config/remap/dialog.py
+msgid "Select a function to capture a button or key."
+msgstr "Selecione uma função para capturar um botão ou tecla."
+
+#: src/ui/config/remap/dialog.py
+msgid "NOT SET"
+msgstr "NENHUMA"
+
+#: src/ui/config/remap/dialog.py
+msgid "Controller defaults restored. Save to apply."
+msgstr "Padrão do controle restaurado. Salve para aplicar."
+
+#: src/ui/config/remap/dialog.py
+msgid "Keyboard defaults restored. Save to apply."
+msgstr "Padrão do teclado restaurado. Salve para aplicar."
+
+#: src/ui/config/remap/dialog.py
+msgid "Restore defaults"
+msgstr "Restaurar padrões"
+
+#: src/ui/config/remap/dialog.py
+msgid "No active controller"
+msgstr "Nenhum controle ativo"
+
+#: src/ui/config/remap/dialog.py
+#, python-brace-format
+msgid "Controller: {name}"
+msgstr "Controle: {name}"
+
+#: src/ui/config/remap/dialog.py
+msgid "Each function needs a different button."
+msgstr "Cada função precisa usar um botão diferente."
+
+#: src/ui/config/remap/dialog.py
+msgid "Nothing was saved. Change one of the two shortcuts and try again."
+msgstr "Nada foi salvo. Mude um dos dois atalhos e tente de novo."
+
+#: src/ui/config/remap/dialog.py
+msgid "Mappings saved (keyboard and controller)."
+msgstr "Mapeamentos salvos (teclado e controle)."
+
+#: src/ui/config/remap/dialog.py
+msgid "Mappings saved (keyboard and default controller mapping)."
+msgstr "Mapeamentos salvos (teclado e mapeamento padrão do controle)."
+
+#: src/ui/config/window.py
+msgid "Exit"
+msgstr "Sair"
+
+#: src/ui/config/window.py
+msgid "Open Launcher"
+msgstr "Abrir Launcher"
+
+#: src/ui/config/window.py
+msgid "No application configured. Use Add option to include the first one."
+msgstr "Nenhum aplicativo configurado. Use Adicionar opção para incluir o primeiro."
+
+#: src/ui/config/window.py
+msgid "The editing is still open. Save again or cancel to discard."
+msgstr "A edição continua aberta. Salve de novo ou cancele para descartar."
+
+#: src/ui/config/window.py
+#, python-brace-format
+msgid "Could not save the settings: {error}."
+msgstr "Não foi possível salvar as configurações: {error}."
+
+#: src/ui/config/window.py
+msgid "The Launcher is already open."
+msgstr "O Launcher já está aberto."
+
+#: src/ui/config/window.py
+msgid "Could not open the Launcher. Check the connected controller and see the logs."
+msgstr "Não foi possível abrir o Launcher. Verifique o controle conectado e consulte os logs."
+
+#: src/ui/config/window.py
+#, python-brace-format
+msgid "Could not open the Launcher: {error}"
+msgstr "Não foi possível abrir o Launcher: {error}"
+
+#: src/ui/config/window.py
+#, python-brace-format
+msgid "{error} Choose Exit again to close without saving."
+msgstr "{error} Escolha Sair de novo para fechar sem salvar."
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "← / →: choose · {confirm}: open · {edit}: Edit · {settings}: settings · {close}: close app · {back}: exit"
+msgstr "← / →: escolher · {confirm}: abrir · {edit}: Editar · {settings}: configurações · {close}: fechar app · {back}: sair"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{left} / {right}: choose · {confirm} or click: open · {edit}: Edit · {settings}: settings · {close}: close app · {back}: exit"
+msgstr "{left} / {right}: escolher · {confirm} ou clique: abrir · {edit}: Editar · {settings}: configurações · {close}: fechar app · {back}: sair"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "← / →: switch between the options · {confirm}: confirm · {close}: don't ask again · {back}: back"
+msgstr "← / →: alternar entre as opções · {confirm}: confirmar · {close}: não perguntar novamente · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{left} / {right}: switch · {confirm}: confirm · {close}: don't ask again · {back}: back"
+msgstr "{left} / {right}: alternar · {confirm}: confirmar · {close}: não perguntar novamente · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{close}: delete · {edit}: space · LB / RB: move the cursor · {start}: done · {back}: cancel"
+msgstr "{close}: apagar · {edit}: espaço · LB / RB: mover o cursor · {start}: concluir · {back}: cancelar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "Settings ({key})"
+msgstr "Configurações ({key})"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "Use the D-pad or the analog stick to navigate. Confirm: {confirm}; back: {back}; close application: {close}; edit launcher entry: {edit}; settings: {select}; launch: {start}. The global shortcut uses {start} + {select} + {home}. The buttons can be changed in Remap."
+msgstr "Use o direcional ou analógico para navegar. Confirmar: {confirm}; voltar: {back}; fechar aplicativo: {close}; editar iniciador: {edit}; configurações: {select}; iniciar: {start}. O atalho global usa {start} + {select} + {home}. Os botões podem ser alterados em Remapear."
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "Use the arrow keys or Tab to navigate and the mouse to click. {confirm} or Space: activate the selected item; {back}: save and return to the Launcher. In the Launcher: {edit} edits, {close} closes the application and {settings} opens the settings. The global shortcut uses {start} + {select} + {home} on the controller (or the NitroSense key on the keyboard). The keys and the buttons can be changed in Remap."
+msgstr "Use as setas ou Tab para navegar e o mouse para clicar. {confirm} ou Espaço: ativar o item selecionado; {back}: salvar e voltar ao Launcher. No Launcher: {edit} edita, {close} fecha o aplicativo e {settings} abre as configurações. O atalho global usa {start} + {select} + {home} no controle (ou a tecla NitroSense no teclado). As teclas e os botões podem ser alterados em Remapear."
+
+#: src/ui/launcher/confirmation.py
+msgid "application"
+msgstr "aplicativo"
+
+#: src/ui/launcher/confirmation.py
+#, python-brace-format
+msgid "Open {name}?"
+msgstr "Abrir {name}?"
+
+#: src/ui/launcher/confirmation.py
+msgid "Do you want to launch this application?"
+msgstr "Deseja iniciar este aplicativo?"
+
+#: src/ui/launcher/confirmation.py
+msgid "YES"
+msgstr "SIM"
+
+#: src/ui/launcher/confirmation.py
+msgid "NO"
+msgstr "NÃO"
+
+#: src/ui/launcher/confirmation.py
+msgid "Don't ask again"
+msgstr "Não perguntar novamente"
+
+#: src/ui/launcher/picker.py
+msgid "Controller connected"
+msgstr "Controle conectado"
+
+#: src/ui/launcher/picker.py
+msgid "What do you want to open?"
+msgstr "O que deseja abrir?"
+
+#: src/ui/launcher/picker.py src/ui/launcher/window.py
+msgid "Application"
+msgstr "Aplicativo"
+
+#: src/ui/launcher/picker.py src/ui/launcher/window.py
+#, python-brace-format
+msgid "Open {name}"
+msgstr "Abrir {name}"
+
+#: src/ui/launcher/picker.py
+msgid ""
+"No application configured.\n"
+"Open the settings to add the first one."
+msgstr ""
+"Nenhum aplicativo configurado.\n"
+"Abra as configurações para adicionar o primeiro."
+
+#: src/ui/launcher/picker.py
+msgid "Closed"
+msgstr "Encerrado"
+
+#: src/ui/launcher/picker.py
+msgid "Closing app..."
+msgstr "Fechando app..."
+
+#: src/ui/launcher/window.py
+#, python-brace-format
+msgid "Could not launch {name}: {error}"
+msgstr "Não foi possível iniciar {name}: {error}"
+
+#: src/ui/launcher/window.py
+msgid "the application"
+msgstr "o aplicativo"

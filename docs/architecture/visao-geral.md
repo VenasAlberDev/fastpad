@@ -1,0 +1,122 @@
+# Visão geral da arquitetura
+
+[English](visao-geral.en.md)
+
+Python 3.12, GTK 3 (PyGObject), `evdev` e `pyudev`. Alvo: Linux Mint 22.2, Cinnamon, X11. Todo o código está em `src/`, e os
+módulos se importam pelo caminho dentro dela (`from config.store import STORE`): não há pacote Python. A sequência de cada
+processo está em [ciclo-de-vida.md](ciclo-de-vida.md); o porquê das escolhas, em [decisoes.md](decisoes.md).
+
+## Processos
+
+| Processo | Executável | Ponto de entrada | O que faz |
+|---|---|---|---|
+| Monitor (serviço) | `fastpad-monitor` | `src/monitor_main.py` | serviço de usuário do systemd: acompanha os controles pelo udev, os atalhos globais e os aplicativos abertos; abre o Launcher **no próprio processo** |
+| Launcher avulso | `fastpad-monitor --open-launcher` | o mesmo | abre o Launcher agora, sem ser o serviço (usado pelo configurador, botão "Abrir Launcher") |
+| Configurador | `fastpad-config` | `src/config_main.py` | a janela de configurações, em processo separado |
+
+- Os dois executáveis de `/usr/bin` são scripts de uma linha que rodam o ponto de entrada pelo caminho do arquivo. Nenhum
+  módulo importa os pontos de entrada.
+- Os processos se coordenam por **travas** (`flock`) na pasta de execução do usuário (`$XDG_RUNTIME_DIR`): uma do Launcher
+  (`fastpad-prompt.lock`) e uma da janela de configurações (`fastpad-config-window.lock`). Quem abre uma tela
+  segura a trava dela e grava nela o próprio pid; o monitor manda `SIGUSR1` a esse pid quando o atalho global é apertado
+  (`system/open_screen.py`, `system/instance.py`).
+- Nomes de executável, opções passadas entre os processos e códigos de saída ficam só em `system/instance.py`.
+
+## Camadas
+
+Conferidas por `tests/system/test_dependency_rules.py`, que lê o código pela AST:
+
+1. **Regras puras** (`input/`, `config/schema.py`, `launcher/rules.py`): sem GTK, `evdev`, `pyudev`, `subprocess` nem
+   arquivos. Testadas sem tela.
+2. **Integração com o sistema** (`devices/`, `system/`, `config/store.py`): sem GTK.
+3. **Interface** (`ui/`): sem `subprocess` e sem gravar arquivos. `ui/launcher` e `ui/config` não se importam;
+   `ui/components` não importa nenhum dos dois.
+4. **Pontos de entrada** (`monitor_main.py`, `config_main.py`): ninguém os importa.
+
+Outras regras do mesmo teste: só `ui/components/` cria ou herda os itens de tela do GTK (botão, opção, campo, lista suspensa,
+tabela, diálogo); só `ui/gtk.py` fixa GTK 3 e GDK 3, e todo módulo de tela importa dele; na raiz de `src/` só ficam os
+módulos listados abaixo.
+
+## Módulos
+
+| Arquivo em `src/` | Responsabilidade |
+|---|---|
+| `monitor_main.py`, `config_main.py` | pontos de entrada: opções da linha de comando, log, conferência de dependências |
+| `diagnostics.py` | `--check` |
+| `app_info.py` | nome e versão (fonte única da versão) |
+| `i18n.py` | `_()`: tradução pelo gettext; `set_language` aplica o idioma escolhido; a ajuda e os erros do argparse |
+| `paths.py` | caminhos dos dados do usuário (e da pasta de antes do nome FastPad), das travas e dos recursos (instalado ou na árvore de código) |
+| `logging_setup.py` | log comum aos dois programas (arquivo com rotação e terminal ou journal) |
+| `config/schema.py` | padrões e normalização do `config.json` |
+| `config/store.py` | ler e gravar o `config.json`; nenhum outro módulo toca o arquivo |
+| `input/gamepad.py` | latches do analógico e dos botões; atalho global do controle visto por uma tela aberta (`PadShortcut`) |
+| `input/keyboard.py` | mapa de teclas e atalho global do teclado |
+| `input/mode.py` | modo de entrada: controle × teclado e mouse |
+| `input/buttons.py` | nome de cada botão do controle; X e Y na mesma posição em qualquer driver |
+| `input/spatial.py` | navegação por posição: o vizinho de cada item numa direção |
+| `input/app_shortcuts.py` | atalho próprio de cada aplicativo: reconhecer e conferir conflitos |
+| `devices/identity.py` | o que é um controle e qual a identidade dele; a regra de antes da 1.0.0, para a migração |
+| `devices/catalog.py` | controles conhecidos (`known_devices.json`) |
+| `devices/hotplug.py` | conexão e desconexão pelo udev |
+| `devices/gamepad_reader.py` | leitor de um controle |
+| `devices/gamepad_group.py` | todos os controles conectados lidos como um só, nas duas telas |
+| `devices/key_reader.py` | leitor de teclas: atalho global e remapeador |
+| `system/open_screen.py` | avisa a tela aberta em outro processo que o atalho global foi apertado |
+| `system/instance.py` | travas, abertura do processo irmão e reexecução do próprio processo (troca de idioma) |
+| `system/processes.py` | achar e fechar aplicativos, com os processos filhos |
+| `system/open_apps.py` | sabe se um aplicativo do Launcher, ou algo aberto por ele, está em execução |
+| `system/x11_windows.py` | achar e ativar janelas |
+| `system/app_icons.py` | ícone de um aplicativo, com cache |
+| `system/installed_launchers.py` | launchers de jogos conhecidos que estão instalados (sistema, Flatpak, AppImage) |
+| `system/user_tools.py` | abre a pasta de logs e o teclado virtual do desktop |
+| `system/desktop/` | `detect()` escolhe a integração do desktop; `shortcuts.py` (combinações e conflitos, genérico), `cinnamon.py` (atalhos do Cinnamon) |
+| `launcher/monitor.py` | o serviço: controles (e a migração da identidade), atalhos globais, quando abrir |
+| `launcher/rules.py` | regras puras do Launcher |
+| `launcher/app_actions.py` | iniciar, trazer para a frente e fechar aplicativos, sem GTK |
+| `launcher/errors.py` | erros de inicialização com mensagem para o usuário |
+| `ui/gtk.py` | fixa GTK 3 e GDK 3 |
+| `ui/hints.py` | legendas de cada modo de entrada |
+| `ui/components/` | cada tipo de item das telas, definido uma vez: `component.py` (base; `confirm()` é o que o botão A faz), `button.py`, `check_option.py`, `text_field.py`, `dropdown.py`, `shortcut_field.py`, `table.py`, `section.py`, `dialog.py` |
+| `ui/common/` | o que as duas telas usam: `app_identity.py`, `installed_programs.py` (programas instalados, pelo Gio), `dialogs.py`, `widgets.py`, `theme.py` (folhas de estilo e contingência), `pointer.py` (com o controle, o ponteiro some e não toca nos itens), `focus_navigator.py` (acha os itens de qualquer janela e leva o foco ao vizinho), `timers.py`, `button_labels.py`, `colors.py` |
+| `ui/launcher/` | a janela do Launcher (`ControllerDialog`), dividida em mixins: `window.py`, `focus.py` (foco e captura), `gamepads.py` (controles lidos, conexão e troca), `picker.py`, `confirmation.py`, `navigation.py` (entrada → ação), `app_editor.py`; `app_card.py` é o cartão de um aplicativo |
+| `ui/config/` | a janela de configurações (`Editor`, em `window.py`) e seus mixins: as quatro seções (`apps_section.py`, `behavior_section.py`, `devices_section.py`, `actions_section.py`), `app_dialog.py` (editar aplicativo), `app_shortcuts.py` (atalhos dele), `icon_picker.py`, `launcher_search.py`, `help_dialog.py`, `onscreen_keyboard.py`, `navigation.py`, `scrolling.py`; `remap/` tem a tela Remapear (`dialog.py`) e a captura (`capture.py`) |
+| `ui/drawing/` | desenhos em cairo da tela Remapear: `gamepad.py`, `keyboard.py` e `shapes.py` |
+| `resources/` | `icons/` (desenho do controle) e `themes/default/*.css` (aparência das duas telas, com cores com nome) |
+
+Arquivo novo em `src/` precisa de área em `SRC_AREAS` (`tools/select_tests.py`); ver
+[../testing/estrategia.md](../testing/estrategia.md).
+
+## Dados
+
+| Arquivo | Quem grava | Como |
+|---|---|---|
+| `~/.config/controller-launcher/` | só `config/store.py` (`migrate_legacy_folder`) | pasta de antes do nome FastPad (1.0.0): só lida, nunca alterada. Ao iniciar, o monitor e as configurações a copiam inteira para `~/.config/fastpad/` se a nova não existe (cópia numa pasta temporária ao lado e `rename`: nunca fica meia pasta) |
+| `~/.config/fastpad/config.json` | só `config/store.py` | leitura nunca grava; gravação relê, altera e troca o arquivo inteiro sob `flock` em `config.lock`, modo 0600. JSON inválido é copiado para `config.json.corrupt`; arquivo de antes da 1.0, para `config.json.pre-1.0` (uma vez). Formato e chaves: [../user/referencia.md](../user/referencia.md#configjson) |
+| `~/.config/fastpad/known_devices.json` | `devices/catalog.py` (monitor e configurador) | catálogo de controles conhecidos; mesma trava, escrita atômica e `.corrupt` |
+| `~/.local/state/fastpad/*.log` | `logging_setup.py` | `fastpad.log` (monitor e Launcher) e `fastpad-config.log`, com rotação |
+| `$XDG_RUNTIME_DIR/fastpad-*.lock` | `system/instance.py` | travas das telas, com o pid de quem as segura |
+
+Sem `config.json`, valem os padrões de `config/schema.py`. Na árvore de código-fonte, `dev/local-defaults.json` (fora do
+git; modelo em `dev/local-defaults.example.json`) acrescenta os padrões pessoais de quem desenvolve.
+
+## Tradução
+
+O texto de tela está em inglês no código, dentro de `_()`; o português fica em `po/pt_BR.po`. O idioma é o escolhido nas
+configurações (chave `language`), aplicado por `i18n.set_language` no começo do `main()` dos dois programas, antes de
+importar as telas; com `system`, vem do sistema (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`). O `.mo` é gerado por
+`tools/translations.py compile` na instalação e no `.deb`, em `<pasta do programa>/locale/`, e nunca vai para o git; sem ele, o
+programa abre em inglês. O que é gravado no JSON (nomes de ação, nomes de tecla) e os logs ficam fora do `_()`; os logs
+são em inglês. Os scripts de instalação e do pacote escolhem entre inglês e português pelas mesmas variáveis do sistema.
+`tools/translations.py` não trata `msgctxt`: frases inglesas iguais com sentidos diferentes precisam de textos diferentes.
+
+## Pacote
+
+`tools/build-deb.sh` monta o `.deb` sem listas: todo `.py` de `src/` (com subpastas) e todo arquivo de `src/resources/` vão para
+`/usr/lib/fastpad/`; o `Version` sai de `app_info.APP_VERSION`, com `~` no lugar do hífen das betas. O que o pacote
+instala além do código está em `debian/` (serviço systemd de usuário, autostart da sessão, regra udev, atalho do configurador,
+ícone). Dependências em `debian/DEBIAN/control`:
+
+- **Depends:** Python 3, PyGObject e GTK 3, `python3-evdev`, `python3-pyudev`, systemd, udev, `procps`, o cairo do Python
+  e a ponte dele com o GTK (`python3-cairo` e `python3-gi-cairo`; sem eles o configurador não abre).
+- **Recommends:** `xdotool`, `wmctrl` e `x11-utils`, que traz o `xwininfo` (trazer a janela de um aplicativo aberto para a frente) e `onboard`
+  (teclado virtual do sistema, usado quando a edição vem do mouse).

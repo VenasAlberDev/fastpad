@@ -1,0 +1,1 @@
+"""Janela do Launcher."""

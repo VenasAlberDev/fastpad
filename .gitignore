@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.deb
+*.buildinfo
+*.changes
+.pytest_cache/
+.claude/imagens_claude/
+*.zip
+/dev/local-defaults.json
+/dev/private-patterns.txt
+miscellaneous/*
+!miscellaneous/README.md

@@ -1,0 +1,67 @@
+#!/bin/sh
+# Runs after dpkg removes package-owned files, including the global XDG
+# autostart desktop file and the systemd user unit.
+set -u
+# Idioma das mensagens, o mesmo que o programa usa: o primeiro definido de LANGUAGE, LC_ALL,
+# LC_MESSAGES e LANG. Português quando começa por "pt"; inglês em qualquer outro caso.
+case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in pt*) GL_PT=1 ;; *) GL_PT=0 ;; esac
+# msg INGLÊS PORTUGUÊS: o texto no idioma do sistema.
+msg() { if [ "$GL_PT" -eq 1 ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+
+# Refresh logged-in user managers after the global XDG autostart file has gone.
+if command -v runuser >/dev/null 2>&1 && command -v getent >/dev/null 2>&1; then
+    for bus in /run/user/[0-9]*/bus; do
+        [ -S "$bus" ] || continue
+        runtime=${bus%/bus}
+        uid=${runtime##*/}
+        entry=$(getent passwd "$uid" 2>/dev/null || true)
+        [ -n "$entry" ] || continue
+        user=$(printf '%s' "$entry" | cut -d: -f1)
+        home=$(printf '%s' "$entry" | cut -d: -f6)
+        [ -n "$user" ] && [ -n "$home" ] || continue
+        runuser -u "$user" -- env \
+            HOME="$home" USER="$user" LOGNAME="$user" \
+            XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+            /bin/sh -c '
+                systemctl --user daemon-reload >/dev/null 2>&1 || true
+                systemctl --user list-units --all --plain --no-legend 2>/dev/null | while IFS= read -r line; do
+                    set -- $line
+                    unit=${1:-}
+                    case "$unit" in
+                        app-fastpad*autostart*) systemctl --user stop "$unit" >/dev/null 2>&1 || true ;;
+                    esac
+                done
+                systemctl --user stop fastpad.service >/dev/null 2>&1 || true
+                systemctl --user daemon-reload >/dev/null 2>&1 || true
+            ' >/dev/null 2>&1 || true
+    done
+fi
+
+case "${1:-}" in
+    remove|purge)
+        for path in \
+            /usr/bin/fastpad-monitor \
+            /usr/bin/fastpad-config \
+            /usr/lib/fastpad \
+            /usr/lib/systemd/user/fastpad.service \
+            /etc/xdg/autostart/fastpad-autostart.desktop \
+            /usr/share/applications/fastpad-config.desktop \
+            /usr/share/icons/hicolor/scalable/apps/fastpad.svg; do
+            if [ -e "$path" ]; then
+                echo "FastPad: $(msg "WARNING: package file still exists after removal: $path" "AVISO: arquivo do pacote ainda existe após remoção: $path")" >&2
+            fi
+        done
+        ;;
+esac
+
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || true
+fi
+exit 0

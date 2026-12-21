@@ -1,0 +1,39 @@
+/* Estados dos cartões do Launcher. Aplicado depois das cores de cada cartão, que saem do ícone: a ordem
+   decide o empate de especificidade, por isso fica separado de launcher.css. */
+
+/* Em execução: vermelho. */
+button.app-card.running label, button.app-card.running.selected label { color: #ffffff; }
+button.app-card.running, button.app-card.running:hover,
+button.app-card.running:active, button.app-card.running:focus {
+    color: #ffffff; border-color: #fb7185;
+    background-image: linear-gradient(to bottom, #a92e3b, #571922);
+    box-shadow: 0 11px 20px rgba(0,0,0,0.58), 0 0 0 1px rgba(251,113,133,0.34), inset 0 1px 0 rgba(255,255,255,0.22);
+}
+button.app-card.running.selected, button.app-card.running.selected:hover,
+button.app-card.running.selected:active, button.app-card.running.selected:focus {
+    background-image: linear-gradient(to bottom, #c43b4b, #751d2a);
+    border-color: #fda4af;
+    box-shadow: 0 13px 22px rgba(0,0,0,0.62), 0 0 0 1px rgba(253,164,175,0.40), inset 0 1px 0 rgba(255,255,255,0.28);
+}
+
+/* "Fechando app...": âmbar; vence o vermelho de "running". */
+button.app-card.closing, button.app-card.closing:hover, button.app-card.closing:active, button.app-card.closing:focus,
+button.app-card.closing.running, button.app-card.closing.running:hover, button.app-card.closing.running:active, button.app-card.closing.running:focus,
+button.app-card.closing.selected, button.app-card.closing.selected:hover, button.app-card.closing.selected:active, button.app-card.closing.selected:focus,
+button.app-card.closing.running.selected, button.app-card.closing.running.selected:hover, button.app-card.closing.running.selected:active, button.app-card.closing.running.selected:focus {
+    color: #ffffff; border-color: #fbbf24;
+    background-image: linear-gradient(to bottom, #8a6a1c, #3d2f0c);
+    box-shadow: 0 11px 20px rgba(0,0,0,0.58), 0 0 0 1px #fbbf24, inset 0 1px 0 rgba(255,255,255,0.22);
+}
+button.app-card.closing label { color: #ffffff; }
+
+/* "Encerrado": verde; vence o vermelho de "running". */
+button.app-card.closed, button.app-card.closed:hover, button.app-card.closed:active, button.app-card.closed:focus,
+button.app-card.closed.running, button.app-card.closed.running:hover, button.app-card.closed.running:active, button.app-card.closed.running:focus,
+button.app-card.closed.selected, button.app-card.closed.selected:hover, button.app-card.closed.selected:active, button.app-card.closed.selected:focus,
+button.app-card.closed.running.selected, button.app-card.closed.running.selected:hover, button.app-card.closed.running.selected:active, button.app-card.closed.running.selected:focus {
+    color: #ffffff; border-color: #4ade80;
+    background-image: linear-gradient(to bottom, #1f7a4d, #0d3a25);
+    box-shadow: 0 11px 20px rgba(0,0,0,0.58), 0 0 0 1px #4ade80, inset 0 1px 0 rgba(255,255,255,0.22);
+}
+button.app-card.closed label { color: #ffffff; }

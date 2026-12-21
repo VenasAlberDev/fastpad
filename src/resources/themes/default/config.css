@@ -1,0 +1,186 @@
+/* Aparência do configurador (GTK 3 CSS). As cores usadas em mais de um lugar têm nome aqui em cima.
+
+   Cada regra mora num lugar só, nesta ordem: base (todo componente), tipo (todos os daquele tipo) e variação
+   (só um, com o motivo). Para não repetir estados (`:hover`, `:focus`, `:backdrop`...):
+   - esta folha vence o tema do sistema qualquer que seja o seletor: a regra sem estado já vale em todos eles;
+   - o estado muda só as cores, nunca o tamanho;
+   - a variação usa só a classe (`.keymap-key`, não `button.keymap-key`): assim `button:focus` continua vencendo.
+     Com `button.` na frente, ela vence também os estados; só para quem não deve segui-los. */
+@define-color app_window_background #151b24;
+@define-color app_panel_background #202a37;
+@define-color app_section_background #1b2634;
+@define-color app_list_background #1d2733;
+@define-color app_control_background #303d4d;
+@define-color app_button_hover #3c4d62;
+@define-color app_key_background #334155;
+@define-color app_checked_background #1d4ed8;
+@define-color app_row_selected #245fc4;
+@define-color app_row_inactive #394655;
+@define-color app_section_border #465467;
+@define-color app_control_border #64748b;
+@define-color app_list_border #526175;
+@define-color app_header_border #566579;
+@define-color app_dialog_border #718096;
+@define-color app_focus_border #93c5fd;
+@define-color app_section_focus_border #60a5fa;
+@define-color app_text_strong #ffffff;
+@define-color app_text_control #f4f7fb;
+@define-color app_text #f1f5f9;
+@define-color app_text_label #dce4ee;
+@define-color app_text_disabled #8a9bb0;
+
+/* === Base: vale para todo componente ===================================================================== */
+
+/* `.background` está em toda janela e popover do GTK (as caixas de aviso não são `dialog`): um tipo novo de janela
+   não pode cair no fundo claro do sistema, com o nosso texto claro por cima. */
+window, .background, menu { background-color: @app_window_background; color: @app_text; }
+box { color: @app_text_control; }
+label { color: @app_text_label; }
+dialog label { color: @app_text_control; }
+
+scrolledwindow { background-color: @app_list_background; border: 1px solid @app_list_border; border-radius: 8px; }
+scrollbar.vertical { min-width: 7px; margin: 0; background-color: transparent; }
+scrollbar.vertical slider { background-color: @app_list_border; border-radius: 6px; min-width: 7px; min-height: 28px; }
+
+/* === Tipo: botão ========================================================================================= */
+
+button {
+    color: @app_text_control; background-color: @app_control_background; background-image: none;
+    border: 2px solid @app_control_border; border-radius: 8px;
+    min-width: 20px; min-height: 42px; padding: 7px 14px; margin: 0;
+    box-shadow: none; text-shadow: none;
+}
+button:hover, button:focus {
+    color: @app_text_strong; background-color: @app_button_hover; border-color: @app_focus_border;
+}
+button:disabled { color: #b9c4d2; background-color: #252f3c; border-color: @app_section_border; }
+button:active, button:checked {
+    color: @app_text_strong; background-color: @app_checked_background; border-color: @app_focus_border;
+}
+/* Marcado já tem a borda do foco: com foco, ela clareia. */
+button:checked:focus { border-color: #e0f2fe; }
+/* Tecla que fica ligada (Shift do teclado virtual): a cor de "marcado", com qualquer estado. */
+button.key-on { color: @app_text_strong; background-color: @app_checked_background; }
+
+/* Variação, ao lado de um título (Ajuda, Remapear): menor. */
+.settings-top-action {
+    color: @app_text_control; border-width: 1px; min-width: 96px; min-height: 38px; padding: 5px 12px;
+}
+
+/* Variação, função na grade de "Ações dos botões": densa, com o texto em negrito. */
+.keymap-key {
+    color: @app_text_strong; background-color: @app_key_background; border-width: 1px;
+    min-height: 38px; padding: 5px 9px; font-weight: 700;
+}
+
+/* Variação, barra de título: cabe na altura da barra. */
+headerbar button {
+    color: @app_text_control; background-color: @app_control_background; border-color: @app_control_border;
+    border-width: 1px;
+    min-width: 34px; min-height: 30px; padding: 0; font-size: 15px;
+}
+
+/* Variação, ícone do aplicativo: o conteúdo é a imagem; o estado só muda a borda. */
+button.app-icon-pick {
+    background-color: #263445; border-color: @app_control_border; border-radius: 12px; padding: 10px;
+}
+button.app-icon-pick:hover, button.app-icon-pick:focus { border-color: @app_focus_border; }
+
+/* Variação, célula da grade de ícones: numa grade cheia, o foco precisa de mais contraste. */
+button.icon-cell {
+    background-color: @app_section_background; border-color: @app_section_border; border-radius: 10px; padding: 8px 6px;
+}
+button.icon-cell.current { border-color: @app_text_label; }
+button.icon-cell:hover { background-color: @app_button_hover; border-color: @app_focus_border; }
+button.icon-cell:focus { background-color: @app_row_selected; border-color: @app_text_strong; }
+button.icon-cell:focus label { color: @app_text_strong; }
+
+/* === Tipo: campo (texto e lista suspensa) ================================================================ */
+
+entry {
+    color: @app_text_control; caret-color: @app_text_strong; background-color: #263445; background-image: none;
+    border: 2px solid @app_dialog_border; border-radius: 8px; min-height: 40px; padding: 9px 11px;
+}
+entry:focus { border-color: @app_focus_border; }
+
+.app-dropdown { outline: none; }
+.app-dropdown image { background: transparent; border: 0; box-shadow: none; }
+popover.app-dropdown-popover, popover.app-dropdown-popover > contents {
+    background-color: @app_panel_background; color: @app_text_control;
+    border: 1px solid @app_control_border; border-radius: 8px;
+}
+/* Item do menu: o foco é forte como o da linha de tabela. */
+.dropdown-option {
+    border: 1px solid @app_list_border; min-height: 38px; padding: 6px 10px;
+}
+button.dropdown-option:hover, button.dropdown-option:focus { background-color: @app_row_selected; }
+
+/* === Tipo: opção de marcar =============================================================================== */
+
+checkbutton {
+    color: @app_text; background-color: @app_panel_background;
+    border: 2px solid @app_section_border; border-radius: 8px;
+    min-height: 44px; padding: 7px 10px; margin: 0; font-size: 14px;
+}
+checkbutton:hover, checkbutton:focus {
+    color: @app_text_strong; background-color: #263b55; border-color: @app_focus_border;
+}
+/* O texto é um rótulo com cor própria: sem dizer `label`, só a moldura mudaria. */
+checkbutton:disabled { background-color: @app_section_background; border-color: @app_row_inactive; }
+checkbutton:disabled label { color: @app_text_disabled; }
+/* `check` é a caixa das opções e das tabelas. O tema do sistema a desenha inteira (branca, quando desmarcada) por cima do
+   nosso fundo: sem a imagem, aparece o nosso. Marcada, a imagem fica, porque é ela que traz o sinal. */
+check { background-color: #263241; background-image: none; border: 1px solid @app_text_disabled; min-width: 17px; min-height: 17px; }
+check:not(:checked) { -gtk-icon-source: none; }
+check:checked { background-color: #2563eb; border-color: @app_focus_border; }
+check:disabled { background-color: @app_section_background; border-color: @app_section_border; }
+
+/* === Tipo: tabela ======================================================================================== */
+
+treeview.view { color: @app_text_control; background-color: @app_list_background; border: 0; padding: 0; }
+/* A linha continua selecionada no modelo quando o foco sai. Azul: com foco. Cinza: o foco está nos botões que agem
+   sobre ela, ou a janela ficou em segundo plano. Fora disso, sem destaque. */
+treeview.view:selected:focus { color: @app_text_strong; background-color: @app_row_selected; }
+treeview.view.row-in-use:selected:not(:focus), treeview.view:selected:focus:backdrop {
+    color: @app_text_label; background-color: @app_row_inactive;
+}
+/* O cabeçalho não é um botão para quem usa: `.view` o faz vencer os estados da base. */
+treeview.view header button {
+    color: @app_text_control; background-color: @app_control_background;
+    border-width: 0 1px 1px 0; border-color: @app_header_border; border-radius: 0; min-height: 38px; padding: 8px 6px;
+}
+
+/* === Tipo: seção ========================================================================================= */
+
+.settings-section {
+    background-color: @app_section_background; border: 2px solid @app_section_border; border-radius: 10px; padding: 16px;
+}
+/* Só o contorno: um fundo mais claro se confundiria com o item em foco dentro dela. */
+.settings-section.focused { border-color: @app_section_focus_border; }
+
+/* === Tipo: barra de título =============================================================================== */
+
+headerbar {
+    color: @app_text_control; background-color: @app_panel_background; background-image: none;
+    border: 0; border-bottom: 1px solid @app_section_border; box-shadow: none; min-height: 36px;
+}
+headerbar label { color: @app_text_control; font-weight: 700; }
+.window-control-box { background-color: transparent; }
+
+/* === Tipo: texto ========================================================================================= */
+
+.settings-title { color: @app_text_strong; font-size: 20px; font-weight: 800; }
+.help-heading { color: @app_text_strong; font-size: 16px; font-weight: 800; }
+.help-text { color: @app_text_control; font-size: 14px; }
+/* Variação: informação discreta. */
+.app-version { font-size: 11px; color: #a3b1c4; }
+/* Variação: imita uma tecla. */
+.help-key {
+    color: @app_text_strong; background-color: @app_key_background; border: 1px solid @app_control_border;
+    border-radius: 8px; padding: 3px 10px; font-weight: 700; font-size: 13px;
+}
+
+/* === Página ============================================================================================== */
+
+.settings-scroll { background-color: @app_panel_background; border: 1px solid @app_section_border; border-radius: 10px; }
+.settings-content { background-color: @app_panel_background; border-radius: 10px; padding: 16px 24px; }

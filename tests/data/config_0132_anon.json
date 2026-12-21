@@ -1,0 +1,61 @@
+{
+  "config_version": 11,
+  "any_controller": true,
+  "confirm_before_launch": true,
+  "kill_child_processes": true,
+  "debug_logging": true,
+  "applications": [
+    {
+      "name": "Aplicativo A",
+      "command": "/usr/bin/aplicativo-a",
+      "arguments": "--exemplo",
+      "icon": "",
+      "autostart_on_connect": false,
+      "autostart_device": "",
+      "autostart_devices": [],
+      "disable_confirmation": false
+    },
+    {
+      "name": "Aplicativo B",
+      "command": "/usr/bin/aplicativo-b",
+      "arguments": "--exemplo",
+      "icon": "",
+      "autostart_on_connect": false,
+      "autostart_device": "",
+      "autostart_devices": [],
+      "disable_confirmation": false
+    }
+  ],
+  "default_application": "Aplicativo A",
+  "autolaunch_devices": [],
+  "button_mapping": {
+    "confirm": 304,
+    "back": 305,
+    "close": 307,
+    "edit": 308,
+    "select": 314,
+    "start": 315,
+    "home": 316,
+    "dpad_up": 544,
+    "dpad_down": 545,
+    "dpad_left": 546,
+    "dpad_right": 547
+  },
+  "launcher_hotkey_code": 148,
+  "launcher_hotkey_name": "",
+  "launcher_hotkey_codes": [],
+  "launcher_hotkey_combo": [],
+  "launcher_pad_combo": [],
+  "keyboard_mapping": {
+    "up": "Up",
+    "down": "Down",
+    "left": "Left",
+    "right": "Right",
+    "confirm": "Return",
+    "back": "Escape",
+    "close": "x",
+    "edit": "y",
+    "settings": "s"
+  },
+  "button_mappings": {}
+}

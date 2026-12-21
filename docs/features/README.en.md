@@ -1,0 +1,60 @@
+# Features for after 1.0
+
+[Português](README.md)
+
+> Developer's request on 2026-12-19. **A note, not an approved plan:** none of this goes into the beta phase, and each
+> feature needs its own plan before starting. One file per feature; it leaves in the same commit that implements it.
+
+**First step after the beta:** organize this list with the developer (order, dependencies and what goes into each
+version), at their request.
+
+## Priority
+
+- [F1 · Monitors](monitores.en.md)
+- [F2 · Bluetooth](bluetooth.en.md)
+- [F3 · Windows](janelas.en.md)
+
+## Others
+
+- [F4 · All applications](todos-os-aplicativos.en.md)
+- [F5 · Mouse mode](modo-mouse.en.md)
+- [F6 and F11 · Power, lock and login](energia-bloqueio-e-login.en.md) (login is certain)
+- [F13 · Virtual keyboard in any program](teclado-virtual-no-sistema.en.md)
+- [F7 · Sounds](sons.en.md)
+- [F8 · CEC](cec.en.md)
+- [F9 · File manager](gerenciador-de-arquivos.en.md)
+- [F10 · Virtual keyboard](teclado-virtual.en.md)
+- [F12 · Extra buttons](botoes-extras.en.md)
+- [F14 · System monitors](monitores-de-sistema.en.md)
+- [F15 · Service without a window](servico-sem-janela.en.md) (a proposal, not a certainty)
+- [Find launchers](buscar-launchers.en.md) (a feature that exists, with no place on the screen)
+- [Welcome screen](tela-de-boas-vindas.en.md)
+- [Focus returns to the last screen](foco-volta-a-ultima-tela.en.md) (requested in beta.13; to be designed with the
+  developer)
+
+## Integrate before creating
+
+Developer's request, 2026-12-19: for each feature, first survey what the system or another project already does and
+separate what is only integration from what really needs to be created. Bluetooth, Wi-Fi and monitors, for example,
+already have services that manage them; the launcher's part would be the screen usable with the controller.
+
+Candidates for this survey (recalled by Claude, **nothing verified**):
+
+| Subject | What already exists | The launcher's part |
+|---|---|---|
+| Bluetooth (F2) | BlueZ, over D-Bus | Screen for searching, pairing and connecting |
+| Wi-Fi (only mentioned as an example; confirm whether it goes in) | NetworkManager, over D-Bus | Screen for networks and password |
+| Monitors (F1) | Cinnamon/Muffin display settings, `xrandr`, `autorandr` | Screen of options and automatic return |
+| Windows (F3) | X11 EWMH standard, supported by Muffin | Screen and shortcuts |
+| Applications (F4) | Gio and the `.desktop` categories | Navigation by categories |
+| Mouse mode (F5) | `uinput`; projects such as AntiMicroX | Decide between integrating and creating |
+| Power (F6) | systemd-logind, over D-Bus | Menu and confirmation |
+| CEC (F8) | libCEC | Only the integration |
+| Login (F11) | Nothing ready-made found | Own service |
+
+The survey includes **searching the internet for components that are not installed**, also to replace what we already
+have. The developer's example: the virtual keyboard (F10) is rudimentary, and there may be a better one; search before
+redesigning ours. The result is a **survey plan** of its own, with a recommendation per item (use, adapt or create),
+presented to the developer before any code.
+
+Check for each: license, maintenance, presence in Mint 22.2 and any new dependency of the package.

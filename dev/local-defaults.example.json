@@ -1,0 +1,8 @@
+{
+  "debug_logging": true,
+  "applications": [
+    {"name": "Heroic", "command": "/usr/bin/heroic", "arguments": "--console"},
+    {"name": "Steam (Big Picture)", "command": "steam", "arguments": "-bigpicture"}
+  ],
+  "launcher_hotkey_code": 148
+}

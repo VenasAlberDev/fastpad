@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=FastPad Service
+Name[pt_BR]=Serviço do FastPad
+Comment=Starts the controller monitor in the graphical session
+Comment[pt_BR]=Inicia o monitor de controles na sessão gráfica
+Exec=/usr/lib/fastpad/start-service.sh
+Icon=fastpad
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
