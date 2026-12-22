@@ -158,6 +158,9 @@ class RemoveDeviceAutostart(UiBase):
 class RemoveDeviceUi(UiBase):
     def test_remover_desconectado_apaga_de_tudo(self):
         self.assertEqual(sorted(ids(self.e)), ["serial:AAA111", "serial:BBB222"])
+        profiles = {identifier: {"304": {"kind": "command", "value": "true"}} for identifier in ids(self.e)}
+        self.e.data["mouse_profiles"] = profiles
+        self.assertTrue(self.e.persist_changes())
         self.select("serial:AAA111")
         self.e.remove_device_button.clicked()
         gui_support.pump(100)
@@ -166,6 +169,7 @@ class RemoveDeviceUi(UiBase):
         saved = json.loads(CONFIG.read_text())
         self.assertEqual([d["id"] for d in saved["autolaunch_devices"]], ["serial:BBB222"])
         self.assertEqual(list(saved["button_mappings"]), ["serial:BBB222"], "o perfil de botões dele também some")
+        self.assertEqual(list(saved["mouse_profiles"]), ["serial:BBB222"], "e as funções dele no modo mouse")
         self.assertEqual(list(device_catalog.load_known_devices()), ["serial:BBB222"])
         self.assertIn("removido", self.e.status.get_text())
 
@@ -260,7 +264,7 @@ class RemoveDeviceNavigation(UiBase):
         self.assertEqual(self.asked, [removed_name])
         self.assertEqual(len(self.e.device_store) + 0, 1)
 
-    def test_de_remover_sobe_de_volta_a_tabela_e_desce_para_remapear(self):
+    def test_de_remover_sobe_de_volta_a_tabela_e_desce_para_o_modo_mouse(self):
         self.e._focus(self.e.remove_device_button)
         self.e.navigate_focus("up")
         gui_support.pump(100)
@@ -268,7 +272,7 @@ class RemoveDeviceNavigation(UiBase):
         self.e._focus(self.e.remove_device_button)
         self.e.navigate_focus("down")
         gui_support.pump(100)
-        self.assertIs(self.e.win.get_focus(), self.e.remap_button)
+        self.assertIs(self.e.win.get_focus(), self.e.mouse_buttons_button)
 
 
 class RealConfirmDialog(UiBase):

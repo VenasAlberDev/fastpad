@@ -200,7 +200,7 @@ class SelecaoQueFicavaParaTras(Base):
         self.assertIs(editor.win.get_focus(), editor.remove_device_button)
         self.assertEqual(row_background(editor.device_view), self.KEPT)
         self.go("down")
-        self.assertIs(editor.win.get_focus(), editor.remap_button)
+        self.assertIs(editor.win.get_focus(), editor.mouse_buttons_button)
         self.assertEqual(row_background(editor.device_view), self.HIDDEN)
 
     def test_tabela_do_iniciador(self):

@@ -35,7 +35,7 @@ def test_nome_de_botao_fora_da_tabela():
 
 def texts(mode, mapping=None, keyboard=None):
     return [function(mode, mapping, ecodes, keyboard) for function in (
-        hints.picker_hint, hints.confirm_hint, hints.settings_badge, hints.settings_tooltip,
+        hints.picker_hint, hints.confirm_hint, hints.settings_tooltip,
         hints.confirm_glyph, hints.help_text)]
 
 
@@ -43,7 +43,6 @@ EXPECTED = {
     "controle": [
         "← / →: escolher · A: abrir · Y: Editar · SELECT: configurações · X: fechar app · B: sair",
         "← / →: alternar entre as opções · A: confirmar · X: não perguntar novamente · B: voltar",
-        "SEL",
         "Configurações (Select)",
         "X",
         "Use o direcional ou analógico para navegar. Confirmar: A; voltar: B; fechar aplicativo: X; editar iniciador: Y; configurações: SELECT; iniciar: START. O atalho global usa START + SELECT + HOME. Os botões podem ser alterados em Remapear.",
@@ -51,7 +50,6 @@ EXPECTED = {
     "teclado": [
         "← / →: escolher · ENTER ou clique: abrir · Y: Editar · S: configurações · X: fechar app · ESC: sair",
         "← / →: alternar · ENTER: confirmar · X: não perguntar novamente · ESC: voltar",
-        "S",
         "Configurações (S)",
         "X",
         "Use as setas ou Tab para navegar e o mouse para clicar. ENTER ou Espaço: ativar o item selecionado; ESC: salvar e voltar ao Launcher. No Launcher: Y edita, X fecha o aplicativo e S abre as configurações. O atalho global usa START + SELECT + HOME no controle (ou a tecla NitroSense no teclado). As teclas e os botões podem ser alterados em Remapear.",
@@ -59,7 +57,6 @@ EXPECTED = {
     "controle remapeado": [
         "← / →: escolher · LB: abrir · RT: Editar · L3: configurações · LT: fechar app · RB: sair",
         "← / →: alternar entre as opções · LB: confirmar · LT: não perguntar novamente · RB: voltar",
-        "L3",
         "Configurações (L3)",
         "LT",
         "Use o direcional ou analógico para navegar. Confirmar: LB; voltar: RB; fechar aplicativo: LT; editar iniciador: RT; configurações: L3; iniciar: R3. O atalho global usa R3 + L3 + C. Os botões podem ser alterados em Remapear.",
@@ -67,7 +64,6 @@ EXPECTED = {
     "teclado remapeado": [
         "← / →: escolher · ESPAÇO ou clique: abrir · Y: Editar · F1: configurações · X: fechar app · Q: sair",
         "← / →: alternar · ESPAÇO: confirmar · X: não perguntar novamente · Q: voltar",
-        "F1",
         "Configurações (F1)",
         "X",
         "Use as setas ou Tab para navegar e o mouse para clicar. ESPAÇO ou Espaço: ativar o item selecionado; Q: salvar e voltar ao Launcher. No Launcher: Y edita, X fecha o aplicativo e F1 abre as configurações. O atalho global usa R3 + L3 + C no controle (ou a tecla NitroSense no teclado). As teclas e os botões podem ser alterados em Remapear.",

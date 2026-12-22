@@ -261,16 +261,15 @@ class PickerMixin:
             self.visual_selected_index = active_index
         for index, button in enumerate(self.app_buttons):
             button.set_selected(index == self.selection and self.focus_target == "apps")
-        if self.settings_button is not None:
-            gear_context = self.settings_button.get_style_context()
-            if self.focus_target == "settings":
-                gear_context.add_class("focused")
-            else:
-                gear_context.remove_class("focused")
+        for target, corner in (("settings", self.settings_button), ("bluetooth", self.bluetooth_button),
+                               ("mouse", self.mouse_button)):
+            if corner is not None:
+                context = corner.get_style_context()
+                (context.add_class if self.focus_target == target else context.remove_class)("focused")
         self._animate_cards_to_selection(animate=animate)
 
     def activate_picker_selection(self):
-        """A/Enter no seletor: abre a engrenagem ou o app; sem seleção, só restaura a seleção."""
+        """A/Enter no seletor: abre a engrenagem, o Bluetooth ou o app; sem seleção, só restaura a seleção."""
         if self.closed or self.mode != "picker":
             return GLib.SOURCE_REMOVE
         if self.focus_target == "none":
@@ -278,6 +277,10 @@ class PickerMixin:
             self.update_picker_selection()
         elif self.focus_target == "settings":
             self.open_settings()
+        elif self.focus_target == "bluetooth":
+            self.open_bluetooth()
+        elif self.focus_target == "mouse":
+            self.toggle_mouse_mode()
         else:
             self.choose_app(self.selection)
         return GLib.SOURCE_REMOVE
@@ -299,6 +302,7 @@ class PickerMixin:
     def activate_running_app(self, app):
         """Activate an existing app window rather than starting a new instance."""
         if app_actions.bring_to_front(app):
+            self.leave_mouse_mode()
             self.close()
 
     def refresh_running_apps(self):

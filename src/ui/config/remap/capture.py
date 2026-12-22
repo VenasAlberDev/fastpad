@@ -13,11 +13,11 @@ from system.desktop import shortcuts as key_shortcuts
 from ui.common import timers
 from ui.common.button_labels import friendly_button_label, pad_shortcut_text
 from ui.components.dialog import Dialog
-from ui.config.app_shortcuts import APP_ACTION
+from ui.config.app_shortcuts import APP_ACTION, MOUSE_COMBO, MOUSE_KEYS
 from ui.gtk import Gdk, GLib, Gtk
 
-COMBO_CAPTURES = ("home", APP_ACTION)       # captam um conjunto de botões, não um só
-COMBO_ACTIONS = (keyboard_mapping.GLOBAL_ACTION, APP_ACTION)        # idem, para teclas
+COMBO_CAPTURES = ("home", APP_ACTION, MOUSE_COMBO)       # captam um conjunto de botões, não um só
+COMBO_ACTIONS = (keyboard_mapping.GLOBAL_ACTION, APP_ACTION, MOUSE_KEYS)        # idem, para teclas
 
 class CaptureMixin:
     SINGLE_KEY_WAIT_MS = 450     # uma tecla sozinha espera um instante por uma segunda tecla (F1+F2)
@@ -27,11 +27,11 @@ class CaptureMixin:
         if self.capture_dialog is not None:
             return
         self.pending_button_capture = function_key
-        from_remap = function_key != APP_ACTION
+        from_remap = function_key not in (APP_ACTION, MOUSE_COMBO)
         if from_remap:
             self.remap_status.set_text(_("Waiting for input..."))
         outer_dialog = self.active_remap_dialog if from_remap else self.active_app_dialog
-        capture = Dialog(outer_dialog, _("Capture button"), (360, 150), ((_("Cancel"), Gtk.ResponseType.CANCEL),),
+        capture = Dialog(outer_dialog or self.win, _("Capture button"), (360, 150), ((_("Cancel"), Gtk.ResponseType.CANCEL),),
                          track=self._track_navigation_window)
         label = Gtk.Label(label=_("Waiting for input..."))
         label.set_justify(Gtk.Justification.CENTER)
@@ -89,8 +89,9 @@ class CaptureMixin:
             if progress is not None:
                 progress.set_text(_("Use at most 4 buttons. Release everything and try again."))
             return GLib.SOURCE_REMOVE
-        if function_key == APP_ACTION:
-            error = self.apply_app_buttons_capture(peak)
+        if function_key in (APP_ACTION, MOUSE_COMBO):
+            error = (self.apply_app_buttons_capture if function_key == APP_ACTION
+                     else self.apply_mouse_combo_capture)(peak)
             if error:
                 capture["peak"] = []
                 if progress is not None:
@@ -294,7 +295,9 @@ class CaptureMixin:
         flags = {group: any(c in codes for c in combo) for group, codes in keyboard_mapping.MODIFIER_GROUPS}
         modifiers = {"ctrl": flags["CTRL"], "alt": flags["ALT"], "shift": flags["SHIFT"], "meta": flags["SUPER"]}
         extra = [c for c in keyboard_mapping.combo_ordinary_keys(combo) if c != code]
-        if self.app_shortcut_draft is not None:
+        if self.mouse_keys_draft is not None:
+            error = self.apply_mouse_keys_capture(combo)
+        elif self.app_shortcut_draft is not None:
             error = self.apply_app_keys_capture(combo)
         else:
             error = self.apply_global_hotkey_capture(
@@ -335,7 +338,7 @@ class CaptureMixin:
         if getattr(self, "keyboard_capture_dialog", None) is not None:
             return
         is_global = action in COMBO_ACTIONS
-        parent = self.active_app_dialog if action == APP_ACTION else getattr(self, "remap_dialog_widget", None)
+        parent = self.active_app_dialog if action in (APP_ACTION, MOUSE_KEYS) else getattr(self, "remap_dialog_widget", None)
         capture = Dialog(parent, _("Capture key"), (420, 170), ((_("Cancel"), Gtk.ResponseType.CANCEL),),
                          track=self._track_navigation_window)
         prompt = Gtk.Label(label=_("Waiting for input..."))
@@ -373,7 +376,7 @@ class CaptureMixin:
         self.keyboard_capture_dialog = None
         self.capture_ended = time.monotonic()
         self.active_app_dialog = previous_dialog
-        if action != APP_ACTION and getattr(self, "remap_status", None) is not None:
+        if action not in (APP_ACTION, MOUSE_KEYS) and getattr(self, "remap_status", None) is not None:
             self.remap_status.set_text(self.REMAP_HINT)      # o botão já mostra o novo valor (0.11.0)
 
     def _pad_row_text(self, key):

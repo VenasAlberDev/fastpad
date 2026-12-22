@@ -46,14 +46,15 @@ class LauncherVazio(unittest.TestCase):
         dialog.activate_picker_selection()
         self.assertEqual(dialog.opened, [True])
 
-    def test_analogico_nao_tira_o_foco_da_engrenagem(self):
+    def test_analogico_anda_so_entre_a_engrenagem_e_o_bluetooth(self):
         dialog = self.open(schema.defaults())
         dialog.reader, _pad = make_reader()
         dialog.axis_role = lambda code: "horizontal" if code == 0 else "vertical"
-        for code, direction in ((0, -1), (1, 1), (0, 1), (1, -1)):
+        steps = ((0, -1, "settings"), (1, 1, "bluetooth"), (0, 1, "bluetooth"), (1, -1, "settings"))
+        for code, direction, focus in steps:
             dialog.handle_axis_transition(code, direction)
             gui_support.pump(200)
-            self.assertEqual(dialog.focus_target, "settings", (code, direction))
+            self.assertEqual(dialog.focus_target, focus, (code, direction))
         dialog.activate_picker_selection()
         self.assertEqual(dialog.opened, [True])
 

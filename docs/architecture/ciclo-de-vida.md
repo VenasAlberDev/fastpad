@@ -57,7 +57,14 @@ começa no próximo login, pelo autostart da sessão (`/etc/xdg/autostart/fastpa
    processo recebe `SIGUSR1`); senão, o Launcher abre, com o primeiro controle conectado ou, sem nenhum, só pelo teclado.
 6. **Atalho de um aplicativo:** abre o aplicativo ou traz a janela dele para a frente, sem confirmação; fecha o Launcher se
    estiver aberto. Ignorado com a tela de configurações aberta.
-7. Controle desconectado: a thread dele termina; o registro no catálogo fica.
+7. **Modo mouse** (HOME + Y): a sessão (`devices/mouse_session.py`) roda na thread do controle. Ao ligar, espera os botões
+   serem soltos e os analógicos voltarem ao centro, e só então captura o controle; ao desligar, solta os botões do mouse
+   na hora e o controle quando os botões dele forem soltos. Um controle por vez. Suspende-se
+   antes de o Launcher abrir e ao abrir uma tela do FastPad em outro processo (conferido a cada 0,1 s), e volta quando ela
+   fecha. Desliga na desconexão, em falha do X11, na troca de idioma e ao encerrar o serviço, e aí não religa sozinho. O
+   serviço publica o estado em `fastpad-mouse-state` e recebe os pedidos do Launcher por `fastpad-mouse-request`, ambos em
+   `$XDG_RUNTIME_DIR` (`system/mouse_mode.py`).
+8. Controle desconectado: a thread dele termina; o registro no catálogo fica.
 
 ## 3. Launcher
 
@@ -87,7 +94,8 @@ A janela (`ui/launcher/`, `ControllerDialog`) abre no processo do monitor ou num
 3. **Sair** grava e fecha. Se gravar falhar, avisa; a segunda vez fecha sem gravar.
 4. **Abrir Launcher** grava, solta o controle e a trava, e abre o Launcher num processo avulso. Se ele não abrir em 450 ms,
    retoma a trava e o controle e mostra o motivo.
-5. `--edit-app-index N` abre direto o editor do aplicativo N (usado pelo Launcher); salvar ou cancelar fecha o processo.
+5. `--edit-app-index N` abre direto o editor do aplicativo N (usado pelo Launcher), e `--bluetooth` abre direto a
+   janela de dispositivos Bluetooth, sem mostrar a janela principal por trás; fechar o diálogo encerra o processo.
 6. **Trocar o idioma** grava, fecha a janela e troca o processo (`os.execv`) por um configurador novo, com a opção oculta
    `--focus language`, no mesmo modo de entrada e controle. A trava não fica solta: o descritor dela passa pelo exec
    (opção oculta `--config-lock-fd`) e o processo novo o assume; enquanto ele carrega, o atalho global é ignorado.

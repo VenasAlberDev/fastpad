@@ -68,6 +68,28 @@ a combination. **Restore defaults** resets only the open page.
 In text fields, A opens the on-screen keyboard. X deletes, Y adds a space, LB and RB move the cursor, START finishes and
 B cancels, bringing back the previous text. Accents, symbols and capitals are on the keyboard's own buttons.
 
+## Pair or connect a Bluetooth controller or headset
+
+1. Open the settings (with the keyboard global shortcut, from the system menu or with another controller) and, in **Known
+   controllers**, choose **Bluetooth…** (or run `fastpad-config --bluetooth`).
+2. If needed, check **Bluetooth enabled**, put the device in pairing mode and choose **Scan** (if it does not show up
+   under *Controllers and audio*, switch **Show** to *All named devices*).
+3. Select the device in the table and confirm with A (or **Connect / Pair**); answer the code prompt if one appears.
+4. To end the connection without losing the pairing, choose **Disconnect**. To remove the pairing from the adapter,
+   disconnect first and choose **Forget** (or X / Delete on the table); the button mapping saved in FastPad is kept.
+5. If a DualShock 4-compatible controller pairs fine once but fails to reconnect on its own when pressing the PS/Home
+   button, turn on **Fix for the reconnection problem (PSM 17, BlueZ issue #2380)** at the bottom of the window (asks for your password
+   once).
+
+## Use the controller as a mouse
+
+1. Press HOME + Y in any program, or choose the button with a mouse in the Launcher. A notice on the screen confirms it.
+2. Move the pointer with the left stick, scroll with the right one and click with RT (left) and LT (right).
+3. HOME + Y again turns it off, and the controller works in the program or game again.
+
+The combination, the speeds and what each button does are changed in **Settings → Mouse mode**. The initial functions are in
+the [reference](referencia.en.md#mouse-mode).
+
 ## Forget a controller
 
 In **Known controllers**, select a **disconnected** controller and choose **Remove**. The button mapping saved for it

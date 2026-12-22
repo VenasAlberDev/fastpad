@@ -4,13 +4,18 @@ import time
 import unittest
 from unittest import mock
 
+import tempfile
+from pathlib import Path
+
 import cairo
 
 import gui_support
 
 HOME = gui_support.bootstrap()
 
+from bluetooth_support import FakeBluetoothTransport, isolated_service  # noqa: E402
 from config_support import sample_config  # noqa: E402
+from input.mouse import Action  # noqa: E402
 from input.spatial import DIRECTIONS, Rect  # noqa: E402
 from spatial_support import complaint, in_rows, reachable, scattered  # noqa: E402
 from ui.common.focus_navigator import FocusNavigator, read_layout  # noqa: E402
@@ -188,6 +193,12 @@ class Telas(unittest.TestCase):
         for page in ("gamepad", "keyboard"):
             self.assert_all_reachable(self.use(self.e.build_remap_dialog(page)))
 
+    def test_modo_mouse(self):
+        dialog = self.use(self.e.build_mouse_buttons())
+        self.assertGreater(len(self.assert_all_reachable(dialog)), len(dialog.rows))
+        for action in (None, Action("keys", (29, 46)), Action("command", "a.sh")):
+            self.assert_all_reachable(self.use(self.e.build_mouse_action(dialog, 304, action)))
+
     def test_configurar_iniciador(self):
         self.assert_all_reachable(self.use(self.e.build_app_dialog(("App", "app", ""), {})))
 
@@ -197,6 +208,20 @@ class Telas(unittest.TestCase):
 
     def test_teclado_virtual(self):
         self.assert_all_reachable(self.use(OnScreenKeyboard(self.e.win, Gtk.Entry())))
+
+    def test_bluetooth(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        transport = FakeBluetoothTransport(devices=[
+            FakeBluetoothTransport.make_device("0A:1B:2C:3D:4E:5F", "DualSense", icon="input-gaming", paired=True),
+            FakeBluetoothTransport.make_device("AA:BB:CC:DD:EE:10", "Fone", icon="audio-headset")])
+        dialog = self.use(self.e.build_bluetooth_dialog(isolated_service(transport, Path(folder.name))))
+        items = self.assert_all_reachable(dialog)
+        for item in (dialog.power_check, dialog.scan_button, dialog.filter_dropdown, dialog.table,
+                     dialog.connect_button, dialog.disconnect_button, dialog.forget_button, dialog.auto_reconnect_switch,
+                     dialog.ssp_switch,
+                     *dialog.buttons):
+            self.assertIn(item, items)
 
     def test_grade_de_icones_grande_sem_demora(self):
         """600 programas: um passo não pode ser percebido. O limite folgado é para a máquina carregada."""
@@ -220,7 +245,9 @@ class Telas(unittest.TestCase):
         return {"ajuda": e.help_button, "apps": e.view, **{f"app{n}": b for n, b in enumerate(e.action_buttons)}, "inicial": e.default_combo,
                 **{f"opção{n}": b for n, b in enumerate(e.behavior_widgets)}, "logs": e.open_logs_button,
                 "idioma": e.language_combo,
-                "controles": e.device_view, "remover": e.remove_device_button, "remapear": e.remap_button,
+                "controles": e.device_view, "remover": e.remove_device_button, "bluetooth": e.bluetooth_button,
+                "funcoes": e.mouse_buttons_button, "combinacao": e.mouse_combo_button, "ponteiro": e.mouse_pointer_speed,
+                "rolagem": e.mouse_scroll_speed, "remapear": e.remap_button,
                 **e.button_action_key_labels, "sair": e.close_button, "abrir": e.save_button}
 
     # item: cima, baixo, esquerda, direita ("" = fica). Medido na beta.8, com a navegação escrita à mão; a Ajuda
@@ -238,8 +265,13 @@ class Telas(unittest.TestCase):
         opção3             opção2             logs               ""        ""
         logs               opção3             controles          ""        ""
         controles          logs               remover            remover   remover
-        remover            controles          remapear           ""        ""
-        remapear           remover            dpad_up            ""        ""
+        remover            controles          funcoes            ""        bluetooth
+        bluetooth          controles          funcoes            remover   ""
+        funcoes            bluetooth          combinacao         ""        ""
+        combinacao         funcoes            ponteiro           ""        ""
+        ponteiro           combinacao         rolagem            ""        ""
+        rolagem            ponteiro           remapear           ""        ""
+        remapear           rolagem            dpad_up            ""        ""
         dpad_up            remapear           dpad_down          back      confirm
         back               remapear           dpad_left          ""        dpad_up
         confirm            remapear           dpad_right         dpad_up   ""

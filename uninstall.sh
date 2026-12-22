@@ -43,6 +43,9 @@ remove_manual_installation() {
 $users
 EOF
     if [ "$systemd_available" -eq 1 ] && [ -z "$D" ]; then
+        if [ -f /etc/systemd/system/fastpad-bt-ssp.service ] && [ -x /usr/local/lib/fastpad/devices/bluetooth/ssp_helper.py ]; then
+            /usr/local/lib/fastpad/devices/bluetooth/ssp_helper.py disable >/dev/null 2>&1 || true
+        fi
         systemctl --global disable fastpad.service >/dev/null 2>&1 || true
         systemctl daemon-reload >/dev/null 2>&1 || true
     fi

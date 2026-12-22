@@ -4,7 +4,7 @@
 
 Pedido do desenvolvedor no teste da beta.13 (2026-12-20):
 se a última tela aberta (por exemplo o Launcher) perder o foco e o controle for usado enquanto a janela de baixo não recebe a
-entrada do controle, o foco volta para ela. No modo mouse ([F5](modo-mouse.md)) isso não pode acontecer.
+entrada do controle, o foco volta para ela. No [modo mouse](../user/referencia.md#modo-mouse) isso não pode acontecer.
 
 Quando acontece: ele mesmo troca de janela e o Launcher perde o foco.
 

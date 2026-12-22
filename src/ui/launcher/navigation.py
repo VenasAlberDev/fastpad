@@ -83,7 +83,7 @@ class NavigationMixin:
         role = self.axis_role(code)
         if self.mode == "picker":
             if role != "unknown":
-                self.move_toward(self.stick_direction(code, direction))
+                self.move_toward(self._one_up_per_push(self.stick_direction(code, direction)))
         elif role == "horizontal" and self.confirmation_horizontal_allowed(code):
             self.move_toward(direction_name(role, direction))
         else:
@@ -101,14 +101,23 @@ class NavigationMixin:
         )
         return GLib.SOURCE_REMOVE
 
+    def _one_up_per_push(self, direction):
+        """Na diagonal, os dois eixos dizem "up" quase juntos: é um passo só, senão pularia o Bluetooth."""
+        if direction != "up":
+            return direction
+        now, previous = time.monotonic(), self.stick_up_at
+        self.stick_up_at = now
+        return "" if now - previous < DIAGONAL_SECONDS else direction
+
     def schedule_move(self, direction, source="digital", at=None):
         """`at`: instante da leitura; com a tela ocupada, dois toques separados chegam aqui juntos."""
         now = time.monotonic() if at is None else at
-        # "up" passa: numa diagonal, chega logo depois do lado, e repetido não faz nada.
-        if direction != "up" and now - self.last_axis_move < 0.11:
+        # "up" passa depois de um lado: numa diagonal, chega logo em seguida.
+        if (direction != "up" or self.last_direction == "up") and now - self.last_axis_move < 0.11:
             LOG.debug("Move %s ignored by the debounce (%s)", direction, source)
             return
         self.last_axis_move = now
+        self.last_direction = direction
         LOG.debug("Scheduling move: direction=%s source=%s", direction, source)
         GLib.idle_add(self.move_toward, direction)
 
@@ -354,8 +363,10 @@ class NavigationMixin:
         if self.closed:
             return GLib.SOURCE_REMOVE
         step = navigation_step(self.mode, self.focus_target, direction)
-        if step == "settings":
-            self.focus_settings()
+        if step == "mouse" and not self.mouse_mode_available():
+            step = "apps"           # desativado: à esquerda ficam só os aplicativos
+        if step in ("settings", "bluetooth", "mouse"):
+            self.focus_corner(step)
         elif step == "apps":
             self.focus_target = self.default_focus_target()
             self.update_picker_selection()
@@ -364,14 +375,14 @@ class NavigationMixin:
             self.move_selection(step)
         return GLib.SOURCE_REMOVE
 
-    def focus_settings(self):
-        """Vai à engrenagem. O passo à direita que abriu a diagonal é desfeito: o usuário não quis trocar de item."""
+    def focus_corner(self, target):
+        """Vai à engrenagem ("settings"), ao Bluetooth ("bluetooth") ou ao modo mouse ("mouse"). O passo à direita que abriu a diagonal é desfeito: o usuário não quis trocar de item."""
         moved_at, previous = self.side_step
         if time.monotonic() - moved_at < DIAGONAL_SECONDS and previous < len(self.apps):
             self.selection = previous
-        self.focus_target = "settings"
+        self.focus_target = target
         self.update_picker_selection()
-        LOG.info("Focus on the gear; selected application=%s", self.selection)
+        LOG.info("Focus on %s; selected application=%s", target, self.selection)
 
     def move_selection(self, direction=1):
         if self.closed:
@@ -384,7 +395,7 @@ class NavigationMixin:
             return GLib.SOURCE_REMOVE
         if self.mode == "picker":
             if self.apps:
-                if self.focus_target == "settings":
+                if self.focus_target in ("settings", "bluetooth", "mouse"):
                     self.focus_target = "apps"
                 self.selection = max(0, min(len(self.apps) - 1, self.selection + (1 if direction >= 0 else -1)))
                 self.update_picker_selection()

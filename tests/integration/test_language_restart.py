@@ -26,7 +26,7 @@ SOURCE_CONTINUE, SOURCE_REMOVE = True, False
 
 
 def service(active_prompt=None):
-    return types.SimpleNamespace(active_prompt=active_prompt)
+    return types.SimpleNamespace(active_prompt=active_prompt, stop_mouse_mode=mock.Mock())
 
 
 def configure(language):
@@ -52,8 +52,10 @@ def test_servico_com_o_idioma_gravado_segue_rodando():
 
 
 def test_servico_se_reinicia_quando_o_idioma_muda():
-    result, replace = check(service(), "pt_BR", "en")
+    fake = service()
+    result, replace = check(fake, "pt_BR", "en")
     replace.assert_called_once_with()
+    fake.stop_mouse_mode.assert_called_once_with()       # senão um clique do modo mouse ficaria preso na troca
     assert result is SOURCE_REMOVE
 
 

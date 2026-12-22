@@ -1,7 +1,7 @@
 """O .deb temporário que o tests-validate.sh gerava, agora como teste de comportamento.
 
 Mesmas verificações de antes (Package, Version, Installed-Size, conteúdo, `--version`), com a
-versão lida de `APP_VERSION` e as listas tiradas de `src/` em vez de escritas à mão: módulo ou
+versão lida de `tools/build-version.sh` e as listas tiradas de `src/` em vez de escritas à mão: módulo ou
 ícone novo entra sozinho na conferência. Substitui as asserções de texto que procuravam essas
 verificações dentro do tests-validate.sh (1.0.0-beta.1).
 
@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
 APP_VERSION = re.search(r'^APP_VERSION = "([^"]+)"',
                         (SRC / "app_info.py").read_text(encoding="utf-8"), re.M).group(1)
+BUILD_VERSION = subprocess.run([str(ROOT / "tools/build-version.sh")], check=True, capture_output=True,
+                               text=True).stdout.strip()
 LIB = "/usr/lib/fastpad"
 MODULES = sorted(str(p.relative_to(SRC)) for p in SRC.rglob("*.py"))
 RESOURCES = sorted(str(p.relative_to(SRC)) for p in (SRC / "resources").rglob("*") if p.is_file())
@@ -48,7 +50,7 @@ def contents(deb) -> str:
 
 def test_campos_do_controle(deb):
     assert field(deb, "Package") == "fastpad"
-    assert field(deb, "Version") == APP_VERSION.replace("-", "~", 1)   # 1.0.0-beta.1 -> 1.0.0~beta.1
+    assert field(deb, "Version") == BUILD_VERSION.replace("-", "~", 1)   # 1.0.0-beta.1 -> 1.0.0~beta.1
     assert int(field(deb, "Installed-Size")) > 0
 
 
@@ -83,12 +85,12 @@ def extracted(deb, tmp_path_factory) -> Path:
 
 
 def test_depends_e_recommends(deb):
-    """`python3-cairo` é obrigatório (o configurador desenha o controle com ele); janelas e teclado virtual são
-    opcionais (o programa os procura e segue sem eles): `Recommends`."""
+    """`python3-cairo` e `python3-dbus` são obrigatórios; janelas, teclado virtual e `bluez` (computadores sem
+    Bluetooth instalam normalmente) são opcionais: `Recommends`."""
     for name in ("python3", "python3-gi", "gir1.2-gtk-3.0", "python3-evdev", "python3-pyudev",
-                 "systemd", "udev", "procps", "python3-cairo", "python3-gi-cairo"):
+                 "systemd", "udev", "procps", "python3-cairo", "python3-gi-cairo", "python3-dbus", "libxtst6"):
         assert name in depends(deb, "Depends"), name
-    assert sorted(depends(deb, "Recommends")) == sorted(["xdotool", "wmctrl", "x11-utils", "onboard"])
+    assert sorted(depends(deb, "Recommends")) == sorted(["xdotool", "wmctrl", "x11-utils", "onboard", "bluez"])
 
 
 def test_modulos_de_terceiros_que_os_programas_carregam_estao_no_depends(deb):

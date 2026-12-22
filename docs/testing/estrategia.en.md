@@ -86,15 +86,17 @@ why `conftest.py` only collects a file from `gui/` or `hardware/` when it is pas
 
 | Profile | Runs | When |
 |---|---|---|
-| `--affected` | the screenless tests linked, through the imports, to what changed in git; the screen tests of the areas touched | while editing (`--no-gui` for a screenless rule: seconds) |
-| `--profile task` | all screenless tests; the screen tests of the areas touched | before considering a task done |
-| `full` (default) | everything | at the end of each large step, before committing a change that touches a piece of both screens, and when closing the version (`tools/tests-validate.sh`) |
+| `--affected` | the screenless tests linked, through the imports, to what changed in git; the screen tests of the areas touched | while developing a `feature/…`, at each edit and commit (`--no-gui` for a screenless rule: seconds) |
+| `--profile task` | all screenless tests; the screen tests of the areas touched | once, before merging a `feature/…` into development (with `--since REF`, to count its commits) |
+| `full` (default) | everything | only when preparing a new version (`tools/tests-validate.sh`) |
 
 - The report ends with "Execução completa" (full run) or "Execução parcial" (partial run) and says what was left out:
   always say which profile ran.
 - The selection widens when in doubt: a change to the test infrastructure, or a file with no area or that no test
   mentions, runs the full suite; a change in a public document runs only the test of both languages and the links
   (`tests/system/test_public_docs_languages.py`), and in the rest of `docs/` nothing runs.
+- Outside the preparation of a version, a selection widened to the full suite is not run: pass the test files or folders
+  linked to the change. What was left out is checked when preparing the version.
 - `--dry-run` shows the selection without running; `--changed FILE...` replaces git with a list.
 - Files and folders of `tests/` passed to `run-tests.py` are the selection: only they run, each screen file in its own
   process (`python3 tools/run-limited.py python3 tools/run-tests.py FILE_OR_FOLDER...`). They do not combine with

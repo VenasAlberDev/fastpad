@@ -24,8 +24,10 @@ HATS = {"up": (ecodes.ABS_HAT0Y, -1), "down": (ecodes.ABS_HAT0Y, 1),
 class Regra(unittest.TestCase):
     def test_passos(self):
         steps = lambda mode, focus: [navigation_step(mode, focus, way) for way in KEYS]  # noqa: E731
-        self.assertEqual(steps("picker", "apps"), ["settings", 0, -1, 1])
-        self.assertEqual(steps("picker", "settings"), [0, "apps", "apps", 0])
+        self.assertEqual(steps("picker", "apps"), ["bluetooth", 0, -1, 1])
+        self.assertEqual(steps("picker", "bluetooth"), ["settings", "apps", "mouse", 0])
+        self.assertEqual(steps("picker", "settings"), [0, "bluetooth", "mouse", 0])
+        self.assertEqual(steps("picker", "mouse"), [0, "apps", 0, "settings"])
         self.assertEqual(steps("confirm", "apps"), [0, 0, -1, 1])
         self.assertEqual(steps("confirm", "settings"), [0, 0, -1, 1])
         self.assertTrue(all(steps("picker", "none")))
@@ -61,11 +63,12 @@ class Tela(unittest.TestCase):
     def stick(self, way):
         code, value = HATS[way]
         axis = {ecodes.ABS_HAT0X: ecodes.ABS_X, ecodes.ABS_HAT0Y: ecodes.ABS_Y}[code]
+        self.d.stick_up_at = float("-inf")      # outro empurrão, não a mesma diagonal
         self.d.handle_axis_transition(axis, value)
         gui_support.pump(30)
 
     def test_as_entradas_fazem_o_mesmo(self):
-        for focus, selection in (("apps", 1), ("settings", 0), ("none", 1)):
+        for focus, selection in (("apps", 1), ("bluetooth", 1), ("settings", 0), ("none", 1)):
             for way in KEYS:
                 results = []
                 for send in (self.key, self.hat, self.button, self.stick):
@@ -75,30 +78,31 @@ class Tela(unittest.TestCase):
                     results.append((self.d.focus_target, self.d.selection))
                 self.assertEqual(len(set(results)), 1, f"{focus} {way}: {results}")
 
-    def test_cima_vai_a_engrenagem_e_baixo_volta_ao_mesmo_aplicativo(self):
+    def test_cima_passa_pelo_bluetooth_ate_a_engrenagem_e_baixo_volta_ao_mesmo_aplicativo(self):
         for send in (self.key, self.hat, self.button, self.stick):
             for selection in range(len(APPS)):
                 self.d.focus_target, self.d.selection = "apps", selection
-                for way, focus in (("down", "apps"), ("up", "settings"), ("up", "settings"), ("down", "apps")):
+                for way, focus in (("down", "apps"), ("up", "bluetooth"), ("up", "settings"), ("up", "settings"),
+                                   ("down", "bluetooth"), ("down", "apps")):
                     send(way)
                     self.assertEqual((self.d.focus_target, self.d.selection), (focus, selection), (send, way))
 
-    def test_diagonal_no_direcional_leva_a_engrenagem_sem_trocar_de_aplicativo(self):
+    def test_diagonal_no_direcional_leva_ao_bluetooth_sem_trocar_de_aplicativo(self):
         for events in (("right", "up"), ("up", "right")):
             for send in (self.hat, self.button):
                 self.d.focus_target, self.d.selection, self.d.last_axis_move = "apps", 1, 0
                 for way in events:
                     send(way, wait=0, reset=False)
                 gui_support.pump(60)
-                self.assertEqual((self.d.focus_target, self.d.selection), ("settings", 1), (send, events))
+                self.assertEqual((self.d.focus_target, self.d.selection), ("bluetooth", 1), (send, events))
 
     def test_passo_para_o_lado_que_nao_e_diagonal_fica(self):
         self.d.focus_target, self.d.selection = "apps", 0
         self.key("right")
         gui_support.pump(220)
         self.key("up")
-        self.assertEqual((self.d.focus_target, self.d.selection), ("settings", 1))
+        self.assertEqual((self.d.focus_target, self.d.selection), ("bluetooth", 1))
         self.key("down")
         self.key("left")
         self.key("up")
-        self.assertEqual((self.d.focus_target, self.d.selection), ("settings", 0), "esquerda nunca é desfeita")
+        self.assertEqual((self.d.focus_target, self.d.selection), ("bluetooth", 0), "esquerda nunca é desfeita")

@@ -4,13 +4,16 @@ from __future__ import annotations
 from devices.identity import ecodes
 from i18n import _
 from input import app_shortcuts, keyboard as keyboard_mapping
+from input.mouse import TOGGLE_COMBO
 from launcher.rules import global_shortcut_home_codes
 from system.desktop import shortcuts as key_shortcuts
 from ui.common.button_labels import friendly_button_label
 from ui.components.shortcut_field import ShortcutField
 from ui.gtk import Gdk, GLib
 
-APP_ACTION = "app"          # nas capturas, no lugar da função ("home", "confirm"...)
+# Nas capturas, no lugar da função ("home", "confirm"...): o atalho de um aplicativo, a combinação do modo mouse e as
+# teclas que um botão aperta nele.
+APP_ACTION, MOUSE_COMBO, MOUSE_KEYS = "app", "mouse-combo", "mouse-keys"
 NO_SHORTCUT = _("NONE")
 
 
@@ -81,6 +84,8 @@ class AppShortcutsMixin:
             if app_shortcuts.buttons_clash(codes, combo, homes):
                 return _("These buttons clash with the global shortcut, which opens the Launcher.")
         homes = global_shortcut_home_codes(self.button_mapping)
+        if app_shortcuts.buttons_clash(codes, self.mouse_combo or TOGGLE_COMBO, homes):
+            return _("These buttons clash with the mouse mode combination.")
         for name, _keys, buttons in others:
             if app_shortcuts.buttons_clash(codes, buttons, homes):
                 return _("These buttons clash with the shortcut of “{name}” ({buttons}).").format(
@@ -97,6 +102,8 @@ class AppShortcutsMixin:
 
     def global_buttons_conflict(self, mapping, combo):
         codes = combo or [mapping["home"], mapping["select"], mapping["start"]]
+        if app_shortcuts.buttons_clash(codes, self.mouse_combo or TOGGLE_COMBO, global_shortcut_home_codes(mapping)):
+            return _("The controller global shortcut clashes with the mouse mode combination.")
         for name, _keys, buttons in self.app_shortcut_rows():
             if app_shortcuts.buttons_clash(codes, buttons, global_shortcut_home_codes(mapping)):
                 return _("The controller global shortcut clashes with the one of “{name}” ({buttons}).").format(

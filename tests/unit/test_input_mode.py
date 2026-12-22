@@ -120,11 +120,7 @@ class Legends(unittest.TestCase):
         self.assertIn("Y: fechar app", text)
         self.assertIn("A: sair", text)
 
-    def test_engrenagem_mostra_o_botao_ou_a_tecla_definidos(self):
-        self.assertEqual(hints.settings_badge(im.GAMEPAD), "SEL")
-        self.assertEqual(hints.settings_badge(im.KEYBOARD), "S")
-        self.assertEqual(hints.settings_badge(im.KEYBOARD, None, None, {"settings": "F2"}), "F2")
-        self.assertEqual(hints.settings_badge(im.GAMEPAD, {"select": 315}), "START")
+    def test_dica_da_engrenagem_mostra_o_botao_ou_a_tecla_definidos(self):
         self.assertEqual(hints.settings_tooltip(im.GAMEPAD), "Configurações (Select)")
         self.assertEqual(hints.settings_tooltip(im.KEYBOARD), "Configurações (S)")
         self.assertEqual(hints.settings_tooltip(im.KEYBOARD, None, None, {"settings": "F2"}), "Configurações (F2)")

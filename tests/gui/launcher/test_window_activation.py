@@ -124,6 +124,7 @@ class Activation(unittest.TestCase):
         calls = types.SimpleNamespace(closed=0, reactivated=[])
         fake = types.SimpleNamespace(
             close=lambda: setattr(calls, "closed", calls.closed + 1),
+            leave_mouse_mode=lambda: None,
         )
         return fake, calls
 

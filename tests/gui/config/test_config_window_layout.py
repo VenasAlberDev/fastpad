@@ -43,7 +43,7 @@ class Layout(unittest.TestCase):
 
     def sections(self):
         e = self.editor
-        return [e.apps_section, e.behavior_section, e.device_section, e.button_actions_section]
+        return [e.apps_section, e.behavior_section, e.device_section, e.mouse_section, e.button_actions_section]
 
     # --- tabelas
     def test_tabelas_nao_sao_redimensionaveis_nem_reordenaveis(self):

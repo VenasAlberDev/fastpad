@@ -4,7 +4,7 @@
 
 Developer's request in the beta.13 test (2026-12-20):
 if the last screen opened (for example the Launcher) loses the focus and the controller is used while the window below
-does not receive the controller's input, the focus returns to it. In mouse mode ([F5](modo-mouse.en.md)) this must not
+does not receive the controller's input, the focus returns to it. In [mouse mode](../user/referencia.en.md#mouse-mode) this must not
 happen.
 
 When it happens: the developer switches windows and the Launcher loses the focus.

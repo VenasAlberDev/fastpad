@@ -92,12 +92,14 @@ class GridNavigation(unittest.TestCase):
         gui_support.pump(50)
         self.assertEqual(self.focused_key(), "dpad_up")
 
-    def test_remover_controle_desce_para_remapear(self):
+    def test_remover_controle_desce_pelo_modo_mouse_ate_remapear(self):
         e = self.e
         e._focus(e.remove_device_button)
-        e.navigate_focus("down")
-        gui_support.pump(50)
-        self.assertIs(e.win.get_focus(), e.remap_button)
+        for expected in (e.mouse_buttons_button, e.mouse_combo_button, e.mouse_pointer_speed, e.mouse_scroll_speed,
+                         e.remap_button):
+            e.navigate_focus("down")
+            gui_support.pump(50)
+            self.assertIs(e.win.get_focus(), expected)
 
     def test_descer_a_partir_de_remapear_percorre_a_grade_e_chega_ao_rodape(self):
         e = self.e

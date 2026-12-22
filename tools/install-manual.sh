@@ -77,6 +77,9 @@ while IFS= read -r module; do
 done <<EOF
 $MODULES
 EOF
+# A versão com a branch e o commit, fora de uma versão oficial, como no .deb.
+BUILD_VERSION="$(/bin/sh "$ROOT/tools/build-version.sh")"
+sed -i "s/^APP_VERSION = .*/APP_VERSION = \"$BUILD_VERSION\"/" "$D$LIB/app_info.py"
 RESOURCES="$(cd "$ROOT/src" && find resources -type f -print | sort)"
 while IFS= read -r resource; do
     install -D -m 0644 "$ROOT/src/$resource" "$D$LIB/$resource"

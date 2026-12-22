@@ -63,7 +63,15 @@ starts `fastpad.service` and checks that it is still running a second later.
    controller or, with none, by the keyboard only.
 6. **An application's shortcut:** opens the application or brings its window to the front, without confirmation; closes
    the Launcher if it is open. Ignored while the settings screen is open.
-7. Controller disconnected: its thread ends; its record in the catalog stays.
+7. **Mouse mode** (HOME + Y): the session (`devices/mouse_session.py`) runs on the controller's thread. When turning on, it
+   waits for the buttons to be released and the sticks to return to the centre, and only then grabs the controller; when
+   turning off, it releases the mouse buttons at once and the controller when its own buttons are released. One
+   controller at a time. It is suspended before the Launcher opens and when a FastPad screen opens in another process
+   (checked every 0.1 s), and comes back when that closes. It turns off on disconnection, on an X11 failure, on a language
+   change and when the service ends, and then does not turn itself back on. The service publishes the state in
+   `fastpad-mouse-state` and receives the Launcher's requests through `fastpad-mouse-request`, both in `$XDG_RUNTIME_DIR`
+   (`system/mouse_mode.py`).
+8. Controller disconnected: its thread ends; its record in the catalog stays.
 
 ## 3. Launcher
 
@@ -94,8 +102,8 @@ The window (`ui/launcher/`, `ControllerDialog`) opens in the monitor's process o
 3. **Exit** saves and closes. If saving fails, it warns; the second time it closes without saving.
 4. **Open Launcher** saves, releases the controller and the lock, and opens the Launcher in a standalone process. If it
    does not open within 450 ms, it takes the lock and the controller back and shows the reason.
-5. `--edit-app-index N` opens application N's editor directly (used by the Launcher); saving or canceling ends the
-   process.
+5. `--edit-app-index N` opens application N's editor directly (used by the Launcher), and `--bluetooth` opens the
+   Bluetooth devices window directly without showing the main window behind it; closing the dialog ends the process.
 6. **Changing the language** saves, closes the window and replaces the process (`os.execv`) with a new settings window,
    with the hidden option `--focus language`, in the same input mode and controller. The lock is never released: its
    descriptor goes through the exec (hidden option `--config-lock-fd`) and the new process takes it over; while it

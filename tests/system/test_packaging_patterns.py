@@ -108,7 +108,11 @@ def test_manual_instala_cada_arquivo_de_src_com_o_modo_certo(manual):
     for source in sources():
         installed = manual / LIB.lstrip("/") / relative_lib_path(source, ROOT)
         assert installed.is_file(), installed
-        assert installed.read_bytes() == source.read_bytes(), installed
+        expected = source.read_bytes()
+        if source == SRC / "app_info.py":   # a cópia leva a versão com a branch e o commit
+            official = re.search(rb'^APP_VERSION = "(.+)"$', expected, re.M).group(1)
+            expected = expected.replace(b'APP_VERSION = "' + official, b'APP_VERSION = "' + build_version().encode())
+        assert installed.read_bytes() == expected, installed
         assert stat.S_IMODE(installed.stat().st_mode) == expected_mode(source), installed
 
 
@@ -202,14 +206,22 @@ def write_stub(directory: Path, name: str, body: str) -> None:
     path.chmod(0o755)
 
 
+def build_version() -> str:
+    """A versão da instalação feita desta árvore."""
+    return subprocess.run([str(ROOT / "tools/build-version.sh")], check=True, capture_output=True,
+                          text=True).stdout.strip()
+
+
+def debian_build_version() -> str:
+    return build_version().replace("-", "~", 1)
+
+
 def test_install_sh_falha_quando_o_dpkg_aponta_arquivo_ausente(tmp_path):
     """Sem lista própria, o install.sh confia no `dpkg --verify` e para diante de arquivo ausente."""
     stubs = tmp_path / "bin"
     stubs.mkdir()
     calls = tmp_path / "calls.log"
-    version = subprocess.run(["sh", "-c", "sed -n 's/^APP_VERSION = \"\\(.*\\)\"$/\\1/p' "
-                              f"'{SRC / 'app_info.py'}' | sed 's/-/~/'"],
-                             check=True, capture_output=True, text=True).stdout.strip()
+    version = debian_build_version()
     write_stub(stubs, "sudo", f'echo "sudo $*" >> "{calls}"\nexec "$@"\n')
     write_stub(stubs, "apt-get", f'echo "apt-get $*" >> "{calls}"\nexit 0\n')
     write_stub(stubs, "dpkg-query", f'''echo "dpkg-query $*" >> "{calls}"
@@ -246,8 +258,7 @@ def run_install_sh(tmp_path, installed: str, answer: str, *args: str, extra: str
     stubs.mkdir()
     calls = tmp_path / "calls.log"
     calls.touch()
-    version = re.search(r'^APP_VERSION = "(.+)"$', (SRC / "app_info.py").read_text(encoding="utf-8"), re.M)
-    current = version.group(1).replace("-", "~") if installed == "igual" else installed
+    current = debian_build_version() if installed == "igual" else installed
     write_stub(stubs, "sudo", f'echo "sudo $*" >> "{calls}"\necho "erro simulado do APT"\nexit 1\n')
     write_stub(stubs, "apt-get", f'echo "apt-get $*" >> "{calls}.simulation"\necho "Inst fastpad (1)"\n{extra}\n')
     write_stub(stubs, "dpkg-query", f'''case "$*" in *gamepad-launcher*) version='{old}' ;; *) version='{current}' ;; esac

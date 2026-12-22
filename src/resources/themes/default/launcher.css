@@ -15,8 +15,6 @@
 /* `.background`: toda janela e popover do GTK, inclusive as caixas de aviso, que não são `window` nem `dialog`. */
 window, .background, menu { background-color: @app_window_background; color: @app_text; }
 .heading { font-size: 27px; font-weight: 800; color: @app_text_strong; }
-.gear-glyph { font-size: 30px; font-weight: 700; color: @app_text_control; }
-.settings-key-hint { color: @app_text_control; background-color: @app_control_hover; border: 1px solid @app_control_border; border-radius: 13px; font-size: 11px; font-weight: 700; padding: 2px 5px; }
 .body { font-size: 16px; color: @app_text_body; }
 .button-caption { font-size: 11px; color: #f1f5f9; }
 .choice-title { font-size: 28px; font-weight: 800; color: @app_text_strong; }
@@ -68,18 +66,32 @@ button.choice.selected.no:backdrop {
     color: @app_text_strong; background-color: @app_choice_no; background-image: none;
     border: 0; box-shadow: none; text-shadow: none;
 }
-button.settings-button,
-button.settings-button:hover,
-button.settings-button:active,
-button.settings-button:focus,
-button.settings-button:backdrop {
-    min-width: 42px; min-height: 36px; padding: 2px;
-    color: @app_text_soft; background-color: transparent; background-image: none;
-    border: 2px solid transparent; border-radius: 10px;
+/* Botões do canto (engrenagem e Bluetooth): o mesmo contorno; o tamanho é o de ui/launcher/corner_button.py. */
+button.corner-button,
+button.corner-button:hover,
+button.corner-button:active,
+button.corner-button:focus,
+button.corner-button:backdrop {
+    min-width: 0; min-height: 0; padding: 0;
+    color: @app_text_control; background-color: transparent; background-image: none;
+    border: 2px solid transparent; border-radius: 9px;
     box-shadow: none; text-shadow: none;
 }
-button.settings-button:hover { color: @app_text_strong; background-color: @app_control_hover; }
-button.settings-button.focused { color: @app_text_strong; background-color: #3b4655; border-color: @app_text_soft; }
+button.corner-button:hover { background-color: @app_control_hover; }
+button.corner-button.focused { background-color: #3b4655; border-color: @app_text_soft; }
+button.settings-button { font-size: 30px; font-weight: 700; }
+/* Botões com estado (Bluetooth e modo mouse): o símbolo segue a cor do texto. Ligado, azul; desligado, cinza desbotado. */
+button.bluetooth-button, button.bluetooth-button:hover, button.bluetooth-button:backdrop,
+button.mouse-button, button.mouse-button:hover, button.mouse-button:backdrop {
+    color: #5b6472;
+}
+button.bluetooth-button.focused, button.mouse-button.focused { color: @app_text_hint; }
+button.bluetooth-button.on, button.bluetooth-button.on:hover, button.bluetooth-button.on:backdrop,
+button.mouse-button.on, button.mouse-button.on:hover, button.mouse-button.on:backdrop {
+    color: #3b9eff;
+}
+button.bluetooth-button.on.focused, button.mouse-button.on.focused { color: #7cc0ff; }
+button.mouse-button:disabled { color: #5b6472; opacity: 0.45; }
 button:focus { outline: none; box-shadow: none; }
 /* Avisos: o mesmo botão do configurador (`button` em config.css). */
 messagedialog button {
@@ -118,4 +130,11 @@ button.app-card:focus, button.app-card:backdrop {
     border: 2px solid #788596;
     box-shadow: 0 7px 14px rgba(0,0,0,0.44), inset 0 1px 0 rgba(255,255,255,0.12);
     text-shadow: none;
+}
+
+/* Aviso do modo mouse: uma faixa que some sozinha, sobre qualquer programa. */
+window.mouse-notice-window { background-color: transparent; }
+.mouse-notice {
+    padding: 14px 24px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18);
+    background-color: rgba(23,26,32,0.78); color: @app_text_strong; font-size: 17px; font-weight: 700;
 }

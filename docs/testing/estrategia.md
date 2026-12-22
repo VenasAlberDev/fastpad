@@ -84,14 +84,16 @@ contaminação.
 
 | Perfil | Roda | Quando |
 |---|---|---|
-| `--affected` | os sem tela ligados, pelos imports, ao que mudou no git; os de tela das áreas tocadas | durante a edição (`--no-gui` para regra sem tela: segundos) |
-| `--profile task` | todos os sem tela; os de tela das áreas tocadas | antes de dar uma tarefa por pronta |
-| `full` (padrão) | tudo | no fim de cada etapa grande, antes de commitar mudança que toca peça das duas telas, e no fechamento da versão (`tools/tests-validate.sh`) |
+| `--affected` | os sem tela ligados, pelos imports, ao que mudou no git; os de tela das áreas tocadas | ao desenvolver uma `feature/…`, a cada edição e commit (`--no-gui` para regra sem tela: segundos) |
+| `--profile task` | todos os sem tela; os de tela das áreas tocadas | uma vez, antes de juntar uma `feature/…` ao desenvolvimento (com `--since REF`, para contar os commits dela) |
+| `full` (padrão) | tudo | só ao preparar uma versão nova (`tools/tests-validate.sh`) |
 
 - O relatório termina com "Execução completa" ou "Execução parcial" e diz o que ficou de fora: diga sempre qual perfil rodou.
 - A seleção amplia na dúvida: mudança na infraestrutura dos testes, arquivo sem área ou que nenhum teste cita roda a suíte
   completa; mudança num documento público roda só o teste dos dois idiomas e dos links
   (`tests/system/test_public_docs_languages.py`), e no resto de `docs/` não roda nada.
+- Fora da preparação de uma versão, uma seleção ampliada para a suíte completa não se roda: passe os arquivos ou pastas de
+  teste ligados à mudança. O que ficou de fora é conferido ao preparar a versão.
 - `--dry-run` mostra a seleção sem rodar; `--changed ARQ...` troca o git por uma lista.
 - Arquivos e pastas de `tests/` passados ao `run-tests.py` são a seleção: só eles rodam, cada arquivo de tela no seu
   processo (`python3 tools/run-limited.py python3 tools/run-tests.py ARQ_OU_PASTA...`). Não se combinam com

@@ -135,7 +135,6 @@ class LauncherKeys(unittest.TestCase):
         text = d.hint_label.get_text()
         for expected in ("A / D", "ESPAÇO", "E: Editar", "F2: configurações", "Q: fechar app", "⌫: sair"):
             self.assertIn(expected, text)
-        self.assertEqual(d.settings_key_hint.get_text(), "F2")
         self.assertEqual(d.settings_button.get_tooltip_text(), "Configurações (F2)")
 
     def test_legendas_do_teclado_coincidem_com_o_que_as_teclas_fazem(self):

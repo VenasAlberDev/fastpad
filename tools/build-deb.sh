@@ -4,13 +4,10 @@ set -eu
 # Gera o .deb a partir do código-fonte. Sem listas de arquivos: todo .py de src/, com as
 # subpastas, e todo arquivo de src/resources/ entram no pacote; módulo com "#!"
 # na primeira linha é instalado executável (0755). Cada po/<idioma>.po vira locale/<idioma>/LC_MESSAGES/*.mo.
-# A versão vem de src/app_info.py (APP_VERSION) e no control vira 1.0.0~beta.N.
+# A versão vem de tools/build-version.sh (a APP_VERSION, com a branch e o commit fora de uma versão oficial), é gravada no
+# app_info.py do pacote e no control vira 1.0.0~beta.N.
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-APP_VERSION="$(sed -n 's/^APP_VERSION = "\([^"]*\)"$/\1/p' "$ROOT/src/app_info.py")"
-case "$APP_VERSION" in
-    [0-9]*.[0-9]*.[0-9]*) ;;
-    *) echo "Erro: APP_VERSION não encontrada em src/app_info.py." >&2; exit 1 ;;
-esac
+APP_VERSION="$(/bin/sh "$ROOT/tools/build-version.sh")"
 # Com "-" o dpkg consideraria 1.0.0-beta.1 maior que 1.0.0; "~" ordena antes.
 VERSION="$(printf '%s' "$APP_VERSION" | sed 's/-/~/')"
 PKG_ARCH="$(awk -F': *' '$1 == "Architecture" {print $2; exit}' "$ROOT/debian/DEBIAN/control")"
@@ -75,6 +72,7 @@ while IFS= read -r module; do
 done <<EOF
 $MODULES
 EOF
+sed -i "s/^APP_VERSION = .*/APP_VERSION = \"$APP_VERSION\"/" "$STAGE/usr/lib/fastpad/app_info.py"
 RESOURCES="$(cd "$ROOT/src" && find resources -type f -print | sort)"
 while IFS= read -r resource; do
     install -D -m 0644 "$ROOT/src/$resource" "$STAGE/usr/lib/fastpad/$resource"
@@ -138,7 +136,7 @@ dpkg-deb --contents "$OUTPUT" > "$CONTENTS"
     echo "Erro: pacote gerado com nome inesperado." >&2; exit 1;
 }
 [ "$(dpkg-deb -f "$OUTPUT" Version)" = "$VERSION" ] || {
-    echo "Erro: versão do pacote não corresponde a APP_VERSION." >&2; exit 1;
+    echo "Erro: versão do pacote não corresponde à do tools/build-version.sh." >&2; exit 1;
 }
 INSTALLED_SIZE_CHECK="$(dpkg-deb -f "$OUTPUT" Installed-Size)"
 case "$INSTALLED_SIZE_CHECK" in

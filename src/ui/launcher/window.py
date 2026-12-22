@@ -22,20 +22,23 @@ from ui.common import app_identity, theme, timers
 from ui.common.installed_programs import read_installed_programs
 from ui.common.pointer import PointerVisibility
 from ui.common.widgets import version_label
-from ui.components.button import Button
 from ui.components.dialog import MessageDialog
 from ui.gtk import Gdk, GLib, Gtk
 from ui.launcher.app_editor import AppEditorMixin
+from ui.launcher.bluetooth_button import BluetoothMixin, paint_bluetooth
+from ui.launcher.corner_button import CornerButton, paint_gear
 from ui.launcher.confirmation import ConfirmationMixin
 from ui.launcher.focus import FocusMixin
 from ui.launcher.gamepads import GamepadsMixin
+from ui.launcher.mouse_button import MouseButtonMixin, paint_mouse
 from ui.launcher.navigation import NavigationMixin
 from ui.launcher.picker import PickerMixin
 
 LOG = logging.getLogger("fastpad")
 
 
-class ControllerDialog(AppEditorMixin, ConfirmationMixin, FocusMixin, GamepadsMixin, NavigationMixin, PickerMixin):
+class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusMixin, GamepadsMixin, MouseButtonMixin,
+                       NavigationMixin, PickerMixin):
     """One gamepad-operated window with an app picker and optional confirmation."""
 
     def __init__(self, device_path: str | None, config: dict, on_closed=None, prompt_lock_fd=None,
@@ -76,6 +79,8 @@ class ControllerDialog(AppEditorMixin, ConfirmationMixin, FocusMixin, GamepadsMi
         self.closed_flash = {}          # índice -> instante em que o app encerrou (animação "Encerrado")
         self.card_motion_offsets = {}
         self.card_lift_transitions = {}
+        self.stick_up_at = float("-inf")        # último "up" do analógico
+        self.last_direction = ""
         self.side_step = (float("-inf"), 0)     # quando e de que item saiu o último passo à direita
         self.confirm_checkbox = None
         self.app_buttons = []
@@ -83,7 +88,11 @@ class ControllerDialog(AppEditorMixin, ConfirmationMixin, FocusMixin, GamepadsMi
         self.app_text_colors = []
         self.focus_target = "apps"
         self.settings_button = None
-        self.settings_key_hint = None
+        self.bluetooth_button = None
+        self.mouse_button = None
+        self.bluetooth_powered = False
+        self.bluetooth_query_in_flight = False
+        self.bluetooth_source = None
         self.yes_button = None
         self.no_button = None
         self.card_canvas = None
@@ -242,16 +251,8 @@ class ControllerDialog(AppEditorMixin, ConfirmationMixin, FocusMixin, GamepadsMi
         header.add(title)
 
         if confirmation_settings_available(self.mode):
-            settings = Button(
-                on_click=self.open_settings, style="settings-button", size=(56, 40), focusable=False,
-                tooltip=hints.settings_tooltip(
-                    self.input_tracker.mode, self.button_mapping, ecodes, self.keyboard_mapping))
-            settings.set_relief(Gtk.ReliefStyle.NONE)
-            settings.set_valign(Gtk.Align.START)
-            gear_glyph = Gtk.Label(label="⚙")
-            gear_glyph.get_style_context().add_class("gear-glyph")
-            settings.add(gear_glyph)
-            self.settings_button = settings
+            self.settings_button = CornerButton(self.open_settings, paint_gear, "settings-button", hints.settings_tooltip(
+                self.input_tracker.mode, self.button_mapping, ecodes, self.keyboard_mapping))
 
             settings_group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
             settings_group.set_halign(Gtk.Align.END)
@@ -259,23 +260,26 @@ class ControllerDialog(AppEditorMixin, ConfirmationMixin, FocusMixin, GamepadsMi
             settings_group.set_margin_top(8)
             settings_group.set_margin_end(24)
             settings_group.set_margin_bottom(4)
-            settings_group.pack_start(settings, False, False, 0)
-            badge = hints.settings_badge(self.input_tracker.mode, self.button_mapping, ecodes, self.keyboard_mapping)
-            self.settings_key_hint = Gtk.Label(label=badge or "SEL")
-            # show_all() da tela não pode reexibir o selo quando o modo é teclado/mouse.
-            self.settings_key_hint.set_no_show_all(True)
-            self.settings_key_hint.set_visible(badge is not None)
-            self.settings_key_hint.get_style_context().add_class("settings-key-hint")
-            self.settings_key_hint.set_halign(Gtk.Align.CENTER)
-            self.settings_key_hint.set_valign(Gtk.Align.CENTER)
-            self.settings_key_hint.set_justify(Gtk.Justification.CENTER)
-            self.settings_key_hint.set_xalign(0.5)
-            self.settings_key_hint.set_size_request(56, 26)
-            settings_group.pack_start(self.settings_key_hint, False, False, 0)
+            settings_group.pack_start(self.settings_button, False, False, 0)
+            self.bluetooth_button = CornerButton(self.open_bluetooth, paint_bluetooth, "bluetooth-button")
+            self.show_bluetooth_state()
+            self.bluetooth_button.set_margin_top(4)
+            self.bluetooth_button.set_tooltip_text(
+                _("Bluetooth") if self.input_tracker.mode != input_mode.GAMEPAD else None)
+            settings_group.pack_start(self.bluetooth_button, False, False, 0)
             header.add_overlay(settings_group)
+            self.mouse_button = CornerButton(self.toggle_mouse_mode, paint_mouse, "mouse-button",
+                                             self.mouse_button_tooltip())
+            self.mouse_button.set_halign(Gtk.Align.START)
+            self.mouse_button.set_valign(Gtk.Align.START)
+            self.mouse_button.set_margin_top(8)
+            self.mouse_button.set_margin_start(24)
+            self.show_mouse_mode_state()
+            header.add_overlay(self.mouse_button)
         else:
+            self.mouse_button = None
             self.settings_button = None
-            self.settings_key_hint = None
+            self.bluetooth_button = None
 
         self.root.pack_start(header, False, False, 0)
         body = Gtk.Label(label=body_text)
@@ -310,11 +314,6 @@ class ControllerDialog(AppEditorMixin, ConfirmationMixin, FocusMixin, GamepadsMi
             return
         if self.hint_label is not None and self.hint_kind:
             self.hint_label.set_text(self.hint_text_for(self.hint_kind))
-        if self.settings_key_hint is not None:
-            badge = hints.settings_badge(mode, self.button_mapping, ecodes, self.keyboard_mapping)
-            if badge is not None:
-                self.settings_key_hint.set_text(badge)
-            self.settings_key_hint.set_visible(badge is not None)
         self.apply_tooltips(mode)
         if self.confirm_glyph_label is not None:
             self.confirm_glyph_label.set_text(hints.confirm_glyph(mode, self.button_mapping, ecodes, self.keyboard_mapping))
@@ -333,11 +332,18 @@ class ControllerDialog(AppEditorMixin, ConfirmationMixin, FocusMixin, GamepadsMi
             self.settings_button.set_tooltip_text(
                 hints.settings_tooltip(mode, self.button_mapping, ecodes, self.keyboard_mapping) if show else None)
             self.settings_button.set_has_tooltip(show)
+        if self.bluetooth_button is not None:
+            self.bluetooth_button.set_tooltip_text(_("Bluetooth") if show else None)
+            self.bluetooth_button.set_has_tooltip(show)
+        if self.mouse_button is not None:
+            self.mouse_button.set_tooltip_text(self.mouse_button_tooltip())
+            self.mouse_button.set_has_tooltip(show)
         if not show:
             app_identity.set_tooltips_enabled(Gtk, False)      # esconde a que já esteja visível
 
     def show(self):
         self.window.show_all()
+        self.start_bluetooth_watch()
         self.revealer.set_reveal_child(True)
         # Ao abrir (atalho global durante um jogo) precisa vir à frente; se o gerenciador de janelas
         # não entregar o foco, deixa de ficar no topo depois de um instante.
@@ -395,6 +401,7 @@ class ControllerDialog(AppEditorMixin, ConfirmationMixin, FocusMixin, GamepadsMi
         self._release_keyboard()
         self._focus_source = timers.cancel(getattr(self, "_focus_source", None))
         self.running_float_source = timers.cancel(self.running_float_source)
+        self.stop_bluetooth_watch()
         self.screen_transition_source = timers.cancel(self.screen_transition_source)
         LOG.debug("CLOSE stage=stop-scheduled-callbacks elapsed_ms=%.2f", (time.monotonic()-started)*1000)
         if self.reader is not None:
@@ -421,6 +428,7 @@ class ControllerDialog(AppEditorMixin, ConfirmationMixin, FocusMixin, GamepadsMi
         app = self.current_app
         try:
             app_actions.launch(app)
+            self.leave_mouse_mode()
             self.close()
         except (OSError, ValueError) as exc:
             LOG.exception("Failed to start the configured application")

@@ -5,7 +5,7 @@
 In mouse mode, entering a text field of any program opens the virtual keyboard.
 
 Request of 2026-12-19, so that the controller is useful outside the launcher. It depends on
-[mouse mode (F5)](modo-mouse.en.md). The developer's examples: a text field in Firefox and renaming a file in Nemo.
+[mouse mode](../user/referencia.en.md#mouse-mode). The developer's examples: a text field in Firefox and renaming a file in Nemo.
 
 - **Preference:** a solution integrated into the system, in which the keyboard **appears on its own** when entering a
   text field.

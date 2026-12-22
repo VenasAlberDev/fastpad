@@ -15,13 +15,15 @@ moving the mouse brings it back.
 ## Launcher
 
 The screen that appears when a controller connects or when the global shortcut is pressed. It shows the applications side
-by side, as cards, and a gear above them.
+by side, as cards, and, above them on the right, a gear and, under it, the Bluetooth button; on the left, the [mouse
+mode](#mouse-mode) one. The symbol of both is blue with the function on and faded gray with it off.
 
 | Action | Controller (default) | Keyboard (default) | Effect |
 |---|---|---|---|
 | Choose | D-pad or analog stick, left and right | ← → (Tab also moves right) | moves between the applications |
-| Go to the gear | up | ↑ | selects the gear; down or left goes back |
-| Confirm | A | Enter (or Space) | opens the chosen application; if it is already open, brings it to the front. On the gear, opens the settings |
+| Go to Bluetooth and the gear | up | ↑ | selects Bluetooth and, again, the gear; down goes back one at a time |
+| Go to mouse mode | left, from Bluetooth or the gear | ← | selects the mouse mode button; right goes to the gear, down goes back to the applications. With the button disabled, left goes back to the applications |
+| Confirm | A | Enter (or Space) | opens the chosen application; if it is already open, brings it to the front. On the gear, opens the settings; on Bluetooth, the [Bluetooth](#bluetooth) window, without closing the Launcher; on mouse mode, turns it on (and closes the Launcher) or off |
 | Launch | START | — | the same as Confirm |
 | Back | B | Esc | closes the Launcher (on the confirmation, goes back to the list) |
 | Close application | X | X | closes the chosen application, if it is open (see "When closing an app…") |
@@ -92,6 +94,16 @@ disconnection.
 
 - **Remove:** only disconnected controllers, with confirmation. The controller is forgotten together with the button
   mapping saved for it; if it is connected again, it comes back to the list.
+- **Bluetooth…:** opens the **Bluetooth** window (below) to turn the adapter on, scan, pair, connect, disconnect and
+  forget controllers, headsets and other peripherals without using the mouse.
+
+### Mouse mode section
+
+- **Turn on and off:** the button combination, HOME + Y by default. Click it, hold the new buttons and release: two to four,
+  HOME among them, not clashing with the global shortcut or an application's.
+- **Pointer speed** and **Scroll speed:** from 25% to 300% of the normal one, on a slider; the tick marks 100%. With
+  the focus on it, left and right change it by 25; with the mouse, drag the knob.
+- **Button functions:** what each button does with the mode on (see [Mouse mode](#mouse-mode)).
 
 ### Buttons and actions
 
@@ -141,6 +153,63 @@ you want.
 - The controller mapping is saved **for the controller in use** (`button_mappings[identifier]`); with no active
   controller, it goes to the default for all (`button_mapping`).
 
+## Bluetooth
+
+Window opened by the Bluetooth button in the Launcher, by **Bluetooth…** (in Known controllers) or directly by `fastpad-config --bluetooth`. It manages the BlueZ
+adapter over D-Bus and clears `rfkill` soft-blocks when turning Bluetooth on.
+
+- **Top bar:** **Bluetooth enabled** (turns the adapter on or off), **Scan** / **Stop scan** (scanning stops automatically
+  after 30 s and pauses before pairing or connecting) and **Show** (*Controllers and audio* [default; includes every
+  already paired device], *Controllers only*, *Audio only*, *All named devices* and *All devices*).
+- **Table:** columns **Device**, **Type** (*Controller*, *Audio*, *Keyboard*, *Mouse*, *Other*), **Battery** (`85%`,
+  `85% ⚡` charging, or `—` when the device reports no charge) and **State** (*Connected*, *Paired*, *Available*,
+  *Pairing…*, *Connecting…*, *Disconnecting…*, *Forgetting…*). Battery readings combine `/sys/class/power_supply/` and
+  `org.bluez.Battery1`.
+- **Row actions:** Confirm (A or Enter) on an *Available* row pairs, marks as trusted and connects; on a *Paired* row,
+  connects; on a *Connected* row, **does not disconnect** (prevents accidentally dropping the controller in use). The
+  buttons below the table are **Connect / Pair**, **Disconnect** and **Forget** (also X or Delete with the table focused,
+  only on disconnected paired devices, with confirmation).
+- **Automatic reconnection:** applies to the paired device selected in the table. On (the default when pairing through
+  this window), it reconnects by itself when turned on; off, BlueZ does not accept the connection without authorization.
+  It is the BlueZ `Trusted` property, stored by BlueZ: nothing goes into `config.json`.
+- **Forget × Remove:** **Forget** in the Bluetooth window removes the pairing from the BlueZ adapter, while keeping the
+  controller's record, button mapping and automatic launch in Known controllers.
+- **Pairing prompts:** displays a code to type on a physical keyboard (closes on its own when done), asks Yes/No code
+  confirmation or asks for a PIN/6-digit passkey (using the on-screen keyboard when on a controller).
+- **Fix for the reconnection problem (PSM 17, BlueZ issue #2380):** sliding switch off by default. When turned on (asks for administrator
+  authentication once via Polkit/`pkexec`), installs `fastpad-bt-ssp.service` (`After=bluetooth.service`), which keeps
+  SSP disabled outside discovery so controllers affected by the BlueZ `L2CAP PSM 17` bug can reconnect via the PS/Home
+  button, re-enabling SSP automatically during **Scan** so new pairings keep working. Turning the switch off removes the
+  service and restores default SSP.
+- **Change in progress:** the **Bluetooth enabled** switch and the reconnection fix one are dimmed, still in the current state, and
+  accept no other change until the current one finishes.
+
+## Mouse mode
+
+The controller works as a mouse, in any program. HOME + Y or the button with a mouse on the Launcher turns it on and off; the
+button is disabled without a controller or without the service running. A short notice appears on the screen.
+
+- **Left stick** moves the pointer; **right stick** scrolls the page.
+- **Initial functions:** RT, left click; LT, right click; ← and →, back and forward; L3, minimize the window; R3, close the
+  window (Alt+F4); RB and LB, next and previous window; SELECT, copy (Ctrl+C); START, paste (Ctrl+V). The other buttons
+  start with no function.
+- **Switching windows** is the system's Alt+Tab: the list stays open while the button is held and for another 0.6 s, so that
+  another press of RB or LB continues in it; then the chosen window comes to the front.
+- **Possible functions**, in **Button functions**: a mouse button (held while the controller's is, for dragging), minimize,
+  maximize or restore and close the focused window, next and previous window, a combination of up to four keys, or a command or script. The command
+  runs without a terminal or a shell, in the home folder, with the user's permissions. The choices apply to the controller in
+  use; without one, to every controller that has none of its own.
+- **The controller belongs to mouse mode only** while it is on: the focused game or program does not receive the buttons.
+  FastPad's shortcuts keep working, and with HOME held the buttons do not perform their functions. The buttons of a shortcut
+  without HOME, and SELECT and START, only perform theirs when released or after 0.4 s, to give time to complete the shortcut.
+- **An application shortcut already saved that clashes with the combination** (HOME + Y, for example) keeps opening the
+  application; mouse mode is then turned on by the Launcher button or by another combination.
+- **With a FastPad screen open** the controller belongs to it: the mode is suspended and comes back when it closes, already
+  with the new settings. Opening an application from the Launcher or with its shortcut turns it off, because a game needs the controller.
+  Disconnecting the controller turns it off too.
+- **Smooth scrolling:** needs access to `/dev/uinput`, which FastPad does not set up (Steam, for example, grants it).
+  Without it, the page scrolls step by step, as with the wheel of an ordinary mouse.
+
 ## `config.json`
 
 `~/.config/fastpad/config.json`, format 14. Keys the program does not know are preserved.
@@ -163,6 +232,10 @@ you want.
 | `launcher_hotkey_name` | text | empty | display name of that key |
 | `launcher_hotkey_combo` | list of codes | empty | keyboard global shortcut as a combination |
 | `launcher_pad_combo` | list of codes | empty (= HOME + SELECT + START) | free combination for the controller global shortcut |
+| `mouse_pad_combo` | list of codes | empty (= HOME + Y) | combination that turns mouse mode on and off; needs HOME |
+| `mouse_pointer_speed`, `mouse_scroll_speed` | 25 to 300 | `100` | mouse mode speeds, in % of the normal one |
+| `mouse_actions` | button code → function | initial functions | what each button does in mouse mode; a missing button does nothing |
+| `mouse_profiles` | identifier → functions | empty | each controller's functions |
 
 ## Files
 
@@ -196,8 +269,8 @@ same permissions; the old folder stays intact, as a backup, and can be deleted b
 | `--input-mode keyboard\|gamepad` | initial mode of the hints |
 | `--version` | shows the version |
 
-`fastpad-config` (the settings): `--device`, `--input-mode`, `--debug` and `--edit-app-index N` (opens application N's
-editor directly, counting from 0).
+`fastpad-config` (the settings): `--device`, `--input-mode`, `--debug`, `--edit-app-index N` (opens application N's
+editor directly, counting from 0) and `--bluetooth` (opens the Bluetooth devices window directly).
 
 Service: `systemctl --user status fastpad.service`; service log: `journalctl --user -u fastpad.service`.
 

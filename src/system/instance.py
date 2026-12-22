@@ -20,6 +20,7 @@ LOG = logging.getLogger("fastpad")
 
 MONITOR_EXECUTABLE = "fastpad-monitor"
 CONFIG_EXECUTABLE = "fastpad-config"
+BLUETOOTH_OPTION = "--bluetooth"
 EXIT_LAUNCHER_ALREADY_OPEN = 3
 
 _config_lock_fd = None
@@ -43,6 +44,11 @@ def config_command(input_mode, device_path=None, edit_app_index=None):
     if edit_app_index is not None:
         command.extend(["--edit-app-index", str(edit_app_index)])
     return command
+
+
+def bluetooth_command(input_mode, device_path=None):
+    """Linha de comando que abre direto a janela de dispositivos Bluetooth."""
+    return _command(CONFIG_EXECUTABLE, input_mode, device_path, BLUETOOTH_OPTION)
 
 
 # Variável de ambiente que o serviço deixa para o processo que o substitui ao trocar o idioma; o novo a apaga na partida.

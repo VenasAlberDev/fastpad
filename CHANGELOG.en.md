@@ -2,6 +2,45 @@
 
 [Português](CHANGELOG.md)
 
+## 1.1.0
+The controller can now work as a mouse in any program, and Bluetooth devices are managed without a mouse (by keyboard or
+another connected controller), with battery level readout. The configuration format does not change.
+- **Mouse mode:** HOME + Y, or the button with a mouse in the Launcher, turns it on and off; a short notice appears on the
+  screen. The left stick moves the pointer and the right one scrolls; RT and LT are the clicks, with dragging; ← and → go
+  back and forward; RB and LB switch windows; SELECT copies and START pastes; L3 minimizes and R3 closes the window.
+- **The controller belongs to mouse mode only** while it is on: the focused program does not receive the buttons. A FastPad
+  screen suspends it until it closes; opening an application from the Launcher or disconnecting the controller turns it off.
+- **Mouse mode settings:** the combination, the pointer and scrolling speeds (25% to 300%, on a slider) and what each button
+  does, per controller: mouse button, window action, key combination, command or script.
+- **Smooth scrolling** when there is access to `/dev/uinput`; without it, the page scrolls step by step.
+- **Bluetooth window** (**Bluetooth…** button under Known controllers and `fastpad-config --bluetooth` option): turn
+  the adapter on or off (clearing `rfkill` software blocks automatically), scan for nearby devices for 30 s, pair,
+  connect, disconnect and forget controllers, headphones/speakers, keyboards and other peripherals.
+- **Device filter:** *Controllers and audio* by default (also showing any already-paired device while hiding unnamed
+  Bluetooth beacons), plus *Controllers only*, *Audio only*, *All named devices* and *All devices*.
+- **Battery column:** charge percentage, `⚡` indicator while charging or `—` when the device does not report battery,
+  covering connected controllers and Bluetooth audio devices.
+- **Accidental-disconnect protection:** pressing A on an already-connected row never drops the connection (disconnecting
+  uses the **Disconnect** button). **Forget** (button, X or Delete) only applies to disconnected devices, asks for
+  confirmation and keeps the button mapping and "Open" mark saved in FastPad.
+- **Code-based pairing:** prompts for codes shown on screen (such as Bluetooth keyboards), Yes/No code confirmation and
+  PIN or passkey entry (with the on-screen keyboard in controller mode).
+- **Sliding switch and reconnection fix (PS4 / clones):** new sliding on/off switch component in the Bluetooth window
+  and **Fix for the reconnection problem (PSM 17, BlueZ issue #2380)** option (off by default; asks for administrator authentication once
+  via Polkit to keep SSP disabled outside discovery so controllers affected by the BlueZ `L2CAP PSM 17` bug can
+  reconnect via the PS/Home button).
+  Until the change finishes, the switch is dimmed and still, and accepts no click.
+- **Automatic reconnection:** a switch per paired device, in the Bluetooth window. With an unpaired device selected, it only
+  fades, without moving.
+- **Bluetooth in the Launcher:** a button under the gear, blue with Bluetooth on and gray with it off, that opens the
+  window over the Launcher. Both buttons have the same outline, shown only when selected. The badge with the SELECT button under the gear is gone. Up goes through it first and then to the gear.
+- **Package and diagnostics:** `python3-dbus` is added to the package dependencies, `bluez` is added to `Recommends`
+  and `fastpad-monitor --check` checks for `python3-dbus`.
+
+- **Fix:** connecting a controller with Remap or a button capture open caused an error when updating the controller list.
+- **Development versions identified:** installed from a commit that is not an official version, the program shows the branch
+  and the commit next to the version (for example, `1.1.0+sons.412.241e9e7`).
+
 ## 1.0.0
 First stable version: it closes the pending items of the beta phase, with no new features, and the program is now called
 FastPad. The configuration format does not change; the controller records move on their own to the new identity

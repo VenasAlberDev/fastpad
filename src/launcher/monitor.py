@@ -17,25 +17,30 @@ from devices import catalog as device_catalog, key_reader
 from devices.identity import (
     controller_fingerprint, device_uniq, input_driver, is_gamepad, legacy_fingerprint, udev_properties,
 )
+from devices.mouse_session import MouseSession
 import i18n
 from i18n import _
 from input import app_shortcuts, keyboard as keyboard_mapping
 from input.buttons import reference_code
 from input.gamepad import normalize_pad_combo, pad_combo_pressed
+from input.mouse import CLOSE_WINDOW, MAXIMIZE, MINIMIZE, settings_for
 from launcher import app_actions
 from launcher.errors import StartupError
 from launcher.rules import (
     autostart_device_ids, button_mapping_for_device, device_identity_in_use, drop_stale_pressed,
-    global_shortcut_home_codes, global_shortcut_pressed, rename_device_identity, should_trigger_autolaunch,
+    global_shortcut_home_codes, global_shortcut_pressed, mouse_toggle_combo, rename_device_identity,
+    shortcuts_to_await, should_trigger_autolaunch,
 )
-from paths import config_window_lock_path, prompt_lock_path
-from system import processes
+from paths import config_window_lock_path, mouse_request_path, prompt_lock_path
+from system import mouse_mode, processes, user_tools, x11_windows
 from system.instance import (
     RESTARTED_FOR_LANGUAGE, acquire_prompt_lock, config_window_is_open, release_prompt_lock, replace_current_process,
 )
+from system.mouse_emitter import XTestEmitter
 from system.open_apps import OpenAppsTracker
-from system.open_screen import request_toggle
-from ui.gtk import GLib, Gtk
+from system.open_screen import lock_in_use, request_toggle
+from ui.gtk import Gio, GLib, Gtk
+from ui.launcher.mouse_notice import show_mouse_notice
 from ui.launcher.window import ControllerDialog
 
 LOG = logging.getLogger("fastpad")
@@ -52,6 +57,9 @@ class ControllerLauncher:
     """Monitor controller hotplug, global shortcuts and optional device rules."""
 
     last_app_shortcut = (None, 0.0)         # comando e hora do último aplicativo aberto pelo próprio atalho
+
+    active_prompt = None                    # o Launcher aberto por este processo
+    last_mouse_toggle = (None, 0.0)         # controle e hora da última combinação do modo mouse
 
     # Reiniciado pela troca de idioma: os controles já conectados não abrem o Launcher (ver check_language).
     restarted_for_language = False
@@ -210,6 +218,7 @@ class ControllerLauncher:
             LOG.info("Shortcut of %s ignored: the settings window is open", app["name"])
             return GLib.SOURCE_REMOVE
         self.last_app_shortcut = (app["command"], now)
+        self.stop_mouse_mode()          # como ao abrir pelo Launcher: um jogo precisa do controle
         prompt = self.active_prompt
         if prompt is not None and not prompt.closed:
             prompt.close()
@@ -239,12 +248,107 @@ class ControllerLauncher:
             return True
         return request_toggle(prompt_lock_path())
 
+    # --- modo mouse: uma sessão por controle, na thread dele; só uma ligada por vez ----------------------------
+    @property
+    def mouse_sessions(self):
+        return self.__dict__.setdefault("_mouse_sessions", {})
+
+    def new_mouse_session(self, devnode, device, driver, home_codes, fingerprint=""):
+        session = MouseSession(
+            device, driver, make_emitter=XTestEmitter, run_action=self.run_mouse_action, home_codes=home_codes,
+            load_settings=lambda: self.mouse_settings(fingerprint),
+            on_wanted=lambda wanted: self.publish_mouse_mode(devnode, wanted),
+            notify=lambda event, detail: GLib.idle_add(show_mouse_notice, event, detail),
+            is_blocked=self.fastpad_screen_open)
+        self.mouse_sessions[devnode] = session
+        return session
+
+    @staticmethod
+    def mouse_settings(fingerprint):
+        config = STORE.load()
+        return settings_for(config, fingerprint)._replace(shortcuts=shortcuts_to_await(config, fingerprint))
+
+    def fastpad_screen_open(self):
+        """Há uma tela do FastPad aberta, neste processo ou em outro? O controle é dela."""
+        return self.active_prompt is not None or lock_in_use(prompt_lock_path()) or config_window_is_open()
+
+    def toggle_mouse_mode(self, devnode, session):
+        """A combinação do modo mouse, na thread do controle. Repetida no mesmo instante, não conta: pelo mesmo controle,
+        é o contato do botão tremendo (2 a 16 ms no registro real), que ligava e desligava em seguida; por outro, é um
+        espelho do primeiro (Steam Input). Mais tarde, o modo passa para o outro controle."""
+        now = time.monotonic()
+        last, when = self.last_mouse_toggle
+        if last is not None and now - when < GLOBAL_SHORTCUT_DUPLICATE_SECONDS:
+            LOG.info("Mouse mode shortcut repeated by %s within %.0f ms of %s: taken as the same press and ignored",
+                     devnode, (now - when) * 1000, last)
+            return
+        self.last_mouse_toggle = (devnode, now)
+        for other in list(self.mouse_sessions.values()):
+            if other is not session and (other.active or other.wanted):
+                other.stop()
+        session.toggle(now)
+
+    def stop_mouse_mode(self, suspend=False):
+        """Antes de abrir uma tela (`suspend`: o modo volta quando ela fechar) ou encerrar: solta os botões do mouse e o
+        controle."""
+        for devnode, session in list(self.mouse_sessions.items()):
+            if (session.active or session.wanted) and not session.stop(suspend=suspend):
+                LOG.warning("Mouse mode of %s did not stop in time", devnode)
+
+    def publish_mouse_mode(self, devnode, wanted):
+        """O Launcher mostra este estado. Ao desligar um controle, não apaga o de outro que já assumiu."""
+        if wanted:
+            mouse_mode.publish(devnode)
+        elif mouse_mode.active_device() == devnode:
+            mouse_mode.publish("")
+
+    def watch_mouse_requests(self):
+        """Pedidos do botão do Launcher, que pode estar em outro processo. Um pedido antigo não vale."""
+        mouse_mode.take_request()
+        mouse_mode.publish("")
+        self.mouse_request_monitor = Gio.File.new_for_path(str(mouse_request_path())).monitor_file(
+            Gio.FileMonitorFlags.NONE, None)
+        self.mouse_request_monitor.set_rate_limit(50)
+        self.mouse_request_monitor.connect("changed", self.on_mouse_request)
+
+    def on_mouse_request(self, *_args):
+        wanted = mouse_mode.take_request()
+        if wanted is None:
+            return
+        LOG.info("Mouse mode asked by the Launcher: %s", wanted or "off")
+        for devnode, session in list(self.mouse_sessions.items()):
+            if devnode == wanted:
+                session.request_start()
+            elif session.active or session.wanted:
+                session.stop()
+
+    @staticmethod
+    def run_mouse_action(action):
+        """Função do sistema ou comando pedido por um botão no modo mouse; numa thread, para não parar o ponteiro."""
+        system = {MINIMIZE: x11_windows.minimize_active_window, MAXIMIZE: x11_windows.toggle_maximize_active_window,
+                  CLOSE_WINDOW: x11_windows.close_active_window}
+
+        def run():
+            if action.kind == "system":
+                if not system[action.value]():
+                    LOG.warning("Mouse mode action %s failed; are xdotool and wmctrl installed?", action.value)
+                return
+            try:
+                code = user_tools.run_command(action.value)
+            except (OSError, ValueError) as exc:
+                LOG.warning("Mouse mode command could not start (%s): %s", action.value, exc)
+                return
+            if code:
+                LOG.warning("Mouse mode command ended with code %s: %s", code, action.value)
+        threading.Thread(target=run, name="mouse-action", daemon=True).start()
+
     def open_from_global_key(self, devnode=None, code=0):
         started = time.monotonic()
         LOG.info("GLOBAL-KEY cascade step=dispatch-main-thread node=%s code=%s active_prompt=%s",
                  devnode, code, self.active_prompt is not None)
         if self.toggle_open_screen():
             return GLib.SOURCE_REMOVE
+        self.stop_mouse_mode(suspend=True)
         lock_fd = acquire_prompt_lock()
         if lock_fd is None:
             LOG.info("Global key pressed, but a Launcher window already exists")
@@ -407,7 +511,7 @@ class ControllerLauncher:
 
     def watch_controller(self, devnode, properties, fingerprint, stop_event):
         """Keep reading controller buttons while games are in the foreground."""
-        device = None
+        device = mouse = None
         pressed = set()
         combo_triggered = False
         try:
@@ -418,13 +522,14 @@ class ControllerLauncher:
             select_code = mapping["select"]
             device = evdev.InputDevice(devnode)
             driver = input_driver(devnode)          # X e Y na posição do controle de referência, como nas telas
+            mouse = self.new_mouse_session(devnode, device, driver, home_codes, fingerprint)
             while not stop_event.is_set():
-                ready, _, _ = select.select([device.fd], [], [], 0.25)
-                if not ready:
-                    continue
-                for event in device.read():
+                ready, _, _ = select.select([device.fd], [], [], mouse.wait_seconds(time.monotonic()))
+                mouse.tick(time.monotonic())
+                for event in device.read() if ready else ():
                     if stop_event.is_set():
                         return
+                    mouse.feed(event)
                     if event.type != ecodes.EV_KEY:
                         continue
                     code = reference_code(event.code, driver)
@@ -466,6 +571,12 @@ class ControllerLauncher:
                         GLib.idle_add(self.open_from_global_shortcut, devnode, dict(properties), fingerprint)
                     elif not active:
                         combo_triggered = False
+                        mouse_combo = mouse_toggle_combo(config, home_codes)
+                        if event.value == 1 and app_shortcuts.uses_button(mouse_combo, code, home_codes) \
+                                and pad_combo_pressed(mouse_combo, pressed, home_codes):
+                            LOG.info("PAD mouse-mode shortcut node=%s pressed=%s", devnode, sorted(pressed))
+                            self.toggle_mouse_mode(devnode, mouse)
+                            continue
                         app_index = None if event.value != 1 else app_shortcuts.app_for_buttons(
                             config.get("applications"), pressed, code, home_codes)
                         if app_index is not None:
@@ -476,6 +587,9 @@ class ControllerLauncher:
             if not stop_event.is_set():
                 LOG.debug("Global monitor of controller %s stopped: %s", devnode, exc)
         finally:
+            if mouse is not None:
+                mouse.close("lost")
+                self.mouse_sessions.pop(devnode, None)
             if device is not None:
                 try:
                     device.close()
@@ -548,6 +662,7 @@ class ControllerLauncher:
 
         self.recent_devices[fingerprint] = now
         LOG.info("Controller connected / global shortcut: %s", devnode)
+        self.stop_mouse_mode(suspend=True)
         prompt_lock_fd = acquire_prompt_lock()
         if prompt_lock_fd is None:
             LOG.info("The Launcher is already open in another process; new window ignored")
@@ -578,6 +693,7 @@ class ControllerLauncher:
         language = STORE.load()["language"]
         if language == i18n.current_language():
             return GLib.SOURCE_CONTINUE
+        self.stop_mouse_mode()
         LOG.info("Language changed from %s to %s; restarting the service", i18n.current_language(), language)
         os.environ[RESTARTED_FOR_LANGUAGE] = "1"
         try:
@@ -625,10 +741,13 @@ class ControllerLauncher:
             target=self.open_apps.watch, name="open-apps-watch", daemon=True,
             args=(lambda: STORE.load().get("applications", []), self.open_apps_stop),
         ).start()
+        self.watch_mouse_requests()
         GLib.idle_add(self.scan_existing_gamepads)
         GLib.timeout_add_seconds(LANGUAGE_CHECK_SECONDS, self.check_language)
         LOG.info("udev monitor and controller global shortcut active")
         Gtk.main()
+        self.stop_mouse_mode()
+        mouse_mode.withdraw()
         self.open_apps_stop.set()
         for _thread, stop_event in self.watchers.values():
             stop_event.set()

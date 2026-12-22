@@ -1,4 +1,4 @@
-"""O configurador aberto a partir do Launcher: configurações e editor de um iniciador."""
+"""O configurador aberto a partir do Launcher: configurações, editor de um iniciador e janela Bluetooth."""
 from __future__ import annotations
 
 import logging
@@ -46,17 +46,21 @@ class AppEditorMixin:
         app_name = str(self.apps[index].get("name", "Aplicativo"))
         device_path = self.device_path
         LOG.info("Opening the launcher entry editor %s (index %s) without closing the Launcher", app_name, index)
+        self.open_over_launcher(
+            instance.config_command(self.input_tracker.mode, device_path, edit_app_index=index))
+
+    def open_over_launcher(self, command):
+        """Abre o configurador (editor de um iniciador ou Bluetooth) por cima desta janela, que o espera fechar."""
         try:
-            self.app_editor_process = instance.start(
-                instance.config_command(self.input_tracker.mode, device_path, edit_app_index=index))
+            self.app_editor_process = instance.start(command)
         except OSError as exc:
             self.app_editor_process = None
-            LOG.exception("Could not open the application editor")
-            print(f"FastPad: could not edit the application: {exc}", flush=True)
+            LOG.exception("Could not open the window over the Launcher")
+            print(f"FastPad: could not open the window: {exc}", flush=True)
             return
 
         self.app_editor_active = True
-        self.app_editor_name = app_name
+        self.app_editor_name = self.apps[self.selection].get("name") if self.selection < len(self.apps) else None
         # Keep the original window alive beneath the editor. It stops reacting
         # to controller events until the child editor exits.
         self.window.set_keep_above(False)

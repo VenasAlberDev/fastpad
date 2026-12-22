@@ -35,6 +35,7 @@ from ui.config.behavior_section import BehaviorSectionMixin
 from ui.config.devices_section import DevicesSectionMixin
 from ui.config.help_dialog import HelpDialogMixin
 from ui.config.launcher_search import LauncherSearchMixin
+from ui.config.mouse_section import MouseSectionMixin
 from ui.config.navigation import NavigationMixin
 from ui.config.onscreen_keyboard import OnScreenKeyboardMixin
 from ui.config.remap.capture import CaptureMixin
@@ -47,8 +48,8 @@ LOG = logging.getLogger("fastpad.config")
 
 class Editor(
     ActionsSectionMixin, AppDialogMixin, AppShortcutsMixin, AppsSectionMixin, BehaviorSectionMixin,
-    CaptureMixin, DevicesSectionMixin, HelpDialogMixin, LauncherSearchMixin, NavigationMixin,
-    OnScreenKeyboardMixin, RemapDialogMixin, ScrollingMixin,
+    CaptureMixin, DevicesSectionMixin, HelpDialogMixin, LauncherSearchMixin, MouseSectionMixin,
+    NavigationMixin, OnScreenKeyboardMixin, RemapDialogMixin, ScrollingMixin,
 ):
     # Modo de entrada compartilhado com o Launcher (ver input/mode.py). O atributo
     # keyboard_mouse_active continua existindo como propriedade sobre o rastreador.
@@ -71,7 +72,7 @@ class Editor(
         app_identity.set_tooltips_enabled(Gtk, self.input_tracker.mode != inputmode.GAMEPAD)
         return GLib.SOURCE_REMOVE
 
-    def __init__(self, device_path=None, edit_app_index=None, input_mode=None, focus=None):
+    def __init__(self, device_path=None, edit_app_index=None, input_mode=None, focus=None, open_bluetooth=False):
         # Ícone de controle e WM_CLASS ligado ao .desktop (antes: engrenagem genérica na barra).
         app_identity.apply_app_identity(app_identity.PROGRAM_CONFIG, Gtk, GLib)
         self.requested_input_mode = input_mode  # "keyboard" | "gamepad" | None
@@ -93,6 +94,7 @@ class Editor(
         self.hotkey_draft = self.current_hotkey()
         self.launcher_pad_combo = normalize_pad_combo(self.data.get("launcher_pad_combo"))   # 0.12.0
         self.pad_combo_draft = list(self.launcher_pad_combo)
+        self.mouse_combo = list(self.data["mouse_pad_combo"])
         self.pad_capture = None
         self.pad_shortcut = PadShortcut()
         self.deferred_start = 0             # muda a cada START e a cada atalho: invalida o START adiado
@@ -108,6 +110,8 @@ class Editor(
         self.keyboard_capture_dialog = None
         self.remap_dialog_widget = None
         self.initial_edit_index = edit_app_index
+        self.initial_bluetooth = bool(open_bluetooth)
+        self.active_bluetooth_dialog = None
         self.nav_path = find_gamepad(device_path)
         self.device_fingerprint = fingerprint_for_path(self.nav_path)
         profiles = self.data.get("button_mappings", {})
@@ -138,7 +142,7 @@ class Editor(
         self.header_control_box = None
         self.scroll_animation_source = None
         self.scroll_animation_state = None
-        self.direct_edit_mode = self.initial_edit_index is not None
+        self.direct_edit_mode = self.initial_edit_index is not None or self.initial_bluetooth
         self.device_scan_lock = threading.Lock()
         self.device_scan_pending = False
         self.device_scan_shutdown = False
@@ -203,6 +207,7 @@ class Editor(
         self._build_apps_section(root)
         self._build_behavior_section(root)
         self._build_devices_section(root)
+        self._build_mouse_section(root)
         self._build_actions_section(root)
 
         bottom = Gtk.Box(spacing=UI_GAP_S)
@@ -244,6 +249,8 @@ class Editor(
         self.start_controller_navigation()
         if self.initial_edit_index is not None:
             GLib.idle_add(self.open_initial_app_editor)
+        elif self.initial_bluetooth:
+            GLib.idle_add(self.open_initial_bluetooth)
 
     def set_header_controls_visible(self, visible):
         """Show titlebar controls only during mouse interaction, keeping geometry reserved."""
@@ -317,6 +324,7 @@ class Editor(
             "launcher_hotkey_combo": list(self.launcher_hotkey_combo),
             "launcher_pad_combo": list(self.launcher_pad_combo),
             "keyboard_mapping": dict(self.keyboard_mapping),
+            **self.collect_mouse_config(),
             "button_mappings": {
                 str(device_id): normalize_button_mapping(mapping)
                 for device_id, mapping in (self.data.get("button_mappings", {}) or {}).items()

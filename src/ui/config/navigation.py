@@ -151,7 +151,11 @@ class NavigationMixin:
     def active_window(self):
         visible = [window for window in Gtk.Window.list_toplevels() if window.get_visible()]
         modal = [window for window in visible if window is not self.win and window.get_modal()]
-        return modal[-1] if modal else self.win
+        if not modal:
+            return self.win
+        parents = {window.get_transient_for() for window in modal}
+        top = [window for window in modal if window not in parents]
+        return (top or modal)[-1]
 
     @staticmethod
     def _widget_is_descendant(widget, ancestor):
@@ -183,6 +187,9 @@ class NavigationMixin:
         dropdown = self.open_dropdown_for(window)
         if dropdown is not None and dropdown.navigate_popup(direction, window):
             return
+        focused = window.get_focus()
+        if isinstance(focused, Component) and focused.adjust(direction):
+            return
         self.focus_navigator.move(window, direction)
 
     def tab_focus(self, forward=True):
@@ -211,10 +218,9 @@ class NavigationMixin:
             focused.confirm()
 
     def focused_table(self):
-        """A tabela da janela principal com o foco, se for ela a janela ativa; senão None."""
-        if self.active_window() is not self.win:
-            return None
-        focus = self.win.get_focus()
+        """A tabela com o foco na janela ativa, se houver; senão None."""
+        window = self.active_window()
+        focus = window.get_focus() if window is not None else None
         return focus if isinstance(focus, Table) else None
 
     def run_table_shortcut(self, name):
@@ -226,9 +232,10 @@ class NavigationMixin:
         index = table.selected_index() if action is not None else None
         if index is None:
             return False
+        window = self.active_window()
         action()
         rows = len(table.get_model())
-        if name == "remove" and rows and table.selected_index() is None and self.win.get_focus() is table:
+        if name == "remove" and rows and table.selected_index() is None and window.get_focus() is table:
             table.set_cursor(Gtk.TreePath.new_from_indices([min(index, rows - 1)]))
         GLib.idle_add(self.update_table_hint)
         return True
@@ -244,7 +251,9 @@ class NavigationMixin:
 
     def update_table_hint(self, *_args):
         """Legenda abaixo da tabela em foco com os atalhos dela, no modo de entrada atual; as outras ficam vazias."""
-        tables = [table for table in (getattr(self, "view", None), getattr(self, "device_view", None))
+        bt_dialog = getattr(self, "active_bluetooth_dialog", None)
+        tables = [table for table in (getattr(self, "view", None), getattr(self, "device_view", None),
+                                      getattr(bt_dialog, "table", None))
                   if table is not None]
         table = self.focused_table()
         parts = []
@@ -252,7 +261,9 @@ class NavigationMixin:
             keyboard = self.keyboard_mouse_active
             if self._table_can(table, "remove"):
                 key = key_label("Delete") if keyboard else friendly_button_label(self.button_mapping["close"])
-                parts.append(_("{key}: Remove").format(key=key))
+                template = (_("{key}: Forget") if getattr(table, "remove_kind", "") == "forget"
+                            else _("{key}: Remove"))
+                parts.append(template.format(key=key))
             if self._table_can(table, "edit"):
                 key = key_label("Return") if keyboard else friendly_button_label(self.button_mapping["edit"])
                 parts.append(_("{key}: Edit").format(key=key))

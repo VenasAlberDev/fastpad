@@ -67,6 +67,27 @@ O atalho global fica no mesmo lugar: no controle, uma combinação de 2 a 4 bot�
 Nos campos de texto, A abre o teclado na tela. X apaga, Y põe espaço, LB e RB movem o cursor, START conclui e B cancela,
 devolvendo o texto de antes. Acentos, símbolos e maiúsculas estão nos botões do próprio teclado.
 
+## Parear ou conectar um controle ou fone Bluetooth
+
+1. Abra as configurações (pelo atalho global no teclado, pelo menu do sistema ou por outro controle) e, em **Controles
+   conhecidos**, escolha **Bluetooth…** (ou rode `fastpad-config --bluetooth`).
+2. Se preciso, marque **Bluetooth ligado**, coloque o aparelho em modo de pareamento e escolha **Buscar** (se ele não
+   aparecer em *Controles e áudio*, mude **Mostrar** para *Todos com nome*).
+3. Selecione o aparelho na tabela e confirme com A (ou **Conectar / Parear**); responda ao pedido de código se aparecer.
+4. Para encerrar a conexão sem perder o pareamento, escolha **Desconectar**. Para remover o pareamento do adaptador,
+   desconecte antes e escolha **Esquecer** (ou X / Delete na tabela); o mapeamento de botões salvo no FastPad é mantido.
+5. Se um controle compatível com DualShock 4 parear normalmente mas não reconectar sozinho ao apertar o botão PS/Home,
+   ligue **Contorno do problema de reconexão (PSM 17, issue BlueZ #2380)** na parte inferior da janela (pede a senha uma vez).
+
+## Usar o controle como mouse
+
+1. Aperte HOME + Y em qualquer programa, ou escolha o botão com um mouse no Launcher. Um aviso confirma na tela.
+2. Mova o ponteiro com o analógico esquerdo, role com o direito e clique com RT (esquerdo) e LT (direito).
+3. HOME + Y de novo desliga, e o controle volta a funcionar no programa ou jogo.
+
+A combinação, as velocidades e o que cada botão faz mudam em **Configurações → Modo mouse**. As funções iniciais estão na
+[referência](referencia.md#modo-mouse).
+
 ## Esquecer um controle
 
 Em **Controles conhecidos**, selecione um controle **desconectado** e escolha **Remover**. O mapeamento de botões salvo para

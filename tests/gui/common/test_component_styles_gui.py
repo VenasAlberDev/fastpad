@@ -17,6 +17,8 @@ from ui.components.button import Button  # noqa: E402
 from ui.components.check_option import CheckOption  # noqa: E402
 from ui.components.dropdown import Dropdown  # noqa: E402
 from ui.components.section import Section  # noqa: E402
+from ui.components.slider import Slider  # noqa: E402
+from ui.components.switch import Switch  # noqa: E402
 from ui.components.text_field import TextField  # noqa: E402
 from ui.gtk import Gdk, Gtk  # noqa: E402
 
@@ -37,6 +39,8 @@ COMPONENTS = {                                  # nome: (widget, classes de esti
     "barra de título": (Button, ()),
     "campo de texto": (TextField, ()),
     "opção": (CheckOption, ()),
+    "chave deslizante": (Switch, ()),
+    "controle deslizante": (Slider, ()),
 }
 
 
@@ -53,7 +57,8 @@ def gallery(request):
     (window.get_content_area() if isinstance(window, Gtk.Dialog) else window).add(box)
     found = {}
     for name, (kind, classes) in COMPONENTS.items():
-        widget = found[name] = kind() if kind in (TextField, Dropdown) else kind(label=name)
+        widget = found[name] = (Slider(100, 25, 300) if kind is Slider else kind() if kind in (TextField, Dropdown)
+                                else kind(label=name))
         for style_class in classes:
             widget.get_style_context().add_class(style_class)
         (bar if name == "barra de título" else box).add(widget)
@@ -135,6 +140,8 @@ MEASURES = {
     "lista suspensa": (42, (7, 14, 7, 14)),
     "item da lista": (38, (6, 10, 6, 10)),
     "opção": (44, (7, 10, 7, 10)),
+    "chave deslizante": (42, (7, 14, 7, 14)),
+    "controle deslizante": (42, (7, 14, 7, 14)),
     "campo de texto": (40, (9, 11, 9, 11)),
 }
 
@@ -258,9 +265,41 @@ def test_caixa_desmarcada_e_escura_e_a_marcada_mostra_o_sinal(source, place):
 
 def test_opcao_reage_ao_ponteiro_como_os_botoes(gallery):
     """Diferença 8: em todo item, o ponteiro mostra o mesmo que o foco."""
-    for name in ("botão", "opção"):
+    for name in ("botão", "opção", "chave deslizante", "controle deslizante"):
         colors = [look(gallery[name], state, "background-color", "border-top-color") for state in (REST, POINTER, FOCUS)]
         assert colors[0] != colors[1] == colors[2], name
+
+
+def test_chave_deslizante_pinta_capsula_azul_quando_ligada_e_escura_quando_desligada():
+    settings, screen = Gtk.Settings.get_default(), Gdk.Screen.get_default()
+    settings.set_property("gtk-theme-name", "Adwaita")
+    settings.set_property("gtk-enable-animations", False)
+    provider = theme.load("config")
+    Gtk.StyleContext.add_provider_for_screen(screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    try:
+        off_pixels = painted(Switch(active=False))
+        on_pixels = painted(Switch(active=True))
+        blue_off = sum(b > 180 and b > r + 60 for r, _g, b in off_pixels)
+        blue_on = sum(b > 180 and b > r + 60 for r, _g, b in on_pixels)
+        assert blue_off == 0 and blue_on > 200
+    finally:
+        Gtk.StyleContext.remove_provider_for_screen(screen, provider)
+
+
+def test_controle_deslizante_preenche_a_barra_ate_o_valor():
+    settings, screen = Gtk.Settings.get_default(), Gdk.Screen.get_default()
+    settings.set_property("gtk-theme-name", "Adwaita")
+    settings.set_property("gtk-enable-animations", False)
+    provider = theme.load("config")
+    Gtk.StyleContext.add_provider_for_screen(screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    try:
+        filled = [sum(b > 180 and b > r + 60 for r, _g, b in painted(Slider(value, 0, 100, size=(320, -1))))
+                  for value in (0, 50, 100)]
+        assert filled[0] < 20 and filled[1] > 300 and filled[2] > filled[1] * 1.7, filled
+        plain, marked = (painted(Slider(100, 0, 100, mark=mark, size=(320, -1))) for mark in (None, 50))
+        assert plain != marked, "o traço do valor normal aparece"
+    finally:
+        Gtk.StyleContext.remove_provider_for_screen(screen, provider)
 
 
 @pytest.mark.parametrize("name", ["botão", "Ajuda e Remapear", "função", "lista suspensa", "item da lista", "barra de título"])
@@ -363,7 +402,8 @@ MAY_CHANGE = {
     "popover.app-dropdown-popover > contents": "idem",
 }
 NOT_VARIATIONS = {".settings-section", ".settings-content", ".settings-scroll",      # seção e página são tipos próprios
-                  "treeview.view", "scrollbar.vertical", "scrollbar.vertical slider"}
+                  "treeview.view", "scrollbar.vertical", "scrollbar.vertical slider",
+                  "scale trough", "scale highlight", "scale slider", "scale value"}   # partes do tipo
 SIZES = re.compile(r"(?:^|[;\s])(?:min-width|min-height|padding|margin|border|border-width)\s*:")
 
 

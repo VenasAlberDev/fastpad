@@ -50,7 +50,9 @@ case "${1:-}" in
             /usr/lib/systemd/user/fastpad.service \
             /etc/xdg/autostart/fastpad-autostart.desktop \
             /usr/share/applications/fastpad-config.desktop \
-            /usr/share/icons/hicolor/scalable/apps/fastpad.svg; do
+            /usr/share/icons/hicolor/scalable/apps/fastpad.svg \
+            /usr/share/polkit-1/actions/io.github.fastpad.bt-ssp.policy \
+            /etc/systemd/system/fastpad-bt-ssp.service; do
             if [ -e "$path" ]; then
                 echo "FastPad: $(msg "WARNING: package file still exists after removal: $path" "AVISO: arquivo do pacote ainda existe após remoção: $path")" >&2
             fi

@@ -23,7 +23,7 @@ LOG_LEVELS = {"debug", "info", "warning", "error", "exception", "critical"}
 NOT_TEXT = {
     "FastPad",                                     # nome do programa
     "Controle", "Aplicativo",                               # nome padrão gravado em config.json/known_devices.json
-    "Gdk", "Gtk", "GLib", "GdkPixbuf", "Pango", "Sans",      # bibliotecas e fonte
+    "Gdk", "Gtk", "GLib", "GdkPixbuf", "Gio", "Pango", "PangoCairo", "Sans",      # bibliotecas e fonte
     # nomes de tecla do GDK (gravados no keyboard_mapping do config.json)
     "Up", "Down", "Left", "Right", "Return", "Escape", "Tab", "BackSpace", "Delete", "Home", "End", "Prior", "Next",
     "Insert",
@@ -33,6 +33,23 @@ NOT_TRANSLATED = {
     "config/store.py": {"not a JSON object",                        # vai só para o log
                         # vão só para o log: devolvidos por migrate_legacy_folder, que roda antes de o log existir
                         "Data folder copied from ", "Could not copy the data folder "},
+    "devices/bluetooth/bluez_dbus.py": {                            # propriedades, métodos e sinais do protocolo D-Bus org.bluez
+        "Adapter", "Address", "Alias", "Appearance", "CancelPairing", "Class", "Connect", "Connected",
+        "Disconnect", "Discovering", "Icon", "InterfacesAdded", "InterfacesRemoved", "KeyboardDisplay",
+        "Name", "NameOwnerChanged", "Pair", "Paired", "Percentage", "Powered", "PropertiesChanged",
+        "RemoveDevice", "SetDiscoveryFilter", "StartDiscovery", "StopDiscovery", "Transport", "Trusted",
+    },
+    "devices/bluetooth/rules.py": {"supported settings:", "current settings:"},   # saída do btmgmt info
+    "devices/bluetooth/power_state.py": {"Powered"},                # propriedade D-Bus de org.bluez.Adapter1
+    "devices/bluetooth/ssp_helper.py": {                            # protocolo D-Bus org.bluez e arquivo de unidade systemd
+        "Adapter", "Connected", "Discovering", "InterfacesAdded", "InterfacesRemoved", "NameOwnerChanged",
+        "Powered", "PropertiesChanged",
+        "[Unit]\nDescription=FastPad Bluetooth controller reconnection workaround (SSP toggle)\n"
+        "After=bluetooth.service\nRequires=bluetooth.service\nPartOf=bluetooth.service\n"
+        "ConditionPathIsDirectory=/sys/class/bluetooth\n\n[Service]\nType=simple\n"
+        'ExecStart="{python_bin}" "{helper_path}" daemon\nRestart=on-failure\nRestartSec=2\n\n'
+        "[Install]\nWantedBy=bluetooth.target multi-user.target\n",
+    },
     "diagnostics.py": {"Python: "},                                    # igual nos dois idiomas
     "input/keyboard.py": {"CaptureState("},                            # repr, para depuração
     "monitor_main.py": {
@@ -44,6 +61,9 @@ NOT_TRANSLATED = {
         "Applications", "AppImages",                                   # pastas procuradas no disco
         "flatpak run ",                                                # comando
     },
+    "system/mouse_emitter.py": {"Xtst",                                # nome da biblioteca
+                                "FastPad scroll wheel",               # nome do dispositivo no kernel
+                                "mouse emitter already closed"},       # erro de programação, não chega à tela
     "system/open_screen.py": {"SigCgt:"},                              # /proc/<pid>/status
     "system/x11_windows.py": {"Width:", "Height:", "Map State:"},      # saída do xwininfo
     "ui/components/component.py": {" não diz o que confirmar faz"},    # erro de programação, não chega à tela
@@ -51,7 +71,7 @@ NOT_TRANSLATED = {
     "ui/config/onscreen_keyboard.py": {"asdfghjklç", "áàâãäéèêëí", "ìîïóòôõöúû", "üùñýÿºª§€£"},   # teclas
     "ui/launcher/app_editor.py": {                                     # saída do processo: vai para o journal
         "FastPad: could not open the settings: ",
-        "FastPad: could not edit the application: ",
+        "FastPad: could not open the window: ",
     },
 }
 

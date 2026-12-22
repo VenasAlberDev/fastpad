@@ -65,13 +65,15 @@ def popen_calls(monkeypatch):
 
 def launcher_self(device_path, mode="gamepad", closed=None):
     closed = [] if closed is None else closed
-    return SimpleNamespace(
+    fake = SimpleNamespace(
         device_path=device_path, app_editor_active=False, closed=False, mode="picker",
         apps=[{"name": "A", "command": "/bin/true"}, {"name": "B", "command": "/bin/true"}], selection=1,
         input_tracker=SimpleNamespace(mode=mode), close=lambda: closed.append(True), stop_app_editor=lambda: None,
         window=SimpleNamespace(set_keep_above=lambda _v: None), _release_keyboard=lambda: None,
         _poll_app_editor=lambda: False,
     )
+    fake.open_over_launcher = lambda command: launcher_window.ControllerDialog.open_over_launcher(fake, command)
+    return fake
 
 
 @pytest.mark.parametrize("device", ["/dev/input/event24", None])
@@ -122,3 +124,15 @@ def test_pontos_de_entrada_repassam_todos_os_argumentos():
                             ("fastpad-monitor", "monitor_main.py")):
         text = (ROOT / "debian/usr/bin" / wrapper).read_text(encoding="utf-8")
         assert f'/usr/lib/fastpad/{module} "$@"' in text, wrapper
+
+
+@pytest.mark.parametrize("device", ["/dev/input/event24", None])
+def test_comando_bluetooth_direto_usa_opcoes_que_o_configurador_aceita(monkeypatch, device):
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
+    command = instance.bluetooth_command("gamepad", device_path=device)
+    assert command[0] == "/usr/bin/fastpad-config"
+    args = parse_with_main(config_main, command, monkeypatch)
+    assert args.bluetooth is True
+    assert args.input_mode == "gamepad"
+    assert args.device == device
+    assert args.edit_app_index is None

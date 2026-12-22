@@ -28,13 +28,17 @@ gamepad, ou teclado e mouse. Feito em Python e GTK 3 para Linux com X11.
 - **Atalho por aplicativo:** teclas ou botões próprios para abrir cada aplicativo de qualquer lugar.
 - **Remapeamento** dos botões, por controle, e das teclas.
 - **Controles conhecidos:** a lista se atualiza ao conectar e desconectar e lembra os controles ausentes.
+- **Bluetooth:** liga o adaptador, busca, pareia, conecta, desconecta e esquece controles, fones e outros periféricos sem
+  usar o mouse, com leitura de bateria.
+- **Modo mouse:** o controle move o ponteiro, clica e rola em qualquer programa, com a função de cada botão à escolha.
 - **Configurações** navegáveis pelo próprio controle, com teclado na tela e legendas que acompanham o modo de entrada.
 - Português e inglês, conforme o idioma do sistema ou o escolhido nas configurações.
 
 ## Requisitos
 
 Linux com sessão gráfica X11, Python 3.10 ou mais novo, GTK 3, `python3-gi`, `python3-evdev`, `python3-pyudev`,
-`python3-cairo`, `python3-gi-cairo`, systemd e udev. Em sistemas com APT, o instalador resolve as dependências.
+`python3-cairo`, `python3-gi-cairo`, `python3-dbus`, `libxtst6`, systemd e udev (`bluez` para gerenciar dispositivos Bluetooth). Em
+sistemas com APT, o instalador resolve as dependências.
 
 ## Instalar e atualizar
 

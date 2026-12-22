@@ -84,6 +84,24 @@ stays in the version's journal). How the program is organized: [visao-geral.en.m
   translated at import; redoing them on every open screen would be a lot of code for a rare change.
 - **Screen text in English in the code and Portuguese in `po/pt_BR.po`;** the `.mo` is generated at install time and
   never goes into git. What is saved in the JSON or works as a key is not translated. *Origin:* beta.12.
+- **Bluetooth backend decoupled from the interface** (`devices/bluetooth/` and `devices/power_supply.py`): no GTK and no
+  hardcoded `GLib` (uses `python3-dbus` on its own loop with injected scheduling), and `devices/bluetooth/rules.py` is in
+  the pure layer. Battery telemetry combines `/sys/class/power_supply/` (BR/EDR HID controllers, with charging state) and
+  `org.bluez.Battery1` (headsets and BLE), never showing a false `0%` when the hardware reports no charge. Discovery
+  stops after 30 s and pauses before pairing or connecting; the `org.bluez.Agent1` agent does not request
+  `RequestDefaultAgent` globally (so it does not compete with the desktop applet) and only auto-authorizes safe input and
+  audio profiles; and "Forget" in Bluetooth does not delete the record or button mapping in Known controllers.
+  *Origin:* 1.1.0. *Reason:* allow replacing the first screen with future views (audio and battery indicator) without
+  touching the backend.
+- **Mouse mode through XTEST, on the thread that already reads the controller,** not through `uinput` or another program.
+  *Origin:* 1.1.0. *Reason:* it needs no permission and no second device visible to games, and a single reader keeps the
+  shortcuts working while the controller is grabbed. The pointer moves by the clock, never by the arrival of events; a
+  trigger that has an axis is read only through it, because many controllers (the DualShock 4, for example) send both a
+  button and an axis on the same press. The step is 2 ms: with 8 ms, on a 144 Hz screen, 14% of the frames had no movement.
+- **Only mouse mode scrolling uses `uinput`, and only if access already exists.** *Origin:* 1.1.0. *Reason:* the XTEST
+  pointer has no scroll axis, and only whole wheel steps come out of it. The pointer stays on XTEST because, through a
+  virtual device, it would go through the system's mouse acceleration. The installation does not open `/dev/uinput`: it would
+  give any program in the session the power to simulate keyboard and mouse.
 
 ## Behaviour
 
@@ -125,6 +143,9 @@ stays in the version's journal). How the program is organized: [visao-geral.en.m
   a step of `install.sh` when there is no APT. *Origin:* beta.2.
 - **Version in a single place,** `APP_VERSION` in `src/app_info.py`; in the `.deb`, the betas use `~` (`1.0.0~beta.N`)
   because, with a hyphen, `dpkg` would consider them greater than `1.0.0`. *Origin:* beta.1 and beta.2.
+- **Outside an official version, the package carries the branch and the commit in its name** (`tools/build-version.sh`):
+  without that, there was no telling which development version was installed. In `dpkg`, the `+` sorts after the version
+  it started from and before the next one, and the number of commits makes the newest the greatest. *Origin:* 1.1.0.
 - **Packaging without lists:** every `.py` in `src/` and all of `src/resources/` go into the package. *Origin:* beta.2.
   *Reason:* the list of modules appeared in 8 places.
 - **`uaccess` udev rule on all keyboards:** the monitor reads the keyboards directly (`/dev/input/event*`) to recognize

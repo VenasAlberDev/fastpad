@@ -135,7 +135,7 @@ class AppDialogMixin:
         controles novos, sem refazer a tabela (o cursor e as marcações ficam). A busca roda numa thread e pode terminar
         depois de o diálogo montar a tabela, como no editor aberto pelo Y do Launcher."""
         dialog = getattr(self, "active_app_dialog", None)
-        if dialog is None:
+        if not hasattr(dialog, "app_dialog_parts"):     # nenhum, ou outro diálogo (Remapear, captura, modo mouse)
             return
         store = dialog.app_dialog_parts["device_store"]
         rows = self.autostart_device_rows()

@@ -15,13 +15,15 @@ de volta.
 ## Launcher
 
 A tela que aparece ao conectar um controle ou ao apertar o atalho global. Mostra os aplicativos lado a lado, como cartões, e
-uma engrenagem acima deles.
+acima deles, à direita, uma engrenagem e, sob ela, o botão do Bluetooth; à esquerda, o do [modo mouse](#modo-mouse). O
+símbolo dos dois fica azul com a função ligada e cinza desbotado com ela desligada.
 
 | Ação | Controle (padrão) | Teclado (padrão) | Efeito |
 |---|---|---|---|
 | Escolher | direcional ou analógico, esquerda e direita | ← → (Tab também anda para a direita) | anda entre os aplicativos |
-| Ir à engrenagem | para cima | ↑ | seleciona a engrenagem; para baixo ou para a esquerda volta |
-| Confirmar | A | Enter (ou Espaço) | abre o aplicativo escolhido; se ele já está aberto, traz para a frente. Na engrenagem, abre as configurações |
+| Ir ao Bluetooth e à engrenagem | para cima | ↑ | seleciona o Bluetooth e, de novo, a engrenagem; para baixo desce um de cada vez |
+| Ir ao modo mouse | esquerda, a partir do Bluetooth ou da engrenagem | ← | seleciona o botão do modo mouse; para a direita vai à engrenagem, para baixo volta aos aplicativos. Com o botão desativado, a esquerda volta aos aplicativos |
+| Confirmar | A | Enter (ou Espaço) | abre o aplicativo escolhido; se ele já está aberto, traz para a frente. Na engrenagem, abre as configurações; no Bluetooth, a janela [Bluetooth](#bluetooth), sem fechar o Launcher; no modo mouse, liga (e fecha o Launcher) ou desliga |
 | Iniciar | START | — | o mesmo que Confirmar |
 | Voltar | B | Esc | fecha o Launcher (na confirmação, volta à lista) |
 | Fechar aplicativo | X | X | fecha o aplicativo escolhido, se estiver aberto (ver "Ao fechar um app…") |
@@ -89,6 +91,16 @@ gravados em `autolaunch_devices`). A lista se atualiza sozinha ao conectar e des
 
 - **Remover:** só controles desconectados, com confirmação. O controle é esquecido junto com o mapeamento de botões salvo para
   ele; se for conectado de novo, volta à lista.
+- **Bluetooth…:** abre a janela **Bluetooth** (abaixo) para ligar o adaptador, buscar, parear, conectar, desconectar e
+  esquecer controles, fones e outros periféricos sem usar o mouse.
+
+### Seção Modo mouse
+
+- **Ligar e desligar:** a combinação de botões, HOME + Y por padrão. Clique nela, segure os botões novos e solte: de dois a
+  quatro, com o HOME entre eles, sem se confundir com o atalho global nem com o de um aplicativo.
+- **Velocidade do ponteiro** e **Velocidade da rolagem:** de 25% a 300% da normal, num controle
+  deslizante; o traço marca os 100%. Com o foco nele, esquerda e direita mudam de 25 em 25; com o mouse, arraste a bolinha.
+- **Funções dos botões:** o que cada botão faz com o modo ligado (ver [Modo mouse](#modo-mouse)).
 
 ### Botões e ações
 
@@ -136,6 +148,62 @@ desejada.
 - O mapeamento do controle é gravado **para o controle em uso** (`button_mappings[identificador]`); sem controle ativo, vai
   para o padrão de todos (`button_mapping`).
 
+## Bluetooth
+
+Janela aberta pelo botão do Bluetooth no Launcher, por **Bluetooth…** (em Controles conhecidos) ou direto por `fastpad-config --bluetooth`. Gerencia o
+adaptador BlueZ pelo D-Bus e desbloqueia *soft-block* em `/dev/rfkill` ao ligar.
+
+- **Barra superior:** **Bluetooth ligado** (liga ou desliga o adaptador), **Buscar** / **Parar busca** (a busca encerra
+  sozinha após 30 s e pausa antes de parear ou conectar) e **Mostrar** (*Controles e áudio* [padrão; inclui todo
+  dispositivo já pareado], *Só controles*, *Só áudio*, *Todos com nome* e *Todos*).
+- **Tabela:** colunas **Dispositivo**, **Tipo** (*Controle*, *Áudio*, *Teclado*, *Mouse*, *Outro*), **Bateria** (`85%`,
+  `85% ⚡` carregando, ou `—` quando o aparelho não informa carga) e **Estado** (*Conectado*, *Pareado*, *Disponível*,
+  *Pareando…*, *Conectando…*, *Desconectando…*, *Esquecendo…*). A bateria junta `/sys/class/power_supply/` e
+  `org.bluez.Battery1`.
+- **Ações na linha:** Confirmar (A ou Enter) numa linha *Disponível* pareia, marca como confiável e conecta; numa linha
+  *Pareado*, conecta; numa linha *Conectado*, **não desconecta** (evita derrubar o próprio controle por esbarrão). Os
+  botões abaixo da tabela são **Conectar / Parear**, **Desconectar** e **Esquecer** (também por X ou Delete com foco na
+  tabela, só em aparelhos pareados desconectados, com confirmação).
+- **Reconexão automática:** vale para o dispositivo pareado selecionado na tabela. Ligada (o padrão ao parear por esta
+  janela), ele reconecta sozinho quando é ligado; desligada, o BlueZ não aceita a conexão sem autorização. É o `Trusted`
+  do BlueZ, que o guarda: nada vai para o `config.json`.
+- **Esquecer × Remover:** **Esquecer** na janela Bluetooth remove o pareamento do adaptador BlueZ, mas mantém o registro,
+  o mapeamento de botões e o início automático do controle em Controles conhecidos.
+- **Pedidos de pareamento:** exibe o código na tela para digitar num teclado físico (fecha sozinho ao concluir), pede
+  confirmação Sim/Não do código ou solicita PIN/senha de 6 dígitos (com o teclado virtual pelo controle).
+- **Contorno do problema de reconexão (PSM 17, issue BlueZ #2380):** chave deslizante desligada por padrão. Quando ligada (pede
+  autenticação de administrador uma única vez pelo Polkit/`pkexec`), instala o serviço `fastpad-bt-ssp.service`
+  (`After=bluetooth.service`), que mantém o SSP desligado fora de busca para que controles afetados pela falha
+  `L2CAP PSM 17` do BlueZ reconectem pelo botão PS/Home, religando o SSP automaticamente durante **Buscar** para não
+  atrapalhar novos pareamentos. Desligar a chave remove o serviço e restaura o SSP padrão.
+- **Troca em andamento:** a chave **Bluetooth ligado** e a do contorno ficam apagadas, paradas no estado atual, e não aceitam
+  outra troca até a atual terminar.
+
+## Modo mouse
+
+O controle funciona como mouse, em qualquer programa. Liga e desliga por HOME + Y ou pelo botão com um mouse no
+Launcher, que fica desativado sem controle ou sem o serviço em execução. Um aviso curto aparece na tela.
+
+- **Analógico esquerdo** move o ponteiro; **analógico direito** rola a página.
+- **Funções iniciais:** RT, clique esquerdo; LT, clique direito; ← e →, voltar e avançar; L3, minimizar a janela; R3, fechar a
+  janela (Alt+F4); RB e LB, próxima janela e janela anterior; SELECT, copiar (Ctrl+C); START, colar (Ctrl+V). Os outros
+  botões começam sem função.
+- **Trocar de janela** é o Alt+Tab do sistema: a lista fica aberta enquanto o botão estiver apertado e mais 0,6 s, para
+  outro aperto de RB ou LB seguir nela; depois, a janela escolhida vem para a frente.
+- **Funções possíveis**, em **Funções dos botões**: um botão do mouse (fica apertado enquanto o do controle estiver, para
+  arrastar), minimizar, maximizar ou restaurar e fechar a janela em foco, próxima janela e janela anterior, uma combinação de até quatro teclas, ou um comando
+  ou script. O comando roda sem terminal nem shell, na pasta pessoal, com as permissões do usuário. As escolhas valem para o
+  controle em uso; sem controle, para todos os que não têm as suas.
+- **O controle fica só com o modo mouse** enquanto ele está ligado: o jogo ou programa em foco não recebe os botões. Os
+  atalhos do FastPad continuam valendo, e com o HOME segurado os botões não fazem as suas funções. Os botões de um atalho sem
+  HOME, e SELECT e START, só fazem a deles ao serem soltos ou depois de 0,4 s, para dar tempo de completar o atalho.
+- **Um atalho de aplicativo já gravado que se confunde com a combinação** (HOME + Y, por exemplo) continua abrindo o
+  aplicativo; o modo mouse liga então pelo botão do Launcher ou por outra combinação.
+- **Com uma tela do FastPad aberta** o controle é dela: o modo fica suspenso e volta quando ela fecha, já com os ajustes novos.
+  Abrir um aplicativo pelo Launcher ou pelo atalho dele o desliga, porque um jogo precisa do controle. Desconectar o controle também desliga.
+- **Rolagem suave:** precisa de acesso a `/dev/uinput`, que o FastPad não configura (a Steam, por exemplo, o libera). Sem
+  ele, a página rola passo a passo, como na roda de um mouse comum.
+
 ## `config.json`
 
 `~/.config/fastpad/config.json`, formato 14. Chaves que o programa não conhece são preservadas.
@@ -158,6 +226,10 @@ desejada.
 | `launcher_hotkey_name` | texto | vazio | nome dessa tecla para exibição |
 | `launcher_hotkey_combo` | lista de códigos | vazia | atalho global do teclado como combinação |
 | `launcher_pad_combo` | lista de códigos | vazia (= HOME + SELECT + START) | combinação livre do atalho global do controle |
+| `mouse_pad_combo` | lista de códigos | vazia (= HOME + Y) | combinação que liga e desliga o modo mouse; precisa do HOME |
+| `mouse_pointer_speed`, `mouse_scroll_speed` | 25 a 300 | `100` | velocidades do modo mouse, em % da normal |
+| `mouse_actions` | código do botão → função | funções iniciais | o que cada botão faz no modo mouse; botão ausente não faz nada |
+| `mouse_profiles` | identificador → funções | vazio | as funções de cada controle |
 
 ## Arquivos
 
@@ -192,8 +264,8 @@ são copiados.
 | `--input-mode keyboard\|gamepad` | modo inicial das legendas |
 | `--version` | mostra a versão |
 
-`fastpad-config` (as configurações): `--device`, `--input-mode`, `--debug` e `--edit-app-index N` (abre direto o editor
-do aplicativo N, contando de 0).
+`fastpad-config` (as configurações): `--device`, `--input-mode`, `--debug`, `--edit-app-index N` (abre direto o editor
+do aplicativo N, contando de 0) e `--bluetooth` (abre direto a janela de dispositivos Bluetooth).
 
 Serviço: `systemctl --user status fastpad.service`; log do serviço: `journalctl --user -u fastpad.service`.
 

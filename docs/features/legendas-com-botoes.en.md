@@ -1,0 +1,25 @@
+# Hints with drawn buttons
+
+[Português](legendas-com-botoes.md)
+
+Requested by the developer on 2026-12-22: redo **all** the hints. Instead of running text, drawings that really look like the
+controller buttons, with their colors on the Xbox controller: A green, B red, X blue and Y yellow. The developer thinks SVGs
+will be needed. **A note, not an approved plan.**
+
+## Where there are hints today
+
+- `src/ui/hints.py`: the texts of the Launcher (list and confirmation), the on-screen keyboard, Help and the tooltips.
+- Launcher: the footer line and the "Don't ask again" symbol (`_button_glyph`, a letter in a gray circle).
+- Settings: the hint below the tables (`update_table_hint` in `src/ui/config/navigation.py`).
+
+## To settle in the design
+
+- A single component (drawn button + action text), used by every screen.
+- Buttons to cover: A, B, X, Y, LB, RB, START, SELECT, HOME and the D-pad. The controller on the Remap screen is already read
+  from an SVG (`src/ui/drawing/gamepad.py`): see what can be reused.
+- Hints follow the remapping and switch between controller and keyboard: how to draw the keys is still to be decided.
+- Translation: today the whole sentence is a single text, with placeholders; with drawings in between, each action becomes a
+  text.
+- If ready-made SVGs are used, check the license first.
+
+The SELECT badge under the Launcher gear is already gone in 1.1.0.

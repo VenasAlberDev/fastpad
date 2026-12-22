@@ -71,13 +71,14 @@ def test_sem_idioma_definido_fala_ingles(tmp_path):
     ("pt", ["já está instalada", "Reinstalar com os arquivos desta pasta? [S/n]", "Cancelado: nada foi alterado."]),
 ])
 def test_install_sh_pergunta_no_idioma_do_sistema(tmp_path, language, expected):
-    version = re.search(r'^APP_VERSION = "(.+)"$', (ROOT / "src/app_info.py").read_text(encoding="utf-8"), re.M)
+    version = subprocess.run([str(ROOT / "tools/build-version.sh")], check=True, capture_output=True,
+                             text=True).stdout.strip()
     env = environment(tmp_path, language)
     stubs = Path(env["PATH"].split(":")[0])
     stub(stubs, "sudo", "exit 1\n")
     stub(stubs, "apt-get", 'echo "Inst fastpad (1)"\n')
     stub(stubs, "dpkg-query", f"case \"$*\" in *gamepad-launcher*) exit 1 ;; *Status*) printf installed ;; "
-                              f"*) printf '%s' '{version.group(1).replace('-', '~')}' ;; esac\n")
+                              f"*) printf '%s' '{version.replace('-', '~', 1)}' ;; esac\n")
     output = run(ROOT / "install.sh", env=env, answer="n\n")
     for text in expected:
         assert text in output, output

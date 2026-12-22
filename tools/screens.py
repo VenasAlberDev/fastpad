@@ -256,6 +256,7 @@ def capture_config(camera):
     import gui_support
     from config import schema
     from config_support import write_config
+    from input.mouse import Action
     from ui.config import devices_section, icon_picker
     from ui.config import window as config_window
     from ui.config.onscreen_keyboard import OnScreenKeyboard
@@ -287,6 +288,7 @@ def capture_config(camera):
     for name, section, item in (
             ("aplicativos", main.apps_section, main.view), ("controles", main.device_section, main.device_view),
             ("comportamento", main.behavior_section, main.confirm),
+            ("modo-mouse", main.mouse_section, main.mouse_combo_button),
             ("acoes", main.button_actions_section, main.remap_button)):
         main._focus(item, select_tree=True, row_index=0)
         item.set_state_flags(Gtk.StateFlags.FOCUSED, False)
@@ -322,6 +324,11 @@ def capture_config(camera):
     for page in ("gamepad", "keyboard"):
         shoot(f"remapear-{page}", main.build_remap_dialog(page))
 
+    buttons = main.build_mouse_buttons()
+    shoot("modo-mouse-funcao-teclas", main.build_mouse_action(buttons, 318, buttons.actions[318]))
+    shoot("modo-mouse-funcao-comando", main.build_mouse_action(buttons, 304, Action("command", "~/script.sh")))
+    shoot("modo-mouse-botoes", buttons)
+
     with camera.shoot_running_dialogs("aviso-remover-controle"):
         main.confirm_remove_device("Controle A")
     main.save_error = "Não foi possível salvar."
@@ -339,6 +346,7 @@ def capture_launcher(camera):
     import monitor_main
     from config import schema
     from launcher import app_actions
+    from system import mouse_mode
     from ui.launcher import window as launcher_window
     monitor_main.initialize_runtime_dependencies()
     Dialog = launcher_window.ControllerDialog
@@ -371,6 +379,15 @@ def capture_launcher(camera):
     dialog.update_picker_selection()
     camera.pump(900)
     camera.shoot("launcher-engrenagem", dialog.window)
+    mouse_mode.publish("/dev/input/event-falso")        # modo mouse ligado, com o controle de quem o ligou
+    dialog.device_path = "/dev/input/event-falso"
+    dialog.focus_target = "mouse"
+    dialog.show_mouse_mode_state()
+    dialog.update_picker_selection()
+    camera.pump(300)
+    camera.shoot("launcher-modo-mouse", dialog.window)
+    mouse_mode.publish("")
+    dialog.device_path = None
     dialog.current_app = dialog.apps[0]
     dialog.render_confirmation()
     camera.pump(1200)

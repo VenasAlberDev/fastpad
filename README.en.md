@@ -28,6 +28,9 @@ the gamepad, or keyboard and mouse. Written in Python and GTK 3 for Linux on X11
 - **Per-application shortcut:** keys or buttons of its own to open each application from anywhere.
 - **Remapping** of buttons, per controller, and of keys.
 - **Known controllers:** the list updates on connect and disconnect and remembers absent controllers.
+- **Bluetooth:** turns the adapter on, scans, pairs, connects, disconnects and forgets controllers, headsets and other
+  peripherals without using the mouse, with battery readings.
+- **Mouse mode:** the controller moves the pointer, clicks and scrolls in any program, and each button's function can be chosen.
 - **Settings** that can be navigated with the controller itself, with an on-screen keyboard and hints that follow the input
   mode.
 - English and Portuguese, following the system language or the one chosen in the settings.
@@ -35,7 +38,8 @@ the gamepad, or keyboard and mouse. Written in Python and GTK 3 for Linux on X11
 ## Requirements
 
 Linux with an X11 graphical session, Python 3.10 or newer, GTK 3, `python3-gi`, `python3-evdev`, `python3-pyudev`,
-`python3-cairo`, `python3-gi-cairo`, systemd and udev. On systems with APT, the installer takes care of the dependencies.
+`python3-cairo`, `python3-gi-cairo`, `python3-dbus`, `libxtst6`, systemd and udev (`bluez` to manage Bluetooth devices). On systems
+with APT, the installer takes care of the dependencies.
 
 ## Install and update
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 
 from input import app_shortcuts
+from input import mouse
 from input.gamepad import normalize_pad_combo
 from input.keyboard import (
     DEFAULT_KEYBOARD_MAPPING, normalize_combo, normalize_keyboard_mapping,
@@ -82,6 +83,17 @@ def normalize(raw: dict) -> dict:
     data["launcher_hotkey_name"] = str(data.get("launcher_hotkey_name", "") or "")
     data["launcher_hotkey_combo"] = normalize_combo(data.get("launcher_hotkey_combo"))
     data["launcher_pad_combo"] = normalize_pad_combo(data.get("launcher_pad_combo"))
+    # Modo mouse (1.2.0): chaves novas, com padrão; um arquivo anterior continua valendo sem migração.
+    data["mouse_pad_combo"] = mouse.normalize_combo(data.get("mouse_pad_combo"))
+    for key in ("mouse_pointer_speed", "mouse_scroll_speed"):
+        data[key] = mouse.normalize_speed(data.get(key))
+    data["mouse_actions"] = mouse.actions_to_json(mouse.actions_from_json(data.get("mouse_actions")))
+    profiles = data.get("mouse_profiles")
+    data["mouse_profiles"] = {
+        device_id: mouse.actions_to_json(mouse.actions_from_json(actions))
+        for device_id, actions in (profiles.items() if isinstance(profiles, dict) else ())
+        if isinstance(device_id, str) and device_id.strip() and isinstance(actions, dict)
+    }
     data["config_version"] = max(version, CONFIG_VERSION)
     return data
 

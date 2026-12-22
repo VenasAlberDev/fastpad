@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <vendor>FastPad</vendor>
+  <action id="io.github.fastpad.bt-ssp">
+    <description>Enable or disable the Bluetooth controller reconnection workaround in FastPad</description>
+    <description xml:lang="pt_BR">Ativar ou desativar o contorno de reconexão de controles Bluetooth no FastPad</description>
+    <description xml:lang="pt">Ativar ou desativar o contorno de reconexão de comandos Bluetooth no FastPad</description>
+    <message>Authentication is required to change the Bluetooth controller reconnection workaround</message>
+    <message xml:lang="pt_BR">É necessário autenticar para alterar o contorno de reconexão de controles Bluetooth</message>
+    <message xml:lang="pt">É necessário autenticar para alterar o contorno de reconexão de comandos Bluetooth</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/fastpad/devices/bluetooth/ssp_helper.py</annotate>
+  </action>
+</policyconfig>

@@ -149,6 +149,21 @@ def activate_window_by_title(title):
     return False
 
 
+def minimize_active_window():
+    """Minimiza a janela em foco; True se deu certo."""
+    return _tool_output(["xdotool", "getactivewindow", "windowminimize"]) is not None
+
+
+def toggle_maximize_active_window():
+    """Maximiza a janela em foco ou a restaura; True se deu certo."""
+    return _tool_output(["wmctrl", "-r", ":ACTIVE:", "-b", "toggle,maximized_vert,maximized_horz"]) is not None
+
+
+def close_active_window():
+    """Pede à janela em foco que feche, como o X da barra dela; True se deu certo."""
+    return _tool_output(["wmctrl", "-c", ":ACTIVE:"]) is not None
+
+
 def activate_window_id_later(window_id):
     """Ativa a janela de novo em 0,35 s, num processo separado que sobrevive a quem chamou.
 

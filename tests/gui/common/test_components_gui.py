@@ -14,6 +14,8 @@ from ui.components.dialog import Dialog, MessageDialog  # noqa: E402
 from ui.components.dropdown import Dropdown  # noqa: E402
 from ui.components.section import Section  # noqa: E402
 from ui.components.shortcut_field import ShortcutField  # noqa: E402
+from ui.components.slider import Slider  # noqa: E402
+from ui.components.switch import Switch  # noqa: E402
 from ui.components.table import Column, Table  # noqa: E402
 from ui.components.text_field import TextField  # noqa: E402
 from ui.gtk import Gdk, GLib, Gtk  # noqa: E402
@@ -23,8 +25,10 @@ KINDS = {                       # cada tipo, montado do jeito mais simples
     "botão": lambda: Button("Texto"),
     "botão de duas posições": lambda: ToggleButton("Texto"),
     "opção": lambda: CheckOption("Texto"),
+    "chave deslizante": lambda: Switch("Texto"),
     "campo de texto": lambda: TextField("Texto"),
     "lista suspensa": lambda: Dropdown("Escolha", "Nada"),
+    "controle deslizante": lambda: Slider(100, 25, 300),
     "tabela": lambda: Table(Gtk.ListStore(str), (Column("Nome", 0),), lambda _row: None),
 }
 
@@ -45,7 +49,7 @@ def test_confirmar_o_botao_clica_uma_vez_e_passa_o_proprio_botao():
     assert clicks == [button]
 
 
-@pytest.mark.parametrize("kind", [ToggleButton, CheckOption])
+@pytest.mark.parametrize("kind", [ToggleButton, CheckOption, Switch])
 def test_confirmar_o_que_tem_dois_valores_inverte_e_avisa(kind):
     values = []
     item = kind("Opção", True, lambda item: values.append(item.get_active()))
@@ -144,6 +148,35 @@ def test_lista_suspensa_usa_os_textos_de_quem_a_criou():
     assert (menu.get_active(), menu.value_label.get_text()) == (1, "Dois")
     menu.remove_all()
     assert (menu.get_active(), menu.value_label.get_text()) == (-1, "Escolha")
+
+
+def test_controle_deslizante_anda_em_passos_e_para_nas_pontas():
+    slider = Slider(110, 25, 300, mark=100)
+    assert slider.percent == 110 and not slider.adjust("up") and slider.percent == 110
+    seen = []
+    for direction in ("right", "left", "left", *["left"] * 5, *["right"] * 13):
+        assert slider.adjust(direction)
+        seen.append(slider.percent)
+    assert seen[:3] == [125, 100, 75] and min(seen) == 25 and seen[-1] == 300
+    slider.set_value(110)
+    slider.adjust("left")
+    assert slider.percent == 100
+    slider.confirm()
+    slider.emit("change-value", Gtk.ScrollType.JUMP, 137.8)
+    assert slider.percent == 140, "arrastando, de 5 em 5"
+
+
+def test_roda_sobre_o_controle_deslizante_rola_a_pagina(window):
+    slider, passed = Slider(100, 25, 300), []
+    window.box.add(slider)
+    window.box.connect("scroll-event", lambda *_args: passed.append(1) or True)
+    window.show_all()
+    gui_support.pump(50)
+    event = Gdk.Event.new(Gdk.EventType.SCROLL)
+    event.window, event.direction = slider.get_window(), Gdk.ScrollDirection.UP
+    event.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
+    Gtk.propagate_event(slider, event)
+    assert (slider.percent, passed) == (100, [1])
 
 
 def test_janela_sabe_qual_lista_esta_aberta_nela(window):
@@ -368,7 +401,46 @@ def test_cartao_mostra_os_estados_sem_misturar_e_volta_ao_nome():
     card.set_running(False)
     card.set_selected(False)
     card.show_status()
-    assert (states(), card.name_label.get_text()) == (set(), "Steam")
+    assert states() == set() and card.name_label.get_text() == "Steam"
     assert context.has_class("card-2") and not card.get_can_focus() and card.get_size_request() == (184, 184)
     card.confirm()
     assert chosen == [card]
+
+
+def test_chave_deslizante_move_o_botao_de_um_lado_ao_outro_e_aceita_clique(window):
+    settings = Gtk.Settings.get_default()
+    previous_anim = settings.get_property("gtk-enable-animations")
+    toggled = []
+    sw = Switch("Bluetooth", active=False, on_toggle=lambda item: toggled.append(item.get_active()))
+    window.box.add(sw)
+    window.show_all()
+    gui_support.wait_shown(window)
+    try:
+        assert sw.position == 0.0 and sw.get_label() == "Bluetooth"
+        settings.set_property("gtk-enable-animations", True)
+        sw.clicked()
+        assert sw.get_active() is True and toggled == [True]
+        # Com animação ativa e mapeado, percorre posições intermediárias até chegar a 1.0 (direita).
+        assert 0.0 <= sw.position < 1.0
+        assert gui_support.pump_until(lambda: sw.position == 1.0, 1000)
+        sw.confirm()
+        assert sw.get_active() is False and toggled == [True, False]
+        assert gui_support.pump_until(lambda: sw.position == 0.0, 1000)
+    finally:
+        settings.set_property("gtk-enable-animations", previous_anim)
+
+
+def test_chave_indisponivel_so_desbota_sem_se_mover_e_recusa_o_clique(window):
+    toggled, refused = [], []
+    sw = Switch("Bluetooth", active=True, on_toggle=toggled.append, on_refused=refused.append)
+    window.box.add(sw)
+    window.show_all()
+    gui_support.wait_shown(window)
+    sw.set_available(False)
+    assert sw.get_opacity() < 1.0 and sw.position == 1.0
+    sw.clicked()
+    assert (sw.get_active(), sw.position, toggled, refused) == (True, 1.0, [], [sw])
+    sw.set_available(True)
+    assert sw.get_opacity() == 1.0
+    sw.clicked()
+    assert toggled == [sw] and sw.get_active() is False

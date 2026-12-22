@@ -66,14 +66,6 @@ def keyboard_hint(mapping=None, ecodes=None):
         close=l("close"), edit=l("edit"), start=l("start"), back=l("back"))
 
 
-def settings_badge(mode, mapping=None, ecodes=None, keyboard_mapping=None):
-    """Selo sob a engrenagem: o botão do controle ou a tecla do teclado definidos para Configurações."""
-    if mode == GAMEPAD:
-        label = _label(mapping, "select", ecodes)
-        return "SEL" if label == "SELECT" else label
-    return _kl(_kb(keyboard_mapping), "settings")
-
-
 def settings_tooltip(mode, mapping=None, ecodes=None, keyboard_mapping=None):
     if mode == GAMEPAD:
         return _("Settings ({key})").format(key=_label(mapping, "select", ecodes).title())

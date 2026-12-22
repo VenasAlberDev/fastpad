@@ -27,8 +27,8 @@ The sequence of each process is in [ciclo-de-vida.en.md](ciclo-de-vida.en.md); t
 
 Checked by `tests/system/test_dependency_rules.py`, which reads the code through the AST:
 
-1. **Pure rules** (`input/`, `config/schema.py`, `launcher/rules.py`): no GTK, `evdev`, `pyudev`, `subprocess` or
-   files. Tested without a screen.
+1. **Pure rules** (`input/`, `config/schema.py`, `launcher/rules.py`, `devices/bluetooth/rules.py`): no GTK, `evdev`,
+   `pyudev`, `dbus`, `subprocess`, `fcntl` or files. Tested without a screen.
 2. **System integration** (`devices/`, `system/`, `config/store.py`): no GTK.
 3. **Interface** (`ui/`): no `subprocess` and no writing files. `ui/launcher` and `ui/config` do not import each other;
    `ui/components` imports neither.
@@ -55,21 +55,27 @@ of `src/` holds only the modules listed below.
 | `input/mode.py` | input mode: controller × keyboard and mouse |
 | `input/buttons.py` | the name of each controller button; X and Y in the same position with any driver |
 | `input/spatial.py` | navigation by position: each item's neighbour in a direction |
+| `input/mouse.py` | mouse mode, pure rules: role of each controller axis, movement, scrolling, triggers and the action of each button |
 | `input/app_shortcuts.py` | each application's own shortcut: recognizing it and checking conflicts |
 | `devices/identity.py` | what a controller is and what its identity is; the rule from before 1.0.0, for the migration |
 | `devices/catalog.py` | known controllers (`known_devices.json`) |
 | `devices/hotplug.py` | connection and disconnection through udev |
 | `devices/gamepad_reader.py` | reader of one controller |
 | `devices/gamepad_group.py` | all connected controllers read as one, on both screens |
+| `devices/mouse_session.py` | a controller's mouse mode: turning on, grabbing, emitting at the clock's pace and turning off with nothing left held; runs on the controller's thread, in the monitor |
 | `devices/key_reader.py` | key reader: global shortcut and remapper |
+| `devices/power_supply.py` | battery level and charging state from `/sys/class/power_supply/`, matched by MAC address |
+| `devices/bluetooth/` | GTK-free Bluetooth management: `rules.py` (immutable models, peripheral classification, filters, battery fusion and `btmgmt info` parsing), `rfkill.py` (block state and soft-unblock on `/dev/rfkill`), `ssp_helper.py` (optional helper and `fastpad-bt-ssp.service` for the `PSM 17` / SSP reconnection workaround), `power_state.py` (is Bluetooth on? for the Launcher), `transport.py` (transport protocol), `bluez_dbus.py` (`org.bluez` and `Agent1` through `python3-dbus`), `service.py` (`BluetoothService`, passive watching, timed discovery and commands) |
 | `system/open_screen.py` | tells the screen open in another process that the global shortcut was pressed |
 | `system/instance.py` | locks, starting the sibling process and re-executing the own process (language change) |
 | `system/processes.py` | finding and closing applications, with their child processes |
 | `system/open_apps.py` | knows whether a Launcher application, or something it opened, is running |
-| `system/x11_windows.py` | finding and activating windows |
+| `system/x11_windows.py` | finding and activating windows; minimizing the focused window |
+| `system/mouse_emitter.py` | synthetic movement, buttons and keys for mouse mode, through XTEST (`libXtst`), and smooth scrolling, through a virtual wheel (`uinput`) |
+| `system/mouse_mode.py` | mouse mode seen from outside the service: published state and requests from the Launcher |
 | `system/app_icons.py` | an application's icon, with a cache |
 | `system/installed_launchers.py` | known game launchers that are installed (system, Flatpak, AppImage) |
-| `system/user_tools.py` | opens the logs folder and the desktop's virtual keyboard |
+| `system/user_tools.py` | opens the logs folder and the desktop's virtual keyboard; runs the user's commands in mouse mode |
 | `system/desktop/` | `detect()` picks the desktop integration; `shortcuts.py` (combinations and conflicts, generic), `cinnamon.py` (Cinnamon shortcuts) |
 | `launcher/monitor.py` | the service: controllers (and the identity migration), global shortcuts, when to open |
 | `launcher/rules.py` | pure Launcher rules |
@@ -77,10 +83,10 @@ of `src/` holds only the modules listed below.
 | `launcher/errors.py` | startup errors with a message for the user |
 | `ui/gtk.py` | pins GTK 3 and GDK 3 |
 | `ui/hints.py` | hints for each input mode |
-| `ui/components/` | each kind of screen item, defined once: `component.py` (base; `confirm()` is what the A button does), `button.py`, `check_option.py`, `text_field.py`, `dropdown.py`, `shortcut_field.py`, `table.py`, `section.py`, `dialog.py` |
-| `ui/common/` | what both screens use: `app_identity.py`, `installed_programs.py` (installed programs, through Gio), `dialogs.py`, `widgets.py`, `theme.py` (style sheets and fallback), `pointer.py` (with the controller, the pointer hides and does not touch the items), `focus_navigator.py` (finds the items of any window and moves the focus to the neighbour), `timers.py`, `button_labels.py`, `colors.py` |
-| `ui/launcher/` | the Launcher window (`ControllerDialog`), split into mixins: `window.py`, `focus.py` (focus and grab), `gamepads.py` (controllers read, connection and switching), `picker.py`, `confirmation.py`, `navigation.py` (input → action), `app_editor.py`; `app_card.py` is an application's card |
-| `ui/config/` | the settings window (`Editor`, in `window.py`) and its mixins: the four sections (`apps_section.py`, `behavior_section.py`, `devices_section.py`, `actions_section.py`), `app_dialog.py` (edit application), `app_shortcuts.py` (its shortcuts), `icon_picker.py`, `launcher_search.py`, `help_dialog.py`, `onscreen_keyboard.py`, `navigation.py`, `scrolling.py`; `remap/` has the Remap screen (`dialog.py`) and the capture (`capture.py`) |
+| `ui/components/` | each kind of screen item, defined once: `component.py` (base; `confirm()` is what the A button does), `button.py`, `check_option.py`, `switch.py` (sliding on/off switch), `slider.py` (percentage slider), `text_field.py`, `dropdown.py`, `shortcut_field.py`, `table.py`, `section.py`, `dialog.py` |
+| `ui/common/` | what both screens use: `app_identity.py`, `installed_programs.py` (installed programs, through Gio), `dialogs.py`, `bluetooth_dialog.py` (Bluetooth devices window over `BluetoothService`), `widgets.py`, `theme.py` (style sheets and fallback), `pointer.py` (with the controller, the pointer hides and does not touch the items), `focus_navigator.py` (finds the items of any window and moves the focus to the neighbour), `timers.py`, `button_labels.py`, `colors.py` |
+| `ui/launcher/` | the Launcher window (`ControllerDialog`), split into mixins: `window.py`, `focus.py` (focus and grab), `gamepads.py` (controllers read, connection and switching), `picker.py`, `confirmation.py`, `navigation.py` (input → action), `app_editor.py`, `mouse_notice.py` (mouse mode notice, over any program), `corner_button.py` (the corner button, shared by the gear, Bluetooth and mouse mode), `bluetooth_button.py` (Bluetooth symbol and state), `mouse_button.py` (mouse mode symbol, state and switching); `app_card.py` is an application's card |
+| `ui/config/` | the settings window (`Editor`, in `window.py`) and its mixins: the five sections (`apps_section.py`, `behavior_section.py`, `devices_section.py`, `mouse_section.py`, `actions_section.py`), `app_dialog.py` (edit application), `app_shortcuts.py` (its shortcuts), `icon_picker.py`, `launcher_search.py`, `help_dialog.py`, `onscreen_keyboard.py`, `navigation.py`, `scrolling.py`; `remap/` has the Remap screen (`dialog.py`) and the capture (`capture.py`) |
 | `ui/drawing/` | cairo drawings of the Remap screen: `gamepad.py`, `keyboard.py` and `shapes.py` |
 | `resources/` | `icons/` (controller drawing) and `themes/default/*.css` (look of both screens, with named colours) |
 
@@ -114,11 +120,14 @@ different meanings need different texts.
 ## Package
 
 `tools/build-deb.sh` builds the `.deb` without lists: every `.py` in `src/` (with subfolders) and every file in
-`src/resources/` go to `/usr/lib/fastpad/`; the `Version` comes from `app_info.APP_VERSION`, with `~` in place of the
-betas' hyphen. What the package installs besides the code is in `debian/` (systemd user service, session autostart, udev
+`src/resources/` go to `/usr/lib/fastpad/`; the `Version` comes from `tools/build-version.sh`:
+`app_info.APP_VERSION` in an official version (`main`, the tagged commit or a tree without git) and, in other commits,
+followed by the branch and the commit (`1.1.0+sons.412.241e9e7`), with `~` in place of the betas' hyphen. What the package installs besides the code is in `debian/` (systemd user service, session autostart, udev
 rule, settings launcher, icon). Dependencies in `debian/DEBIAN/control`:
 
-- **Depends:** Python 3, PyGObject and GTK 3, `python3-evdev`, `python3-pyudev`, systemd, udev, `procps`, Python's cairo
-  and its bridge to GTK (`python3-cairo` and `python3-gi-cairo`; without them the settings window does not open).
+- **Depends:** Python 3, PyGObject and GTK 3, `python3-evdev`, `python3-pyudev`, systemd, udev, `procps`, Python's cairo,
+  its bridge to GTK (`python3-cairo` and `python3-gi-cairo`; without them the settings window does not open),
+  `python3-dbus` (BlueZ access without `gi`), and `libxtst6` (mouse mode).
 - **Recommends:** `xdotool`, `wmctrl` and `x11-utils`, which brings `xwininfo` (bringing an open application's window to
-  the front), and `onboard` (the system's virtual keyboard, used when editing comes from the mouse).
+  the front), `onboard` (the system's virtual keyboard, used when editing comes from the mouse) and `bluez` (scanning,
+  pairing and connecting Bluetooth devices).

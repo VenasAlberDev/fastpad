@@ -62,7 +62,36 @@ button:checked:focus { border-color: #e0f2fe; }
 /* Tecla que fica ligada (Shift do teclado virtual): a cor de "marcado", com qualquer estado. */
 button.key-on { color: @app_text_strong; background-color: @app_checked_background; }
 
-/* Variação, ao lado de um título (Ajuda, Remapear): menor. */
+/* Variação, chave deslizante liga/desliga: fundo discreto como o das opções; a cápsula interna mostra o estado. */
+.switch-option {
+    color: @app_text; background-color: @app_panel_background; border-color: @app_section_border;
+}
+.switch-option:disabled label, .switch-option.busy label { color: @app_text_disabled; }
+
+/* === Tipo: controle deslizante (barra com bolinha) ======================================================= */
+
+scale {
+    color: @app_text_control; background-color: @app_panel_background;
+    border: 2px solid @app_section_border; border-radius: 8px;
+    min-width: 20px; min-height: 42px; padding: 7px 14px; margin: 0;
+}
+scale:hover, scale:focus { color: @app_text_strong; background-color: @app_button_hover; border-color: @app_focus_border; }
+scale trough {
+    background-color: @app_control_border; background-image: none; border: 0; border-radius: 3px;
+    min-height: 5px; margin: 0; padding: 0; box-shadow: none; outline: none;
+}
+scale highlight {
+    background-color: @app_section_focus_border; background-image: none; border: 0; border-radius: 3px;
+    min-height: 5px; margin: 0;
+}
+scale slider {
+    background-color: @app_text_label; background-image: none; border: 0; border-radius: 50%;
+    min-width: 18px; min-height: 18px; margin: -7px; box-shadow: none;
+}
+scale:hover slider, scale:focus slider { background-color: @app_text_strong; }
+scale value { color: @app_text_control; margin: 0 14px 0 12px; }
+
+/* Variação do botão, ao lado de um título (Ajuda, Remapear): menor. */
 .settings-top-action {
     color: @app_text_control; border-width: 1px; min-width: 96px; min-height: 38px; padding: 5px 12px;
 }

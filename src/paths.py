@@ -52,6 +52,16 @@ def config_window_lock_path() -> Path:
     return runtime_dir() / "fastpad-config-window.lock"
 
 
+def mouse_state_path() -> Path:
+    """Estado do modo mouse, escrito pelo serviço (`system/mouse_mode.py`)."""
+    return runtime_dir() / "fastpad-mouse-state"
+
+
+def mouse_request_path() -> Path:
+    """Pedido de ligar ou desligar o modo mouse, escrito pelo Launcher."""
+    return runtime_dir() / "fastpad-mouse-request"
+
+
 def local_defaults_file() -> Path | None:
     """Padrões pessoais de quem desenvolve (dev/README.md). Só na árvore de código-fonte."""
     override = os.environ.get("FASTPAD_LOCAL_DEFAULTS")

@@ -20,6 +20,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
+from input import mouse  # noqa: E402
 from config import schema, store as store_module  # noqa: E402
 from config.store import ConfigStore  # noqa: E402
 from input.keyboard import global_hotkey_codes  # noqa: E402
@@ -50,6 +51,8 @@ def test_configuracao_real_da_0132_so_perde_os_campos_obsoletos():
     expected = {key: value for key, value in raw.items() if key != "launcher_hotkey_codes"}
     expected["config_version"] = schema.CONFIG_VERSION
     expected["language"] = "system"
+    expected.update({"mouse_pad_combo": [], "mouse_pointer_speed": 100, "mouse_scroll_speed": 100, "mouse_profiles": {},
+                     "mouse_actions": mouse.actions_to_json(mouse.DEFAULT_ACTIONS)})
     expected["applications"] = [
         {**{key: value for key, value in app.items() if key != "autostart_device"},
          "shortcut_keys": [], "shortcut_buttons": []} for app in raw["applications"]]
@@ -134,6 +137,18 @@ def test_valor_estragado_em_qualquer_chave_nao_derruba_e_o_resultado_e_valido(ke
 
 def test_chave_desconhecida_e_preservada():
     assert schema.normalize({"applications": [APP], "futura": {"x": 1}})["futura"] == {"x": 1}
+
+
+def test_modo_mouse_mapa_vazio_fica_vazio_e_valor_invalido_volta_ao_padrao():
+    data = schema.normalize({"applications": [APP], "mouse_actions": {}, "mouse_pointer_speed": "x",
+                             "mouse_scroll_speed": 9999, "mouse_pad_combo": [310, 311], "mouse_profiles": {
+                                 "pad": {"304": {"kind": "command", "value": " ~/a.sh "}, "305": {"kind": "system", "value": "?"},
+                                         "316": {"kind": "button", "value": 1}}, "": {}, "ruim": 3}})
+    assert data["mouse_actions"] == {}, "o usuário limpou todos os botões"
+    assert (data["mouse_pointer_speed"], data["mouse_scroll_speed"]) == (100, mouse.MAX_SPEED)
+    assert data["mouse_pad_combo"] == [], "sem o HOME, a combinação dispararia as funções dos botões"
+    assert data["mouse_profiles"] == {"pad": {"304": {"kind": "command", "value": "~/a.sh"}}}
+    assert schema.normalize(data) == data
 
 
 def test_formato_mais_novo_nao_e_rebaixado():

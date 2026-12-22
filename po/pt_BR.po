@@ -32,6 +32,10 @@ msgid "opens the launcher entry editor directly at the given index"
 msgstr "abrir diretamente o editor do iniciador no índice informado"
 
 #: src/config_main.py
+msgid "opens the Bluetooth devices window directly"
+msgstr "abre direto a janela de dispositivos Bluetooth"
+
+#: src/config_main.py
 msgid "initial input mode of the hints (inherited from the Launcher that opened this window)"
 msgstr "modo de entrada inicial das legendas (herdado do Launcher que abriu esta janela)"
 
@@ -71,6 +75,14 @@ msgstr "[OK] Variável de sessão gráfica encontrada: {display}"
 #: src/diagnostics.py
 msgid "[WARNING] DISPLAY and WAYLAND_DISPLAY are not set. The interface will not be able to open in this session."
 msgstr "[AVISO] DISPLAY e WAYLAND_DISPLAY não estão definidos. A interface não poderá abrir nesta sessão."
+
+#: src/diagnostics.py
+msgid "[OK] python3-dbus available (Bluetooth window)."
+msgstr "[OK] python3-dbus disponível (janela Bluetooth)."
+
+#: src/diagnostics.py
+msgid "[WARNING] python3-dbus is not installed: the Bluetooth window will not work."
+msgstr "[AVISO] python3-dbus não está instalado: a janela Bluetooth não vai funcionar."
 
 #: src/diagnostics.py
 msgid "[OK] udev/netlink access initialized."
@@ -205,7 +217,7 @@ msgstr "Esquerda"
 msgid "Right"
 msgstr "Direita"
 
-#: src/input/keyboard.py src/ui/common/button_labels.py src/ui/config/actions_section.py src/ui/config/help_dialog.py
+#: src/input/keyboard.py src/ui/common/bluetooth_dialog.py src/ui/common/button_labels.py src/ui/config/actions_section.py src/ui/config/help_dialog.py
 msgid "Confirm"
 msgstr "Confirmar"
 
@@ -237,7 +249,7 @@ msgstr "ESPAÇO"
 msgid "Invalid key."
 msgstr "Tecla inválida."
 
-#: src/input/keyboard.py src/ui/config/app_shortcuts.py src/ui/config/remap/capture.py
+#: src/input/keyboard.py src/ui/config/app_shortcuts.py src/ui/config/mouse_section.py src/ui/config/remap/capture.py
 msgid "Modifier keys (Shift, Ctrl, Alt, Super...) cannot be used alone."
 msgstr "Teclas modificadoras (Shift, Ctrl, Alt, Super...) não podem ser usadas sozinhas."
 
@@ -255,7 +267,7 @@ msgstr "Essa tecla já está em uso por “{action}”."
 msgid "Use at least two keys at the same time, at least one of them other than Ctrl, Alt, Shift and Super."
 msgstr "Use ao menos duas teclas ao mesmo tempo, sendo ao menos uma delas diferente de Ctrl, Alt, Shift e Super."
 
-#: src/input/keyboard.py src/ui/config/app_shortcuts.py
+#: src/input/keyboard.py src/ui/config/app_shortcuts.py src/ui/config/mouse_section.py
 #, python-brace-format
 msgid "Use at most {count} keys in the combination."
 msgstr "Use no máximo {count} teclas na combinação."
@@ -563,6 +575,336 @@ msgstr "{action} (atalho comum de aplicativos)"
 msgid "This combination is already used by the system: {action}."
 msgstr "Essa combinação já é usada pelo sistema: {action}."
 
+#: src/system/mouse_emitter.py
+msgid "The X.Org XTEST library (libxtst6) is not installed."
+msgstr "A biblioteca XTEST do X.Org (libxtst6) não está instalada."
+
+#: src/system/mouse_emitter.py
+msgid "Could not open the X11 display."
+msgstr "Não foi possível abrir a tela X11."
+
+#: src/system/mouse_emitter.py
+msgid "The X11 display does not support XTEST."
+msgstr "A tela X11 não aceita XTEST."
+
+#: src/system/mouse_emitter.py
+msgid "The X11 server refused a mouse event."
+msgstr "O servidor X11 recusou um evento de mouse."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Controllers and audio"
+msgstr "Controles e áudio"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Controllers only"
+msgstr "Só controles"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Audio only"
+msgstr "Só áudio"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "All named devices"
+msgstr "Todos com nome"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "All devices"
+msgstr "Todos"
+
+#: src/ui/common/bluetooth_dialog.py src/ui/config/app_dialog.py src/ui/config/devices_section.py src/ui/config/help_dialog.py src/ui/config/remap/dialog.py
+msgid "Controller"
+msgstr "Controle"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Audio"
+msgstr "Áudio"
+
+#: src/ui/common/bluetooth_dialog.py src/ui/config/help_dialog.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/dialog.py
+msgid "Keyboard"
+msgstr "Teclado"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Mouse"
+msgstr "Mouse"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Other"
+msgstr "Outro"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Pairing…"
+msgstr "Pareando…"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Connecting…"
+msgstr "Conectando…"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Disconnecting…"
+msgstr "Desconectando…"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Forgetting…"
+msgstr "Esquecendo…"
+
+#: src/ui/common/bluetooth_dialog.py src/ui/config/app_dialog.py src/ui/config/devices_section.py
+msgid "Connected"
+msgstr "Conectado"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Paired"
+msgstr "Pareado"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Available"
+msgstr "Disponível"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Bluetooth service unavailable. Make sure BlueZ is installed and running."
+msgstr "Serviço Bluetooth indisponível. Confira se o BlueZ está instalado e em execução."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "No Bluetooth adapter was found on this computer."
+msgstr "Nenhum adaptador Bluetooth foi encontrado neste computador."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Bluetooth is turned off. Enable Bluetooth first."
+msgstr "O Bluetooth está desligado. Ligue o Bluetooth primeiro."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Bluetooth is blocked by a physical switch or BIOS setting (rfkill)."
+msgstr "O Bluetooth está bloqueado por uma chave física ou pela BIOS (rfkill)."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Authentication was canceled or denied."
+msgstr "A autenticação foi cancelada ou recusada."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Pairing was rejected or the code was incorrect."
+msgstr "O pareamento foi recusado ou o código estava errado."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "The device did not respond in time. Make sure it is in pairing mode and nearby."
+msgstr "O dispositivo não respondeu a tempo. Confira se ele está em modo de pareamento e por perto."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "An operation is already in progress. Wait a moment."
+msgstr "Já há uma operação em andamento. Aguarde um momento."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "The fix was turned off, but the adapter did not go back to the default. Restart the computer."
+msgstr "O contorno foi desligado, mas o adaptador não voltou ao padrão. Reinicie o computador."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Could not complete the Bluetooth operation."
+msgstr "Não foi possível concluir a operação Bluetooth."
+
+#: src/ui/common/bluetooth_dialog.py src/ui/launcher/window.py
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/ui/common/bluetooth_dialog.py src/ui/common/dialogs.py src/ui/components/dialog.py src/ui/config/help_dialog.py
+msgid "Close"
+msgstr "Fechar"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Bluetooth enabled"
+msgstr "Bluetooth ligado"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Turns the Bluetooth adapter on or off"
+msgstr "Liga ou desliga o adaptador Bluetooth"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Scan"
+msgstr "Buscar"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Searches for nearby Bluetooth devices in pairing mode"
+msgstr "Procura dispositivos Bluetooth por perto em modo de pareamento"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Show"
+msgstr "Mostrar"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Device"
+msgstr "Dispositivo"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Type"
+msgstr "Tipo"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Battery"
+msgstr "Bateria"
+
+#: src/ui/common/bluetooth_dialog.py src/ui/config/app_dialog.py src/ui/config/devices_section.py
+msgid "State"
+msgstr "Estado"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Connect / Pair"
+msgstr "Conectar / Parear"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Pairs (if needed) and connects the selected device"
+msgstr "Pareia (se preciso) e conecta o dispositivo escolhido"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Disconnect"
+msgstr "Desconectar"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Disconnects the selected device without forgetting it"
+msgstr "Desconecta o dispositivo escolhido sem esquecê-lo"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Forget"
+msgstr "Esquecer"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Removes the pairing of a disconnected device"
+msgstr "Remove o pareamento de um dispositivo desconectado"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Automatic reconnection"
+msgstr "Reconexão automática"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Lets the selected paired device reconnect by itself when it is turned on"
+msgstr "Deixa o dispositivo pareado selecionado reconectar sozinho quando é ligado"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Fix for the reconnection problem (PSM 17, BlueZ issue #2380)"
+msgstr "Contorno do problema de reconexão (PSM 17, issue BlueZ #2380)"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Disables Bluetooth Simple Pairing (SSP) outside discovery so controllers affected by the BlueZ PSM 17 bug can reconnect via the PS/Home button"
+msgstr "Desliga o pareamento simples (SSP) fora de busca para que controles afetados pela falha PSM 17 do BlueZ reconectem pelo botão PS/Home"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Bluetooth service unavailable"
+msgstr "Serviço Bluetooth indisponível"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "No Bluetooth adapter found"
+msgstr "Nenhum adaptador Bluetooth encontrado"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Turn on Bluetooth to see or scan for devices"
+msgstr "Ligue o Bluetooth para ver ou buscar dispositivos"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Scanning for devices…"
+msgstr "Buscando dispositivos…"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "No devices in this view — use Scan to search"
+msgstr "Nenhum dispositivo nesta visão — use Buscar para procurar"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Stop scan"
+msgstr "Parar busca"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Waiting for administrator authentication…"
+msgstr "Aguardando autenticação de administrador…"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Controller reconnection fix enabled."
+msgstr "Contorno de reconexão de controles ativado."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Controller reconnection fix disabled."
+msgstr "Contorno de reconexão de controles desativado."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Select a device in the list."
+msgstr "Escolha um dispositivo na lista."
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "“{name}” is not paired."
+msgstr "“{name}” não está pareado."
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "“{name}” is already connected. Use Disconnect to end the connection."
+msgstr "“{name}” já está conectado. Use Desconectar para encerrar a conexão."
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "“{name}” is not connected."
+msgstr "“{name}” não está conectado."
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "“{name}” is connected. Disconnect it before forgetting."
+msgstr "“{name}” está conectado. Desconecte-o antes de esquecer."
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Forget canceled."
+msgstr "Esquecer cancelado."
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "Forget “{name}”?"
+msgstr "Esquecer “{name}”?"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "The device will be removed from the Bluetooth adapter and will need to be paired again to reconnect."
+msgstr "O dispositivo será removido do adaptador Bluetooth e precisará ser pareado de novo para reconectar."
+
+#: src/ui/common/bluetooth_dialog.py src/ui/config/app_dialog.py src/ui/config/apps_section.py src/ui/config/devices_section.py src/ui/config/icon_picker.py src/ui/config/launcher_search.py src/ui/config/mouse_section.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/capture.py src/ui/config/remap/dialog.py
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Bluetooth pairing"
+msgstr "Pareamento Bluetooth"
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "Type this code on “{name}” and press Enter:"
+msgstr "Digite este código em “{name}” e aperte Enter:"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Confirm Bluetooth pairing"
+msgstr "Confirmar pareamento Bluetooth"
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "Does “{name}” show the code {code}?"
+msgstr "“{name}” mostra o código {code}?"
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "Allow pairing with “{name}”?"
+msgstr "Permitir o pareamento com “{name}”?"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Bluetooth pairing code"
+msgstr "Código de pareamento Bluetooth"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Pair"
+msgstr "Parear"
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "Enter the 6-digit passkey for “{name}”:"
+msgstr "Digite a senha de 6 dígitos de “{name}”:"
+
+#: src/ui/common/bluetooth_dialog.py
+#, python-brace-format
+msgid "Enter the PIN code for “{name}” (often 0000 or 1234):"
+msgstr "Digite o PIN de “{name}” (em geral 0000 ou 1234):"
+
+#: src/ui/common/bluetooth_dialog.py
+msgid "Code"
+msgstr "Código"
+
 #: src/ui/common/button_labels.py src/ui/config/app_dialog.py src/ui/config/help_dialog.py
 msgid "Launch"
 msgstr "Iniciar"
@@ -595,11 +937,7 @@ msgstr "Minimizar"
 msgid "Maximize / restore"
 msgstr "Maximizar / restaurar"
 
-#: src/ui/common/dialogs.py src/ui/components/dialog.py src/ui/config/help_dialog.py
-msgid "Close"
-msgstr "Fechar"
-
-#: src/ui/components/dialog.py
+#: src/ui/components/dialog.py src/ui/config/mouse_section.py
 msgid "OK"
 msgstr "OK"
 
@@ -632,10 +970,6 @@ msgid "Launcher global shortcut (click to remap)"
 msgstr "Atalho global do Launcher (clique para remapear)"
 
 #: src/ui/config/app_dialog.py src/ui/config/devices_section.py
-msgid "Connected"
-msgstr "Conectado"
-
-#: src/ui/config/app_dialog.py src/ui/config/devices_section.py
 msgid "Disconnected"
 msgstr "Desconectado"
 
@@ -652,11 +986,7 @@ msgstr "Removido da lista"
 msgid "Configure launcher entry"
 msgstr "Configurar iniciador"
 
-#: src/ui/config/app_dialog.py src/ui/config/apps_section.py src/ui/config/devices_section.py src/ui/config/icon_picker.py src/ui/config/launcher_search.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/capture.py src/ui/config/remap/dialog.py
-msgid "Cancel"
-msgstr "Cancelar"
-
-#: src/ui/config/app_dialog.py src/ui/config/remap/dialog.py
+#: src/ui/config/app_dialog.py src/ui/config/mouse_section.py src/ui/config/remap/dialog.py
 msgid "Save"
 msgstr "Salvar"
 
@@ -696,14 +1026,6 @@ msgstr "Iniciar automaticamente quando conectado"
 msgid "No known controller: connect a controller"
 msgstr "Nenhum controle conhecido: conecte um controle"
 
-#: src/ui/config/app_dialog.py src/ui/config/devices_section.py src/ui/config/help_dialog.py src/ui/config/remap/dialog.py
-msgid "Controller"
-msgstr "Controle"
-
-#: src/ui/config/app_dialog.py src/ui/config/devices_section.py
-msgid "State"
-msgstr "Estado"
-
 #: src/ui/config/app_shortcuts.py
 msgid "NONE"
 msgstr "NENHUM"
@@ -725,11 +1047,15 @@ msgstr "Essas teclas se confundem com o atalho de “{name}” ({keys})."
 msgid "Use at least two buttons at the same time. Release everything and try again."
 msgstr "Use ao menos dois botões ao mesmo tempo. Solte tudo e tente de novo."
 
-#: src/ui/config/app_shortcuts.py
+#: src/ui/config/app_shortcuts.py src/ui/config/mouse_section.py
 msgid "These buttons clash with the global shortcut, which opens the Launcher."
 msgstr "Esses botões se confundem com o atalho global, que abre o Launcher."
 
 #: src/ui/config/app_shortcuts.py
+msgid "These buttons clash with the mouse mode combination."
+msgstr "Estes botões se confundem com a combinação do modo mouse."
+
+#: src/ui/config/app_shortcuts.py src/ui/config/mouse_section.py
 #, python-brace-format
 msgid "These buttons clash with the shortcut of “{name}” ({buttons})."
 msgstr "Esses botões se confundem com o atalho de “{name}” ({buttons})."
@@ -738,6 +1064,10 @@ msgstr "Esses botões se confundem com o atalho de “{name}” ({buttons})."
 #, python-brace-format
 msgid "This global shortcut clashes with the one of “{name}” ({keys})."
 msgstr "Esse atalho global se confunde com o de “{name}” ({keys})."
+
+#: src/ui/config/app_shortcuts.py
+msgid "The controller global shortcut clashes with the mouse mode combination."
+msgstr "O atalho global do controle se confunde com a combinação do modo mouse."
 
 #: src/ui/config/app_shortcuts.py
 #, python-brace-format
@@ -881,6 +1211,14 @@ msgid "Removes the selected controller from the list (disconnected only)"
 msgstr "Remove da lista o controle selecionado (somente desconectados)"
 
 #: src/ui/config/devices_section.py
+msgid "Bluetooth…"
+msgstr "Bluetooth…"
+
+#: src/ui/config/devices_section.py
+msgid "Pair and connect Bluetooth controllers and audio devices"
+msgstr "Parear e conectar controles e áudio Bluetooth"
+
+#: src/ui/config/devices_section.py
 msgid "No controller found"
 msgstr "Nenhum controle encontrado"
 
@@ -926,10 +1264,6 @@ msgstr "Abrir Launcher quando este(s) dispositivo(s) forem conectados"
 #: src/ui/config/help_dialog.py
 msgid "FastPad Help"
 msgstr "Ajuda do FastPad"
-
-#: src/ui/config/help_dialog.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/dialog.py
-msgid "Keyboard"
-msgstr "Teclado"
 
 #: src/ui/config/help_dialog.py
 msgid "The keys and the buttons can be changed in Remap."
@@ -1003,10 +1337,153 @@ msgstr "Launcher adicionado."
 msgid "{count} launchers added."
 msgstr "{count} launchers adicionados."
 
+#: src/ui/config/mouse_section.py
+msgid "None"
+msgstr "Nenhuma"
+
+#: src/ui/config/mouse_section.py
+msgid "Left click"
+msgstr "Clique esquerdo"
+
+#: src/ui/config/mouse_section.py
+msgid "Right click"
+msgstr "Clique direito"
+
+#: src/ui/config/mouse_section.py
+msgid "Middle click"
+msgstr "Clique do meio"
+
+#: src/ui/config/mouse_section.py
+msgid "Back (mouse button)"
+msgstr "Voltar (botão do mouse)"
+
+#: src/ui/config/mouse_section.py
+msgid "Forward (mouse button)"
+msgstr "Avançar (botão do mouse)"
+
+#: src/ui/config/mouse_section.py
+msgid "Minimize the window"
+msgstr "Minimizar a janela"
+
+#: src/ui/config/mouse_section.py
+msgid "Maximize or restore the window"
+msgstr "Maximizar ou restaurar a janela"
+
+#: src/ui/config/mouse_section.py
+msgid "Close the window"
+msgstr "Fechar a janela"
+
+#: src/ui/config/mouse_section.py
+msgid "Next window (Alt+Tab)"
+msgstr "Próxima janela (Alt+Tab)"
+
+#: src/ui/config/mouse_section.py
+msgid "Previous window (Alt+Shift+Tab)"
+msgstr "Janela anterior (Alt+Shift+Tab)"
+
+#: src/ui/config/mouse_section.py
+msgid "Button functions"
+msgstr "Funções dos botões"
+
+#: src/ui/config/mouse_section.py src/ui/launcher/mouse_button.py
+msgid "Mouse mode"
+msgstr "Modo mouse"
+
+#: src/ui/config/mouse_section.py
+msgid "The left stick moves the pointer and the right stick scrolls, in any program."
+msgstr "O analógico esquerdo move o ponteiro e o direito rola a página, em qualquer programa."
+
+#: src/ui/config/mouse_section.py
+msgid "Click and hold the new combination on the controller"
+msgstr "Clique e segure a nova combinação no controle"
+
+#: src/ui/config/mouse_section.py
+msgid "Turn on and off"
+msgstr "Ligar e desligar"
+
+#: src/ui/config/mouse_section.py
+msgid "Pointer speed"
+msgstr "Velocidade do ponteiro"
+
+#: src/ui/config/mouse_section.py
+msgid "Scroll speed"
+msgstr "Velocidade da rolagem"
+
+#: src/ui/config/mouse_section.py
+msgid "The mark shows the normal speed"
+msgstr "O traço marca a velocidade normal"
+
+#: src/ui/config/mouse_section.py
+msgid "Use HOME with at least one more button. Release everything and try again."
+msgstr "Use o HOME com pelo menos mais um botão. Solte tudo e tente de novo."
+
+#: src/ui/config/mouse_section.py
+msgid "Mouse mode buttons"
+msgstr "Botões do modo mouse"
+
+#: src/ui/config/mouse_section.py src/ui/config/remap/dialog.py
+#, python-brace-format
+msgid "Controller: {name}"
+msgstr "Controle: {name}"
+
+#: src/ui/config/mouse_section.py
+msgid "Any controller"
+msgstr "Qualquer controle"
+
+#: src/ui/config/mouse_section.py src/ui/config/remap/dialog.py
+msgid "Restore defaults"
+msgstr "Restaurar padrões"
+
+#: src/ui/config/mouse_section.py
+msgid "Mouse mode buttons saved."
+msgstr "Botões do modo mouse salvos."
+
+#: src/ui/config/mouse_section.py
+#, python-brace-format
+msgid "Function of {button}"
+msgstr "Função de {button}"
+
+#: src/ui/config/mouse_section.py
+msgid "Key combination"
+msgstr "Combinação de teclas"
+
+#: src/ui/config/mouse_section.py
+msgid "Command or script"
+msgstr "Comando ou script"
+
+#: src/ui/config/mouse_section.py
+msgid "Command or path of the script"
+msgstr "Comando ou caminho do script"
+
+#: src/ui/config/mouse_section.py
+msgid "Keys"
+msgstr "Teclas"
+
+#: src/ui/config/mouse_section.py
+msgid "Command, run without a terminal"
+msgstr "Comando, executado sem terminal"
+
+#: src/ui/config/mouse_section.py
+msgid "Choose the keys"
+msgstr "Escolher as teclas"
+
+#: src/ui/config/mouse_section.py
+msgid "Choose the keys this button presses."
+msgstr "Escolha as teclas que este botão aperta."
+
+#: src/ui/config/mouse_section.py
+msgid "Type the command this button runs."
+msgstr "Digite o comando que este botão executa."
+
 #: src/ui/config/navigation.py
 #, python-brace-format
 msgid "Could not open the controller {path}: {error}"
 msgstr "Não foi possível abrir o controle {path}: {error}"
+
+#: src/ui/config/navigation.py
+#, python-brace-format
+msgid "{key}: Forget"
+msgstr "{key}: Esquecer"
 
 #: src/ui/config/navigation.py
 #, python-brace-format
@@ -1119,17 +1596,8 @@ msgid "Keyboard defaults restored. Save to apply."
 msgstr "Padrão do teclado restaurado. Salve para aplicar."
 
 #: src/ui/config/remap/dialog.py
-msgid "Restore defaults"
-msgstr "Restaurar padrões"
-
-#: src/ui/config/remap/dialog.py
 msgid "No active controller"
 msgstr "Nenhum controle ativo"
-
-#: src/ui/config/remap/dialog.py
-#, python-brace-format
-msgid "Controller: {name}"
-msgstr "Controle: {name}"
 
 #: src/ui/config/remap/dialog.py
 msgid "Each function needs a different button."
@@ -1250,6 +1718,31 @@ msgstr "NÃO"
 #: src/ui/launcher/confirmation.py
 msgid "Don't ask again"
 msgstr "Não perguntar novamente"
+
+#: src/ui/launcher/mouse_notice.py
+msgid "Mouse mode on"
+msgstr "Modo mouse ligado"
+
+#: src/ui/launcher/mouse_notice.py
+msgid "Mouse mode off"
+msgstr "Modo mouse desligado"
+
+#: src/ui/launcher/mouse_notice.py
+msgid "Mouse mode off: the controller was disconnected"
+msgstr "Modo mouse desligado: o controle foi desconectado"
+
+#: src/ui/launcher/mouse_notice.py
+msgid "Close the FastPad window to use mouse mode"
+msgstr "Feche a janela do FastPad para usar o modo mouse"
+
+#: src/ui/launcher/mouse_notice.py
+msgid "Mouse mode did not start: another program is holding the controller"
+msgstr "O modo mouse não ligou: outro programa está com o controle"
+
+#: src/ui/launcher/mouse_notice.py
+#, python-brace-format
+msgid "Mouse mode stopped: {reason}"
+msgstr "O modo mouse parou: {reason}"
 
 #: src/ui/launcher/picker.py
 msgid "Controller connected"

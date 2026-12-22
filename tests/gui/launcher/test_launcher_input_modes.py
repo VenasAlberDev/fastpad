@@ -66,15 +66,11 @@ class LauncherModes(unittest.TestCase):
         d = self.dlg()
         self.assertEqual(d.input_tracker.mode, im.KEYBOARD)
         self.assertEqual(hint_text(d), hints.picker_hint(im.KEYBOARD))
-        self.assertTrue(d.settings_key_hint.get_visible(), "a tecla de Configurações (remapeável) aparece sob a engrenagem")
-        self.assertEqual(d.settings_key_hint.get_text(), "S")
         self.assertEqual(d.settings_button.get_tooltip_text(), "Configurações (S)")
 
     def test_aberto_pelo_controle_mostra_legendas_do_controle(self):
         d = self.dlg(im.GAMEPAD)
         self.assertEqual(hint_text(d), hints.picker_hint(im.GAMEPAD, d.button_mapping, ecodes))
-        self.assertTrue(d.settings_key_hint.get_visible())
-        self.assertEqual(d.settings_key_hint.get_text(), "SEL")
         # 0.11.1: no modo controle o ponteiro está invisível e NÃO pode haver tooltip (a descrição azul aparecia
         # sobre o widget onde o ponteiro parou); o texto do modo controle só vale se o modo voltar a teclado/mouse.
         self.assertIsNone(d.settings_button.get_tooltip_text())
@@ -95,8 +91,6 @@ class LauncherModes(unittest.TestCase):
         gui_support.pump(50)
         self.assertEqual(d.input_tracker.mode, im.KEYBOARD)
         self.assertEqual(hint_text(d), hints.picker_hint(im.KEYBOARD))
-        self.assertTrue(d.settings_key_hint.get_visible())
-        self.assertEqual(d.settings_key_hint.get_text(), "S")
         self.assertEqual(d.settings_button.get_tooltip_text(), "Configurações (S)")
 
     def test_movimento_real_do_mouse_troca_e_tremor_nao(self):
@@ -116,7 +110,6 @@ class LauncherModes(unittest.TestCase):
         gui_support.pump(150)
         self.assertEqual(d.input_tracker.mode, im.GAMEPAD)
         self.assertEqual(hint_text(d), hints.picker_hint(im.GAMEPAD, d.button_mapping, ecodes))
-        self.assertTrue(d.settings_key_hint.get_visible())
 
     def test_soltar_botao_nao_conta_como_uso_do_controle(self):
         d = self.dlg(im.KEYBOARD)
@@ -172,7 +165,6 @@ class LauncherModes(unittest.TestCase):
         gui_support.pump_until(lambda: d.mode == "picker" and not d.view_transitioning, 2000)
         gui_support.pump(100)
         self.assertEqual(hint_text(d), hints.picker_hint(im.KEYBOARD))
-        self.assertEqual(d.settings_key_hint.get_text(), "S")
 
     def test_remapeamento_aparece_nas_legendas_do_controle(self):
         config = dict(CONFIG)

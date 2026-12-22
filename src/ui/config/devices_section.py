@@ -6,10 +6,13 @@ import threading
 
 from config.schema import app_autostart_devices
 from devices import catalog as device_catalog
+from devices.bluetooth.service import BluetoothService
 from devices.hotplug import HotplugWatcher
 from devices.identity import scan_connected_gamepads
 from i18n import _
+from launcher.rules import PROFILE_KEYS
 from ui.common import timers
+from ui.common.bluetooth_dialog import BluetoothDialog
 from ui.common.dialogs import UI_GAP_S
 from ui.components.button import Button
 from ui.components.dialog import MessageDialog
@@ -47,7 +50,11 @@ class DevicesSectionMixin:
         self.remove_device_button = Button(
             _("Remove"), self.remove_selected_device, size=(150, 48),
             tooltip=_("Removes the selected controller from the list (disconnected only)"))
+        self.bluetooth_button = Button(
+            _("Bluetooth…"), self.open_bluetooth_dialog, size=(160, 48),
+            tooltip=_("Pair and connect Bluetooth controllers and audio devices"))
         device_actions.pack_start(self.remove_device_button, False, False, 0)
+        device_actions.pack_start(self.bluetooth_button, False, False, 0)
         self.device_view.row_actions = (self.remove_device_button,)
         self.device_view.on_remove = lambda: self.remove_selected_device()
         self.device_view.can_remove = lambda row: bool(self.device_store[row][2]) and \
@@ -230,7 +237,7 @@ class DevicesSectionMixin:
         self.forget_device(identifier, name)
 
     def forget_device(self, identifier, name=""):
-        """Apaga o controle do catálogo, de `autolaunch_devices`, do perfil de botões e do início automático
+        """Apaga o controle do catálogo, de `autolaunch_devices`, dos perfis de botões e do início automático
         dos apps (já no disco)."""
         removed = device_catalog.forget_device(identifier)
         self.known_device_cache.pop(identifier, None)
@@ -250,9 +257,10 @@ class DevicesSectionMixin:
             item for item in data.get("autolaunch_devices", [])
             if not (isinstance(item, dict) and item.get("id") == identifier)
         ]
-        profiles = data.get("button_mappings")
-        if isinstance(profiles, dict):
-            profiles.pop(identifier, None)
+        for key in PROFILE_KEYS:
+            profiles = data.get(key)
+            if isinstance(profiles, dict):
+                profiles.pop(identifier, None)
         for app in data.get("applications", []):
             # Um controle esquecido também sai do início automático dos apps. Se era o único controle do
             # app, o início automático é desligado: sem controles específicos ele valeria para os da lista
@@ -301,3 +309,43 @@ class DevicesSectionMixin:
         row = self.device_store[index]
         if not self.any.get_active() and row[2]:
             row[0] = not row[0]
+
+    # --- janela Bluetooth ----------------------------------------------------------------------
+    def build_bluetooth_dialog(self, service=None, *, direct=False, owns_service=True):
+        """Monta (sem executar) a janela de Bluetooth com serviço ligado ao laço GLib."""
+        if service is None:
+            service = BluetoothService(
+                call_soon=GLib.idle_add,
+                set_timer=GLib.timeout_add,
+                cancel_timer=timers.cancel,
+                external_glib_loop=True,
+            )
+        return BluetoothDialog(
+            None if direct else self.win,
+            service,
+            track=self._track_navigation_window,
+            on_key_press=self.on_keyboard_key,
+            open_keyboard=self.open_virtual_keyboard,
+            on_hint_change=lambda: GLib.idle_add(self.update_table_hint),
+            owns_service=owns_service,
+        )
+
+    def open_bluetooth_dialog(self, *_args, direct=False, service=None):
+        dialog = self.build_bluetooth_dialog(service=service, direct=direct)
+        self.active_bluetooth_dialog = dialog
+        if direct:
+            dialog.set_keep_above(True)
+        dialog.show_all()
+        dialog.focus_initial()
+        if direct:
+            self.bring_to_front(dialog)
+        dialog.run()
+        dialog.destroy()
+        self.active_bluetooth_dialog = None
+        if not direct and not self.device_scan_shutdown:
+            self.refresh_device_list()
+
+    def open_initial_bluetooth(self):
+        self.open_bluetooth_dialog(direct=True)
+        self.win.destroy()
+        return GLib.SOURCE_REMOVE

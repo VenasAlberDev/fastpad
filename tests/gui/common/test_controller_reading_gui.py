@@ -197,7 +197,7 @@ class LauncherReading(PadCase):
         got = self.after(lambda: self.pad.send((ecodes.EV_ABS, X, 0), (ecodes.EV_ABS, X, -FULL)), 300)
         self.assertEqual(got, [("handle_axis_transition", X, 0), ("handle_axis_transition", X, -1)])
 
-    def test_diagonal_leva_a_engrenagem_e_mantem_o_aplicativo(self):
+    def test_diagonal_leva_ao_bluetooth_e_mantem_o_aplicativo(self):
         self.assertGreater(len(self.d.apps), 1)
         for name in ("handle_axis_transition", "move_selection"):
             delattr(self.d, name)           # os métodos de verdade, sem o registro do setUp
@@ -206,7 +206,7 @@ class LauncherReading(PadCase):
             for order in (both, both[::-1]):
                 self.d.focus_target, self.d.selection = "apps", start
                 self.after(lambda: self.pad.send(*order), 250)
-                self.assertEqual((self.d.focus_target, self.d.selection), ("settings", start), order)
+                self.assertEqual((self.d.focus_target, self.d.selection), ("bluetooth", start), order)
                 self.after(lambda: (self.pad.move(X, 0), self.pad.move(Y, 0)), 250)
 
     def test_sem_foco_ignora_o_controle_e_com_foco_volta(self):

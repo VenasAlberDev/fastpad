@@ -72,6 +72,8 @@ def main():
     parser = argparse.ArgumentParser(prog="fastpad-config", description=_("Configures FastPad"))
     parser.add_argument("--device", help=_("controller event device for navigation (e.g. /dev/input/event24)"))
     parser.add_argument("--edit-app-index", type=int, help=_("opens the launcher entry editor directly at the given index"))
+    parser.add_argument(instance.BLUETOOTH_OPTION, action="store_true",
+                        help=_("opens the Bluetooth devices window directly"))
     parser.add_argument("--input-mode", choices=("keyboard", "gamepad"),
                         help=_("initial input mode of the hints (inherited from the Launcher that opened this window)"))
     parser.add_argument("--debug", action="store_true", help=_("logs detailed focus, navigation and closing events"))
@@ -90,7 +92,7 @@ def main():
     editor = None
     try:
         editor = Editor(device_path=args.device, edit_app_index=args.edit_app_index, input_mode=args.input_mode,
-                        focus=args.focus)
+                        focus=args.focus, open_bluetooth=bool(args.bluetooth))
         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, open_screen.TOGGLE_SIGNAL, editor.toggle_by_shortcut)
         open_screen.announce(config_lock_fd)
         LOG.info("CONFIG_WINDOW gtk-main-enter")

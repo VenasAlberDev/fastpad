@@ -80,6 +80,23 @@ no diário da versão). Como o programa está organizado: [visao-geral.md](visao
   seria muito código para uma troca rara.
 - **Texto de tela em inglês no código e português em `po/pt_BR.po`;** o `.mo` é gerado na instalação e nunca vai para o
   git. O que é gravado no JSON ou serve de chave não é traduzido. *Origem:* beta.12.
+- **Backend Bluetooth desacoplado da interface** (`devices/bluetooth/` e `devices/power_supply.py`): sem GTK nem `GLib`
+  fixo (usa `python3-dbus` em laço próprio e agendamento injetado), e `devices/bluetooth/rules.py` é camada pura. A
+  bateria junta `/sys/class/power_supply/` (controles HID BR/EDR, com estado de carregamento) e `org.bluez.Battery1`
+  (fones e BLE), sem `0%` falso quando o hardware não informa carga. A busca para após 30 s e é pausada antes de parear ou
+  conectar; o agente `org.bluez.Agent1` não pede `RequestDefaultAgent` global (não disputa com o applet da sessão) e só
+  auto-autoriza perfis seguros de entrada e áudio; e "Esquecer" no Bluetooth não apaga o registro nem o mapeamento em
+  Controles conhecidos. *Origem:* 1.1.0. *Motivo:* permitir substituir a primeira tela por outras frentes (áudio e
+  indicador de bateria) sem tocar no backend.
+- **Modo mouse pelo XTEST, na thread que já lê o controle,** e não por `uinput` nem por outro programa. *Origem:* 1.1.0.
+  *Motivo:* dispensa permissão e um segundo dispositivo visível aos jogos, e um leitor só mantém os atalhos valendo com o
+  controle capturado. O ponteiro anda pelo relógio, nunca pela chegada de eventos; o gatilho que tem eixo é lido só por ele,
+  porque muitos controles (o DualShock 4, por exemplo) mandam botão e eixo no mesmo aperto. O passo é de 2 ms: com 8 ms, numa
+  tela de 144 Hz, 14% dos quadros não tinham movimento.
+- **Só a rolagem do modo mouse usa `uinput`, e só se já houver acesso.** *Origem:* 1.1.0. *Motivo:* o ponteiro do XTEST não
+  tem eixo de rolagem, e por ele só saem passos inteiros da roda. O ponteiro continua no XTEST porque, por um dispositivo
+  virtual, passaria pela aceleração do mouse do sistema. A instalação não libera `/dev/uinput`: daria a qualquer programa da
+  sessão o poder de simular teclado e mouse.
 
 ## Comportamento
 
@@ -118,6 +135,9 @@ no diário da versão). Como o programa está organizado: [visao-geral.md](visao
   `install.sh` quando não há APT. *Origem:* beta.2.
 - **Versão num lugar só,** `APP_VERSION` em `src/app_info.py`; no `.deb`, as betas usam `~` (`1.0.0~beta.N`) porque, com
   hífen, o `dpkg` as consideraria maiores que a `1.0.0`. *Origem:* beta.1 e beta.2.
+- **Fora de uma versão oficial, o pacote leva a branch e o commit no nome** (`tools/build-version.sh`): sem isso não se
+  sabia qual versão de desenvolvimento estava instalada. O `+` ordena no `dpkg` depois da versão de partida e antes da
+  seguinte, e o número de commits faz a mais nova ser a maior. *Origem:* 1.1.0.
 - **Empacotamento sem listas:** todo `.py` de `src/` e todo `src/resources/` entram no pacote. *Origem:* beta.2.
   *Motivo:* a lista de módulos aparecia em 8 lugares.
 - **Regra udev `uaccess` em todos os teclados:** o monitor lê os teclados direto (`/dev/input/event*`) para reconhecer o

@@ -18,6 +18,11 @@ case "${1:-}" in
                 exit 1
             fi
         fi
+        if [ -f /etc/systemd/system/fastpad-bt-ssp.service ] && [ -x /usr/lib/fastpad/devices/bluetooth/ssp_helper.py ]; then
+            /usr/lib/fastpad/devices/bluetooth/ssp_helper.py disable >/dev/null 2>&1 || true
+        fi
+        # Bytecode gravado por quem rodou o programa como root: não é do dpkg e manteria a pasta.
+        find /usr/lib/fastpad -type d -name __pycache__ -prune -exec rm -rf -- {} + 2>/dev/null || true
         ;;
     upgrade|deconfigure)
         # Stop processes before replacing files, but preserve user preferences/logs.

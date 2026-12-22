@@ -5,6 +5,9 @@ import math
 import shlex
 
 from i18n import _
+from input import app_shortcuts
+from input.gamepad import normalize_pad_combo
+from input.mouse import toggle_combo
 from config.schema import (
     DEFAULT_BUTTON_MAPPING, app_autostart_devices, normalize_button_mapping,
 )
@@ -12,13 +15,14 @@ from config.schema import (
 # Códigos evdev (linux/input-event-codes.h) que os controles comuns usam para o botão HOME.
 BTN_MODE = 316
 KEY_HOMEPAGE = 172
+PROFILE_KEYS = ("button_mappings", "mouse_profiles")        # o que a configuração guarda por controle
 
 
 def stick_direction(axis, value, x, y, pushed):
     """Direção de um analógico que acabou de passar do limite em um eixo, ou "" se o movimento não conta.
 
     `x` e `y` são a posição atual; `pushed`, o curso que vale como empurrão. Para cima e para a direita é "up" em
-    qualquer ângulo: é onde fica a engrenagem. Para a esquerda, só é "up" se for quase na vertical.
+    qualquer ângulo: é onde ficam o Bluetooth e a engrenagem. Para a esquerda, só é "up" se for quase na vertical.
     """
     leaning_left = x < 0 and abs(y) < -x * math.tan(math.radians(60))
     if y <= -pushed and not leaning_left:
@@ -36,15 +40,20 @@ def direction_name(axis, value):
 def navigation_step(mode, focus, direction):
     """O que uma direção faz no Launcher, igual para o controle e o teclado.
 
-    -1 ou 1 anda entre os itens, que ficam lado a lado; "settings" vai à engrenagem, que fica acima de todos os
-    aplicativos; "apps" volta dela; 0 não faz nada.
+    -1 ou 1 anda entre os itens, que ficam lado a lado; acima deles fica o botão do Bluetooth ("bluetooth") e, acima
+    dele, a engrenagem ("settings"); no canto oposto, à esquerda, o do modo mouse ("mouse"); "apps" volta aos
+    aplicativos; 0 não faz nada.
     """
     if mode == "picker" and focus == "none":
         return 1                                    # depois do B, qualquer direção só restaura a seleção
     if mode == "picker" and focus == "settings":
-        return "apps" if direction in ("down", "left") else 0
+        return {"down": "bluetooth", "left": "mouse"}.get(direction, 0)
+    if mode == "picker" and focus == "bluetooth":
+        return {"up": "settings", "down": "apps", "left": "mouse"}.get(direction, 0)
+    if mode == "picker" and focus == "mouse":
+        return {"right": "settings", "down": "apps"}.get(direction, 0)
     if mode == "picker" and direction == "up":
-        return "settings"
+        return "bluetooth"
     return {"left": -1, "right": 1}.get(direction, 0)
 
 
@@ -166,6 +175,31 @@ def global_shortcut_pressed(pressed_codes, home_codes=(316, 172), start_code=315
     return start_code in pressed and select_code in pressed and bool(pressed.intersection(home_codes))
 
 
+def mouse_toggle_combo(config, home_codes=(BTN_MODE, KEY_HOMEPAGE)) -> tuple:
+    """A combinação do modo mouse, ou () se um atalho já gravado se confunde com ela.
+
+    As configurações recusam o conflito na captura; ele só existe com um atalho gravado antes do modo mouse, que
+    continua fazendo o que fazia (o botão do Launcher ainda liga o modo).
+    """
+    combo = toggle_combo(config)
+    others = [config.get("launcher_pad_combo"), *(app.get("shortcut_buttons") for app in config.get("applications") or ()
+                                                  if isinstance(app, dict))]
+    return () if any(app_shortcuts.buttons_clash(combo, other, home_codes) for other in others) else combo
+
+
+def shortcuts_to_await(config, device_fingerprint="") -> tuple:
+    """Conjuntos de botões cujas funções no modo mouse esperam para ver se o atalho se completa.
+
+    São os atalhos sem HOME (com ele segurado, os botões já não agem) e START com SELECT, do atalho global padrão, que
+    podem ser apertados antes do HOME.
+    """
+    mapping = button_mapping_for_device(config, device_fingerprint)
+    homes = global_shortcut_home_codes(mapping)
+    main = normalize_pad_combo(config.get("launcher_pad_combo")) or (mapping["start"], mapping["select"])
+    found = [main, *(app.get("shortcut_buttons") or () for app in config.get("applications") or () if isinstance(app, dict))]
+    return tuple(frozenset(combo) for combo in found if combo and not homes & set(combo))
+
+
 def drop_stale_pressed(pressed, held_now, just_pressed):
     """Remove de `pressed` os códigos que o dispositivo diz que NÃO estão mais pressionados.
 
@@ -211,10 +245,9 @@ def autostart_device_ids(applications):
 def device_identity_in_use(config, identifier) -> bool:
     """A configuração cita o controle `identifier` (lista "Abrir", perfil de botões ou início automático)."""
     config = config or {}
-    profiles = config.get("button_mappings")
     return (
         any(isinstance(item, dict) and item.get("id") == identifier for item in config.get("autolaunch_devices") or [])
-        or (isinstance(profiles, dict) and identifier in profiles)
+        or any(isinstance(config.get(key), dict) and identifier in config[key] for key in PROFILE_KEYS)
         or any(isinstance(app, dict) and identifier in app_autostart_devices(app)
                for app in config.get("applications") or [])
     )
@@ -223,7 +256,7 @@ def device_identity_in_use(config, identifier) -> bool:
 def rename_device_identity(config, old, new):
     """Troca a identidade `old` por `new` na configuração, sem repetir o controle.
 
-    Se `new` já tem perfil de botões, ele fica (é o mais recente); senão herda o de `old`.
+    Se `new` já tem perfil, ele fica (é o mais recente); senão herda o de `old`.
     """
     devices, seen = [], set()
     for item in config.get("autolaunch_devices") or []:
@@ -235,10 +268,10 @@ def rename_device_identity(config, old, new):
         seen.add(identifier)
         devices.append(item)
     config["autolaunch_devices"] = devices
-    profiles = config.get("button_mappings")
-    if isinstance(profiles, dict) and old in profiles:
-        mapping = profiles.pop(old)
-        profiles.setdefault(new, mapping)
+    for key in PROFILE_KEYS:
+        profiles = config.get(key)
+        if isinstance(profiles, dict) and old in profiles:
+            profiles.setdefault(new, profiles.pop(old))
     for app in config.get("applications") or []:
         targets = app_autostart_devices(app)
         if old in targets:

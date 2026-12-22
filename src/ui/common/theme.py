@@ -16,7 +16,7 @@ CONTINGENCY = {
     "launcher": """
 window, .background, menu { background-color: #171a20; color: #f4f5f7; }
 .heading { font-size: 27px; font-weight: bold; color: #ffffff; }
-.gear-glyph { font-size: 25px; color: #e5e7eb; }
+button.settings-button { font-size: 25px; color: #e5e7eb; }
 .body { font-size: 16px; color: #c8cbd2; }
 button.app-card { min-width: 170px; min-height: 180px; padding: 14px 12px; border: 2px solid #788596; }
 button.choice { min-height: 64px; padding: 12px 20px; color: #f3f4f6; background-color: #555b66;

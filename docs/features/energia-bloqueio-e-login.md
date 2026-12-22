@@ -13,7 +13,7 @@ Ordem aprovada pelo desenvolvedor em 2026-12-19:
 3. **Login no LightDM por um serviço próprio** (decidido; o login automático foi descartado). O serviço converteria o
    controle em teclado e mouse só nessa tela.
    **Confirmado como certeza em 2026-12-20**, por ser muito útil: o essencial é conseguir digitar a senha pelo controle.
-   Talvez com um ponteiro de mouse (modo mouse) só para essa tela, sem depender do F5 completo.
+   Talvez com um ponteiro de mouse (modo mouse) só para essa tela, sem depender do modo mouse completo.
    Requisitos do desenvolvedor (2026-12-20):
    - leve e rápido;
    - sai de cena depois de cumprir o papel (a sessão começou) e solta o controle;

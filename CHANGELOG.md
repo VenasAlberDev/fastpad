@@ -2,6 +2,47 @@
 
 [English](CHANGELOG.en.md)
 
+## 1.1.0
+O controle passa a funcionar como mouse em qualquer programa, e os dispositivos Bluetooth são gerenciados sem usar o mouse
+(pelo teclado ou por outro controle conectado), com leitura de bateria. O formato da configuração não muda.
+- **Modo mouse:** HOME + Y, ou o botão com um mouse no Launcher, liga e desliga; um aviso curto aparece na tela. O analógico
+  esquerdo move o ponteiro e o direito rola a página; RT e LT são os cliques, com arrastar; ← e → voltam e avançam; RB e LB
+  trocam de janela; SELECT copia e START cola; L3 minimiza e R3 fecha a janela.
+- **O controle fica só com o modo mouse** enquanto ele está ligado: o programa em foco não recebe os botões. Uma tela do FastPad
+  o suspende até fechar; abrir um aplicativo pelo Launcher ou desconectar o controle o desliga.
+- **Configurações do modo mouse:** a combinação, as velocidades do ponteiro e da rolagem (25% a 300%, num controle deslizante) e
+  a função de cada botão, por controle: botão do mouse, ação de janela, combinação de teclas, comando ou script.
+- **Rolagem suave** quando há acesso a `/dev/uinput`; sem ele, a página rola passo a passo.
+- **Janela Bluetooth** (botão **Bluetooth…** em Controles conhecidos e opção `fastpad-config --bluetooth`): ligar ou
+  desligar o adaptador (desfazendo bloqueio por software do `rfkill`), buscar dispositivos próximos por 30 s, parear,
+  conectar, desconectar e esquecer controles, fones/caixas de som, teclados e outros periféricos.
+- **Filtro na lista:** *Controles e áudio* por padrão (mostra também qualquer aparelho já pareado e esconde anúncios
+  Bluetooth sem nome), além de *Só controles*, *Só áudio*, *Todos com nome* e *Todos*.
+- **Bateria na tabela:** porcentagem de carga, indicador `⚡` enquanto carrega ou `—` quando o aparelho não informa
+  bateria, cobrindo controles conectados e fones Bluetooth.
+- **Proteção contra desconexão acidental:** confirmar com A numa linha já conectada não derruba a conexão (desconectar
+  fica no botão **Desconectar**). **Esquecer** (botão, X ou Delete) só vale para aparelhos desconectados, pede
+  confirmação e não apaga o perfil de botões nem a marca "Abrir" salvos no FastPad.
+- **Pareamento com código:** janela para código exibido na tela (como em teclados Bluetooth), confirmação Sim/Não e
+  digitação de PIN ou chave numérica (com teclado virtual no modo controle).
+- **Chave deslizante e contorno de reconexão (PS4 / similares):** novo componente visual de chave liga/desliga nas
+  opções da janela Bluetooth e opção **Contorno do problema de reconexão (PSM 17, issue BlueZ #2380)** (desligada por padrão;
+  pede senha de administrador uma única vez pelo Polkit para manter o SSP desligado fora de busca, permitindo que
+  controles afetados pela falha `L2CAP PSM 17` do BlueZ reconectem pelo botão PS/Home).
+  Enquanto a troca não termina, a chave fica apagada e parada, e não aceita clique.
+- **Reconexão automática:** chave por dispositivo pareado, na janela Bluetooth. Com um dispositivo não pareado selecionado, ela só
+  desbota, sem se mover.
+- **Bluetooth no Launcher:** botão sob a engrenagem, azul com o Bluetooth ligado e cinza desligado, que abre a janela por cima do
+  Launcher. Os dois botões têm o mesmo contorno, visível só na seleção. O selo com o botão SELECT sob a engrenagem saiu.
+  Para cima passa primeiro por ele e depois pela engrenagem.
+- **Pacote e diagnóstico:** `python3-dbus` entra nas dependências do pacote, `bluez` entra como recomendado e
+  `fastpad-monitor --check` confere a presença do `python3-dbus`.
+
+- **Correção:** conectar um controle com o Remapear ou uma captura de botões abertos causava erro ao atualizar a lista de
+  controles.
+- **Versão de desenvolvimento identificada:** instalado de um commit que não é uma versão oficial, o programa mostra a branch e o
+  commit junto da versão (por exemplo, `1.1.0+sons.412.241e9e7`).
+
 ## 1.0.0
 Primeira versão estável: fecha as pendências da fase beta, sem funções novas, e o programa passa a se chamar FastPad. O
 formato da configuração não muda; os registros dos controles passam sozinhos à identidade nova (abaixo).

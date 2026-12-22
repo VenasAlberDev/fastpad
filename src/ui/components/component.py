@@ -25,6 +25,10 @@ class Component:
         """O que o botão A do controle, o Enter e o espaço fazem com o item em foco."""
         raise NotImplementedError(f"{type(self).__name__} não diz o que confirmar faz")
 
+    def adjust(self, _direction):
+        """Uma direção com o item em foco: True se ele a usou para mudar o próprio valor, e o foco então fica nele."""
+        return False
+
 
 def contains(widget, focus):
     """`focus` é o `widget` ou está dentro dele."""

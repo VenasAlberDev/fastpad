@@ -62,12 +62,14 @@ class GamepadsMixin:
         if path == self.device_path:
             self.device_path = None
             self._reset_pressed_buttons()
+            self.show_mouse_mode_state()
 
     def follow_gamepad(self, path):
         """O usuário passou a usar outro controle: o mapeamento e as legendas são os dele."""
         self.device_path = path
         self.device_fingerprint = self.reader.identity(path)
         self.button_mapping = button_mapping_for_device(self.config, self.device_fingerprint)
+        self.show_mouse_mode_state()
         self._reset_pressed_buttons()
         if self.input_tracker.mode == input_mode.GAMEPAD:
             self._on_input_mode_changed(input_mode.GAMEPAD)

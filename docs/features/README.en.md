@@ -11,13 +11,13 @@ version), at their request.
 ## Priority
 
 - [F1 · Monitors](monitores.en.md)
-- [F2 · Bluetooth](bluetooth.en.md)
+- [F2 · Bluetooth](bluetooth.en.md) (scanning, pairing, connection and battery already in 1.1.0; final screen and optional `PSM 17` workaround remain)
 - [F3 · Windows](janelas.en.md)
 
 ## Others
 
 - [F4 · All applications](todos-os-aplicativos.en.md)
-- [F5 · Mouse mode](modo-mouse.en.md)
+- [Mouse mode per program](modo-mouse-por-programa.en.md) (requested on 2026-12-22)
 - [F6 and F11 · Power, lock and login](energia-bloqueio-e-login.en.md) (login is certain)
 - [F13 · Virtual keyboard in any program](teclado-virtual-no-sistema.en.md)
 - [F7 · Sounds](sons.en.md)
@@ -29,6 +29,7 @@ version), at their request.
 - [F15 · Service without a window](servico-sem-janela.en.md) (a proposal, not a certainty)
 - [Find launchers](buscar-launchers.en.md) (a feature that exists, with no place on the screen)
 - [Welcome screen](tela-de-boas-vindas.en.md)
+- [Hints with drawn buttons](legendas-com-botoes.en.md) (requested on 2026-12-22)
 - [Focus returns to the last screen](foco-volta-a-ultima-tela.en.md) (requested in beta.13; to be designed with the
   developer)
 
@@ -47,7 +48,6 @@ Candidates for this survey (recalled by Claude, **nothing verified**):
 | Monitors (F1) | Cinnamon/Muffin display settings, `xrandr`, `autorandr` | Screen of options and automatic return |
 | Windows (F3) | X11 EWMH standard, supported by Muffin | Screen and shortcuts |
 | Applications (F4) | Gio and the `.desktop` categories | Navigation by categories |
-| Mouse mode (F5) | `uinput`; projects such as AntiMicroX | Decide between integrating and creating |
 | Power (F6) | systemd-logind, over D-Bus | Menu and confirmation |
 | CEC (F8) | libCEC | Only the integration |
 | Login (F11) | Nothing ready-made found | Own service |

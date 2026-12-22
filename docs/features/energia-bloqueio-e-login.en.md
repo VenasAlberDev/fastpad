@@ -15,7 +15,7 @@ Order approved by the developer on 2026-12-19:
    the controller into keyboard and mouse only on that screen.
    **Confirmed as a certainty on 2026-12-20**, for being very useful: the essential part is being able to type the
    password with the controller. Perhaps with a mouse pointer (mouse mode) only for that screen, without depending on the
-   full F5.
+   full mouse mode.
    Developer's requirements (2026-12-20):
    - light and fast;
    - steps aside after doing its job (the session started) and releases the controller;

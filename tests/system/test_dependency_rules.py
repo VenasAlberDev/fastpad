@@ -4,8 +4,8 @@ Aplicadas a todo o `src/`, cujos módulos são importados direto (`from input.ga
 verificador é provado contra uma árvore sintética com violações conhecidas.
 
 Camadas (pelo caminho dentro de `src/`):
-1. regras puras (`input/`, `config/schema.py`, `launcher/rules.py`): sem `gi`, `evdev`, `pyudev`,
-   `subprocess`, `fcntl` e sem tocar arquivos;
+1. regras puras (`input/`, `config/schema.py`, `launcher/rules.py`, `devices/bluetooth/rules.py`): sem `gi`,
+   `evdev`, `pyudev`, `dbus`, `subprocess`, `fcntl` e sem tocar arquivos;
 2. integração com o sistema (`devices/`, `system/`, `config/store.py`): sem `gi`;
 3. interface (`ui/`): sem `subprocess` e sem gravar arquivos;
 4. pontos de entrada (`monitor_main.py`, `config_main.py`): nenhum módulo os importa;
@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DIR = ROOT / "src"
 
-PURE_FORBIDDEN = {"gi", "evdev", "pyudev", "subprocess", "fcntl"}
+PURE_FORBIDDEN = {"gi", "evdev", "pyudev", "dbus", "subprocess", "fcntl"}
 FILE_READ_WRITE = {"read_text", "write_text", "read_bytes", "write_bytes", "mkdir", "unlink",
                    "rmdir", "touch", "rename"}
 FILE_WRITE = {"write_text", "write_bytes", "mkdir", "unlink", "rmdir", "touch", "rename"}
@@ -33,7 +33,7 @@ ENTRY_POINTS = {"monitor_main", "config_main"}
 ROOT_MODULES = ENTRY_POINTS | {"app_info", "diagnostics", "i18n", "logging_setup", "paths"}
 
 COMPONENT_WIDGETS = {"Button", "ToggleButton", "CheckButton", "RadioButton", "MenuButton", "Entry", "SearchEntry",
-                     "TreeView", "ComboBox", "ComboBoxText", "Dialog", "MessageDialog"}
+                     "TreeView", "ComboBox", "ComboBoxText", "Dialog", "MessageDialog", "Switch", "Scale"}
 
 
 def module_name(path: Path, package_dir: Path) -> str:
@@ -45,7 +45,7 @@ def module_name(path: Path, package_dir: Path) -> str:
 
 
 def layer(module: str) -> str | None:
-    if _top(module) == "input" or module in ("config.schema", "launcher.rules"):
+    if _top(module) == "input" or module in ("config.schema", "launcher.rules", "devices.bluetooth.rules"):
         return "pure"
     if _top(module) in ("devices", "system") or module == "config.store":
         return "system"
@@ -190,6 +190,7 @@ def test_verificador_aceita_um_pacote_que_segue_as_regras(tmp_path):
     package_dir = build(tmp_path, {
         "input/latch.py": "import math\nfrom config import schema\n",
         "config/schema.py": "import json\n",
+        "devices/bluetooth/rules.py": "from dataclasses import dataclass\n",
         "config/store.py": "import fcntl\nfrom pathlib import Path\nPath('x').write_text('y')\n",
         "devices/reader.py": "import evdev, pyudev, subprocess\n",
         "ui/gtk.py": "import gi\ngi.require_version('Gtk', '3.0')\nfrom gi.repository import Gdk, Gtk\n",
@@ -208,6 +209,7 @@ def test_verificador_acusa_cada_regra_quebrada(tmp_path):
         "input/latch.py": "import evdev\nfrom gi.repository import Gtk\nopen('x')\n",
         "launcher/rules.py": "import subprocess\nfrom pathlib import Path\nPath('x').read_text()\n",
         "config/schema.py": "import fcntl\n",
+        "devices/bluetooth/rules.py": "import dbus\nPath('x').read_text()\n",
         "system/power.py": "import gi\nimport controller_launcher\n",
         "ui/config/editor.py": "import subprocess\nopen('x', 'w')\n"
                                "from ui.launcher import window\n",
@@ -229,6 +231,8 @@ def test_verificador_acusa_cada_regra_quebrada(tmp_path):
         "launcher.rules: regra pura importa subprocess",
         "launcher.rules: regra pura toca arquivo (read_text()",
         "config.schema: regra pura importa fcntl",
+        "devices.bluetooth.rules: regra pura importa dbus",
+        "devices.bluetooth.rules: regra pura toca arquivo (read_text()",
         "system.power: integração com o sistema importa gi",
         "system.power: importa o nome antigo controller_launcher",
         "ui.config.editor: interface abre subprocesso diretamente",

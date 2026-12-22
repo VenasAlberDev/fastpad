@@ -40,6 +40,13 @@ def run_diagnostics():
                 "session."))
 
     try:
+        import dbus
+        assert dbus.Interface is not None
+        print(_("[OK] python3-dbus available (Bluetooth window)."))
+    except Exception:
+        print(_("[WARNING] python3-dbus is not installed: the Bluetooth window will not work."))
+
+    try:
         context = pyudev.Context()
         print(_("[OK] udev/netlink access initialized."))
     except Exception as exc:

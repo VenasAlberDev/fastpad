@@ -4,7 +4,7 @@
 
 No modo mouse, entrar num campo de texto de qualquer programa abre o teclado virtual.
 
-Pedido de 2026-12-19, para o controle ter uso fora do launcher. Depende do [modo mouse (F5)](modo-mouse.md). Exemplos do desenvolvedor: um
+Pedido de 2026-12-19, para o controle ter uso fora do launcher. Depende do [modo mouse](../user/referencia.md#modo-mouse). Exemplos do desenvolvedor: um
 campo de texto no Firefox e renomear um arquivo no Nemo.
 
 - **Preferência:** solução integrada ao sistema, em que o teclado **aparece sozinho** ao entrar num campo de texto.
