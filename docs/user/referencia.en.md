@@ -124,7 +124,8 @@ The editor of an application, opened by Add option, Edit or by Y in the Launcher
 | Launch when any controller is connected | when a controller connects, the Launcher opens already launching this application | `autostart_on_connect`, with `autostart_devices` empty |
 | Launch automatically when connected (table) | the same, only for the checked controllers | `autostart_on_connect` and `autostart_devices` (identifiers) |
 
-Cancel discards; Save saves. The first application on the list with automatic launch for that controller is the one
+Cancel discards; Save saves. Going back (B, X or Esc) with unsaved changes asks first: Keep editing, Discard or Save; the
+same goes for Remap and the mouse mode windows. The first application on the list with automatic launch for that controller is the one
 that opens.
 
 **An application's own shortcut:** opens the application (or brings its window to the front) from anywhere, without

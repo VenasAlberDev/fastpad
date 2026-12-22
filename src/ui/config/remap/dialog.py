@@ -239,6 +239,7 @@ class RemapDialogMixin:
     def prepare_remap_dialog(self, focus_function=None):
         """Monta e mostra o Remapear (sem executar o laço). `focus_function` é uma chave da grade."""
         dialog = self.build_remap_dialog()
+        self.watch_unsaved(dialog, lambda: (self.remap_draft, self.pad_combo_draft, self.keyboard_draft, self.hotkey_draft))
         self.active_remap_dialog = dialog
         self.active_app_dialog = dialog
         dialog.connect("key-press-event", self.on_keyboard_key)

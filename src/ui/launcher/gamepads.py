@@ -19,7 +19,8 @@ class GamepadsMixin:
     def start_gamepads(self):
         """Lê o controle que abriu o Launcher, já, e os outros quando a varredura terminar."""
         self.reader = GamepadGroup(self.process_event, GLib.idle_add,
-                                   on_lost=self.on_gamepad_lost, on_found=self.on_gamepad_found)
+                                   on_lost=self.on_gamepad_lost, on_found=self.update_pad_focus,
+                                   on_grabbed=self.update_pad_focus)
         if self.window.is_active():
             self._set_device_grabbed(True)
         if self.device_path:
@@ -54,7 +55,8 @@ class GamepadsMixin:
         if self.reader is not None:
             self.reader.stop()
 
-    def on_gamepad_found(self):
+    def update_pad_focus(self):
+        """Há controle novo, ou um foi capturado com atraso: o Launcher em foco passa a obedecer a ele."""
         if not self.closed and self.window.is_active():
             self.window_has_focus = self.device_grabbed
 

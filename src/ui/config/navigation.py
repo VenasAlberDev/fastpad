@@ -1,6 +1,7 @@
 """Navegação pelo controle e pelo teclado: foco, janela ativa e leitura exclusiva do controle."""
 from __future__ import annotations
 
+import copy
 import logging
 import time
 
@@ -13,6 +14,7 @@ from input.gamepad import PadShortcut
 from input.keyboard import key_label
 from ui.common.button_labels import friendly_button_label
 from ui.components.component import Component
+from ui.components.dialog import MessageDialog
 from ui.components.table import Table
 from ui.config.remap.capture import COMBO_CAPTURES
 from ui.gtk import Gdk, GLib, Gtk
@@ -294,7 +296,27 @@ class NavigationMixin:
             # B sai direto (0.10.21): salva e volta ao Launcher, sem a etapa de "desselecionar".
             self.open_launcher()
         elif isinstance(window, Gtk.Dialog):
-            window.response(Gtk.ResponseType.CANCEL)
+            unsaved = getattr(window, "unsaved", None)
+            response = self.ask_unsaved(window) if unsaved is not None and unsaved() else Gtk.ResponseType.CANCEL
+            if response is not None:
+                window.response(response)
+
+    def ask_unsaved(self, window):
+        """Voltar com mudança por salvar: a resposta a dar à janela, ou None para continuar nela."""
+        answer = MessageDialog(
+            window, _("Save the changes?"), _("The changes in this window have not been saved yet."),
+            ((_("Keep editing"), Gtk.ResponseType.CANCEL), (_("Discard"), Gtk.ResponseType.REJECT),
+             (_("Save"), Gtk.ResponseType.OK)),
+            track=self._track_navigation_window, kind=Gtk.MessageType.QUESTION).ask()
+        return {Gtk.ResponseType.OK: Gtk.ResponseType.OK,
+                Gtk.ResponseType.REJECT: Gtk.ResponseType.CANCEL}.get(answer)
+
+    @staticmethod
+    def watch_unsaved(dialog, current, unsaved=False):
+        """Voltar pergunta antes de fechar `dialog` se `current()` não for mais o de agora, ou se já há mudança por gravar
+        (`unsaved`)."""
+        initial = copy.deepcopy(current())
+        dialog.unsaved = lambda: unsaved or current() != initial
 
     def dispatch_navigation(self, action, value=None):
         if action == "move":

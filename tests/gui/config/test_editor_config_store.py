@@ -249,10 +249,11 @@ class NaoConsegueGravar(EditorBase):
         editor.initial_edit_index = 0
         edited = {"name": "Um", "command": "/bin/novo", "arguments": "", "icon": "", "autostart_on_connect": False,
                   "autostart_devices": []}
-        shown, warnings = [], []
+        shown, warnings, pending = [], [], []
 
-        def dialog(values, _details, direct):
+        def dialog(values, _details, direct, unsaved):
             shown.append(values[1])
+            pending.append(unsaved)
             if len(shown) == 2:
                 FOLDER.chmod(0o755)         # o usuário resolveu o problema e confirma de novo
             return edited
@@ -262,6 +263,7 @@ class NaoConsegueGravar(EditorBase):
                 mock.patch.object(editor, "warn_not_saved", lambda: warnings.append(editor.save_error), create=True):
             editor.open_initial_app_editor()
         self.assertEqual(shown, ["/bin/true", "/bin/novo"])
+        self.assertEqual(pending, [False, True], "o que voltou à tela não está gravado: B pergunta")
         self.assertEqual(len(warnings), 1)
         self.assertEqual(stored()["applications"][0]["command"], "/bin/novo")
 

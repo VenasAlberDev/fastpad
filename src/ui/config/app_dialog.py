@@ -13,7 +13,7 @@ from ui.common.dialogs import UI_GAP_M, UI_GAP_XS
 from ui.common.installed_programs import read_installed_programs
 from ui.components.button import Button
 from ui.components.check_option import CheckOption
-from ui.components.dialog import Dialog
+from ui.components.dialog import Dialog, MessageDialog
 from ui.components.table import Column, Table
 from ui.components.text_field import TextField
 from ui.config.icon_picker import IconPicker
@@ -260,7 +260,8 @@ class AppDialogMixin:
         dialog.navigation_links = {(fields[1], "up"): fields[0]}
         return dialog
 
-    def app_dialog(self, values=None, details=None, direct=False):
+    def app_dialog(self, values=None, details=None, direct=False, unsaved=False):
+        """Mostra o editor e devolve o que salvar, ou None. `unsaved`: `values` e `details` já são mudança por gravar."""
         dialog = self.build_app_dialog(values, details, direct)
         parts = dialog.app_dialog_parts
         fields, icon_path = parts["fields"], parts["icon_path"]
@@ -270,23 +271,31 @@ class AppDialogMixin:
         if direct:
             # 0.11.1: aberto a partir do Launcher (outro processo, "keep above"): a janela nasce atrás.
             dialog.set_keep_above(True)
-        dialog.show_all()
-        fields[0].grab_focus()
-        if direct:
-            self.bring_to_front(dialog)
-        result = dialog.run()
-        result_values = [entry.get_text().strip() for entry in fields]
-        returned = None
-        if result == Gtk.ResponseType.OK:
+
+        def current():
             devices = parts["selected_devices"]()
-            returned = {
-                "name": result_values[0], "command": result_values[1], "arguments": result_values[2],
-                "icon": icon_path[0],
+            name, command, arguments = (entry.get_text().strip() for entry in fields)
+            return {
+                "name": name, "command": command, "arguments": arguments, "icon": icon_path[0],
                 # qualquer controle OU controles específicos (as duas opções são exclusivas na tela)
                 "autostart_on_connect": parts["autostart"].get_active() or bool(devices),
                 "autostart_devices": devices,
                 "shortcut_keys": parts["shortcuts"]["keys"], "shortcut_buttons": parts["shortcuts"]["buttons"],
             }
+        self.watch_unsaved(dialog, current, unsaved)
+        dialog.show_all()
+        fields[0].grab_focus()
+        if direct:
+            self.bring_to_front(dialog)
+        returned = None
+        while returned is None and dialog.run() == Gtk.ResponseType.OK:
+            missing = next((field for field in fields[:2] if not field.get_text().strip()), None)
+            if missing is None:
+                returned = current()
+            else:
+                MessageDialog(dialog, _("Fill in the display name and the command."),
+                              track=self._track_navigation_window).ask()
+                missing.grab_focus()
         dialog.destroy()
         self.app_shortcut_draft = None
         self.active_app_dialog = None

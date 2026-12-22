@@ -121,7 +121,8 @@ Editor de um aplicativo, aberto por Adicionar opção, Editar ou pelo Y no Launc
 | Iniciar quando qualquer controle for conectado | ao conectar um controle, o Launcher abre já iniciando este aplicativo | `autostart_on_connect`, com `autostart_devices` vazio |
 | Iniciar automaticamente quando conectado (tabela) | o mesmo, só para os controles marcados | `autostart_on_connect` e `autostart_devices` (identificadores) |
 
-Cancelar descarta; Salvar grava. O primeiro aplicativo da lista com início automático para aquele controle é o que abre.
+Cancelar descarta; Salvar grava. Voltar (B, X ou Esc) com mudanças por salvar pergunta antes: Continuar editando, Descartar
+ou Salvar; vale também no Remapear e nas janelas do modo mouse. O primeiro aplicativo da lista com início automático para aquele controle é o que abre.
 
 **Atalho próprio de um aplicativo:** abre o aplicativo (ou traz a janela dele para a frente) de qualquer lugar, sem passar
 pelo Launcher e sem confirmação. No teclado, uma combinação com ao menos uma tecla que não seja Ctrl, Alt, Shift ou Super (uma

@@ -2,6 +2,17 @@
 
 [Português](CHANGELOG.md)
 
+## 1.1.1
+Fixes from testing 1.1.0 with the controllers. The configuration format does not change.
+- **Going back with unsaved changes asks before closing:** B, X or Esc in the application editor, in Remap and in the mouse
+  mode windows discarded the changes without warning. Now they offer Keep editing, Discard or Save. With no change, the
+  window closes right away; the Cancel button still discards.
+- **Window that sometimes opened without responding to the controller:** when a screen opened over the Launcher (the
+  Bluetooth window, for example), it could ask for the controller before the Launcher released it and be left without it.
+  Now it keeps trying until it succeeds.
+- **Saving an application without a name or a command** warns and keeps the editor open; before, it closed and lost the
+  changes.
+
 ## 1.1.0
 The controller can now work as a mouse in any program, and Bluetooth devices are managed without a mouse (by keyboard or
 another connected controller), with battery level readout. The configuration format does not change.

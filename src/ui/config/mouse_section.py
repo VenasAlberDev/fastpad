@@ -129,6 +129,7 @@ class MouseSectionMixin:
         footer.pack_start(dialog.reset, False, False, 0)
         content.pack_start(footer, False, False, 0)
         self._set_mouse_actions(dialog, dialog.actions)
+        self.watch_unsaved(dialog, lambda: dialog.actions)
         dialog.connect("key-press-event", self.on_keyboard_key)
         return dialog
 
@@ -195,6 +196,7 @@ class MouseSectionMixin:
         dialog.choice.set_active(KEYS_INDEX if draft["keys"] else COMMAND_INDEX if dialog.command.get_text()
                                  else fixed.index(action))
         refresh()
+        self.watch_unsaved(dialog, lambda: self.chosen_mouse_action(dialog)[0])
         dialog.connect("key-press-event", self.on_keyboard_key)
         return dialog
 

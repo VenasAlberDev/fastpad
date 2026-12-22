@@ -986,7 +986,7 @@ msgstr "Removido da lista"
 msgid "Configure launcher entry"
 msgstr "Configurar iniciador"
 
-#: src/ui/config/app_dialog.py src/ui/config/mouse_section.py src/ui/config/remap/dialog.py
+#: src/ui/config/app_dialog.py src/ui/config/mouse_section.py src/ui/config/navigation.py src/ui/config/remap/dialog.py
 msgid "Save"
 msgstr "Salvar"
 
@@ -1025,6 +1025,10 @@ msgstr "Iniciar automaticamente quando conectado"
 #: src/ui/config/app_dialog.py
 msgid "No known controller: connect a controller"
 msgstr "Nenhum controle conhecido: conecte um controle"
+
+#: src/ui/config/app_dialog.py
+msgid "Fill in the display name and the command."
+msgstr "Preencha o nome exibido e o comando."
 
 #: src/ui/config/app_shortcuts.py
 msgid "NONE"
@@ -1494,6 +1498,22 @@ msgstr "{key}: Remover"
 #, python-brace-format
 msgid "{key}: Edit"
 msgstr "{key}: Editar"
+
+#: src/ui/config/navigation.py
+msgid "Save the changes?"
+msgstr "Salvar as mudanças?"
+
+#: src/ui/config/navigation.py
+msgid "The changes in this window have not been saved yet."
+msgstr "As mudanças desta janela ainda não foram salvas."
+
+#: src/ui/config/navigation.py
+msgid "Keep editing"
+msgstr "Continuar editando"
+
+#: src/ui/config/navigation.py
+msgid "Discard"
+msgstr "Descartar"
 
 #: src/ui/config/navigation.py
 msgid "Controller reading interrupted"

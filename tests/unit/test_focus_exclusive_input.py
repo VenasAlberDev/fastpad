@@ -1,11 +1,13 @@
 """Captura exclusiva do controle pelo Launcher: só com o foco, e nada é entregue sem ele (0.10.5)."""
 from pathlib import Path
 import sys
+import time
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from pad_support import make_reader
+from pad_support import FakePad, make_reader
 from input.gamepad import PadShortcut, set_exclusive_device_grab
 from ui.launcher.window import ControllerDialog
 
@@ -92,6 +94,33 @@ def test_launcher_fails_closed_when_exclusive_grab_cannot_be_acquired():
     dialog.on_window_focus_in()
     assert dialog.device_grabbed is False
     assert dialog.window_has_focus is False
+
+
+def test_launcher_obeys_the_controller_once_a_late_grab_succeeds():
+    dialog = ControllerDialog.__new__(ControllerDialog)
+    dialog.window = StubWindow()
+    dialog.window.is_active = lambda: True
+    dialog.keyboard_grabbed = False
+    device = FakePad()
+    grab, device.grab = device.grab, mock.Mock(side_effect=OSError(16, "busy"))
+    dialog.device_path = dialog.hotplug = None
+    dialog.closed = False
+    dialog.mode = "picker"
+    dialog.watch_gamepads = lambda: None
+    with mock.patch("ui.launcher.gamepads.GLib.idle_add", lambda call, *args: call(*args)), \
+            mock.patch("evdev.InputDevice", lambda _path: device):
+        dialog.start_gamepads()
+        dialog.reader.open("/dev/input/event-test")
+        try:
+            dialog.on_window_focus_in()
+            assert dialog.window_has_focus is False
+            device.grab = grab
+            end = time.monotonic() + 2
+            while not dialog.window_has_focus and time.monotonic() < end:
+                time.sleep(0.01)
+            assert dialog.window_has_focus is True
+        finally:
+            dialog.stop_gamepads()
 
 
 def test_launcher_does_not_dispatch_controller_events_without_window_focus():

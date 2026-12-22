@@ -132,6 +132,80 @@ def test_falha_ao_soltar_mantem_o_estado_para_tentar_de_novo():
     reader.stop()
 
 
+def busy(pad):
+    """Outro programa segura o controle: `grab` falha até chamar o que esta função devolve."""
+    grab, pad.grab = pad.grab, lambda: (_ for _ in ()).throw(OSError(16, "Device or resource busy"))
+    return lambda: setattr(pad, "grab", grab)
+
+
+def test_captura_recusada_e_repetida_ate_o_outro_programa_soltar():
+    """Log real de 2026-12-22: o Launcher soltou o controle 14 ms depois de a janela Bluetooth pedi-lo, e ela ficou
+    aberta, em foco, sem responder a ele."""
+    items = []
+    reader, pad = make_reader(items.append)
+    release = busy(pad)
+    reader.start()
+    try:
+        assert reader.set_grabbed(True) is False
+        pad.press(304)
+        time.sleep(0.15)
+        assert items == [] and not reader.grabbed
+        release()
+        assert wait(lambda: reader.grabbed) and pad.grabbed
+        pad.press(305)
+        assert wait(lambda: len(items) == 2)
+        assert [(item.code, item.value) for item in items] == [(305, 1), (305, 0)]
+    finally:
+        reader.stop()
+
+
+def test_captura_e_repetida_mesmo_com_o_analogico_em_movimento():
+    """Sem silêncio do controle, a releitura periódica não acontece: a repetição não pode depender dela."""
+    reader, pad = make_reader()
+    release = busy(pad)
+    reader.start()
+    try:
+        reader.set_grabbed(True)
+        release()
+        end = time.monotonic() + 0.6
+        while time.monotonic() < end and not reader.grabbed:
+            pad.move(X, int(time.monotonic() * 1000) % 2000)
+            time.sleep(0.005)
+        assert reader.grabbed
+    finally:
+        reader.stop()
+
+
+def test_captura_atrasada_avisa_a_tela():
+    from devices.gamepad_group import GamepadGroup
+    pad, told = FakePad(), []
+    release = busy(pad)
+    group = GamepadGroup(lambda _item: None, lambda call, *args: call(*args), on_grabbed=lambda: told.append(group.grabbed))
+    with mock.patch("evdev.InputDevice", lambda _path: pad):
+        group.open(pad.path)
+    try:
+        assert group.set_grabbed(True) is False and told == []
+        release()
+        assert wait(lambda: told)
+        assert told == [True]
+    finally:
+        group.stop()
+
+
+def test_captura_recusada_nao_e_repetida_depois_de_a_tela_perder_o_foco():
+    reader, pad = make_reader()
+    release = busy(pad)
+    reader.start()
+    try:
+        reader.set_grabbed(True)
+        reader.set_grabbed(False)
+        release()
+        time.sleep(0.2)
+        assert not reader.grabbed and pad.calls == []
+    finally:
+        reader.stop()
+
+
 def test_desconexao_avisa_uma_vez_e_parar_depois_nao_falha(reading):
     reader, pad, _items = reading
     errors = []

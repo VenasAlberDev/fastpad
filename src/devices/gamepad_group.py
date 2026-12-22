@@ -27,13 +27,15 @@ def _deliberate(event) -> bool:
 
 
 class GamepadGroup:
-    def __init__(self, deliver, call_soon, on_lost=None, on_found=None):
+    def __init__(self, deliver, call_soon, on_lost=None, on_found=None, on_grabbed=None):
         """`deliver(entrada)` recebe `PadInput` com o `path` de origem, na thread principal. `on_lost(path, exc)`: um
-        controle parou de responder; `on_found()`: outro passou a ser lido."""
+        controle parou de responder; `on_found()`: outro passou a ser lido; `on_grabbed()`: um controle que outro
+        programa segurava foi capturado depois de `set_grabbed` ter voltado."""
         self._deliver = deliver
         self._call_soon = call_soon
         self._on_lost = on_lost
         self._on_found = on_found
+        self._on_grabbed = on_grabbed
         self._readers = {}              # nó -> GamepadReader
         self._identities = {}           # nó -> identificador do controle
         self._wanted = False            # a tela quer a captura: vale também para quem chegar depois
@@ -66,7 +68,8 @@ class GamepadGroup:
         """Passa a ler o controle (OSError se não der). O primeiro aberto é o que está em uso."""
         reader = GamepadReader(
             path, deliver=lambda event: self._call_soon(self._deliver, event._replace(path=path)),
-            on_error=lambda exc: self._call_soon(self._lost, path, reader, exc))
+            on_error=lambda exc: self._call_soon(self._lost, path, reader, exc),
+            on_late_grab=lambda: self._call_soon(self._grabbed_late))
         if self._wanted:
             reader.set_grabbed(True)
         self._readers[path] = reader
@@ -133,6 +136,10 @@ class GamepadGroup:
         self.active = path
         self._held.clear()
         self._last_use = float("-inf")
+
+    def _grabbed_late(self):
+        if not self._stopped and self._on_grabbed is not None:
+            self._on_grabbed()
 
     def _lost(self, path, reader, exc):
         if self._stopped or self._readers.get(path) is not reader:

@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.en.md)
 
+## 1.1.1
+Correções do teste da 1.1.0 com os controles. O formato da configuração não muda.
+- **Voltar com mudanças por salvar pergunta antes de fechar:** B, X ou Esc no editor de aplicativo, no Remapear e nas
+  janelas do modo mouse descartavam as mudanças sem avisar. Agora oferecem Continuar editando, Descartar ou Salvar. Sem
+  mudança, a janela fecha direto; o botão Cancelar continua descartando.
+- **Janela que às vezes abria sem responder ao controle:** ao abrir uma tela por cima do Launcher (a janela Bluetooth, por
+  exemplo), ela podia pedir o controle antes de o Launcher soltá-lo e ficar sem ele. Agora insiste até conseguir.
+- **Salvar um aplicativo sem nome ou sem comando** avisa e mantém o editor aberto; antes, ele fechava e perdia as mudanças.
+
 ## 1.1.0
 O controle passa a funcionar como mouse em qualquer programa, e os dispositivos Bluetooth são gerenciados sem usar o mouse
 (pelo teclado ou por outro controle conectado), com leitura de bateria. O formato da configuração não muda.

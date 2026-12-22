@@ -128,13 +128,15 @@ class AppsSectionMixin:
         if index is None or not (0 <= index < len(self.store)):
             self.win.destroy()
             return GLib.SOURCE_REMOVE
+        unsaved = False
         while True:
             details = self._app_details(index)
-            result = self.app_dialog(tuple(self.store[index][:3]), details, direct=True)
+            result = self.app_dialog(tuple(self.store[index][:3]), details, direct=True, unsaved=unsaved)
             if not self._apply_app_dialog_values(index, result) or self.persist_changes():
                 break
             # A janela fecharia junto com o aviso: volta ao editor com o que foi digitado.
             self.warn_not_saved()
+            unsaved = True
         self.win.destroy()
         return GLib.SOURCE_REMOVE
 

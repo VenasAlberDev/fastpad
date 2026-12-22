@@ -51,15 +51,19 @@ class PadInput(NamedTuple):
 
 
 class GamepadReader:
-    def __init__(self, path, deliver, on_error=None):
-        """Abre o dispositivo (OSError se não der). `on_error(exc)`, na thread leitora: a leitura parou sozinha."""
+    def __init__(self, path, deliver, on_error=None, on_late_grab=None):
+        """Abre o dispositivo (OSError se não der). `on_error(exc)`, na thread leitora: a leitura parou sozinha;
+        `on_late_grab()`, também nela: a captura antes recusada foi conseguida."""
         import evdev
         self.path = path
         self.device = evdev.InputDevice(path)
         self.driver = input_driver(path)        # X e Y chegam na posição do controle de referência
         self.grabbed = False
+        self._wanted = False                    # a captura pedida; recusada, a thread leitora insiste
+        self._grab_lock = threading.Lock()
         self._deliver = deliver
         self._on_error = on_error
+        self._on_late_grab = on_late_grab
         self._latches = {}
         self._hats = {}
         self._sent = {}             # última posição entregue de cada analógico
@@ -101,8 +105,15 @@ class GamepadReader:
         return {code: latch.last_normalized for code, latch in self._latches.items()}
 
     def set_grabbed(self, enabled) -> bool:
-        """Pede ou solta a captura exclusiva e devolve o estado em que ficou."""
-        enabled = bool(enabled)
+        """Pede ou solta a captura exclusiva e devolve o estado em que ficou.
+
+        Recusada porque outro programa segura o controle, ela é pedida de novo até sair ou deixar de ser querida: ao
+        trocar de tela, a que fecha pode soltar o controle depois de a que abre ter pedido."""
+        with self._grab_lock:
+            self._wanted = bool(enabled)
+            return self._change_grab(self._wanted)
+
+    def _change_grab(self, enabled) -> bool:
         if enabled == self.grabbed or self._stop.is_set():
             return self.grabbed
         if set_exclusive_device_grab(self.device, enabled):
@@ -137,12 +148,26 @@ class GamepadReader:
             os.close(self._wake_write)
 
     # --- thread leitora -------------------------------------------------------------------------------------
+    def _retry_grab(self):
+        with self._grab_lock:
+            if not self._wanted or self.grabbed or self._stop.is_set() \
+                    or not set_exclusive_device_grab(self.device, True):
+                return
+            self.grabbed = True
+        LOG.info("Exclusive controller grab on, after another process released it (%s)", self.path)
+        if self._on_late_grab is not None:
+            self._on_late_grab()
+
     def _run(self):
+        retry_at = 0.0
         try:
             while not self._stop.is_set():
                 ready, _, _ = select.select([self.device.fd, self._wake_read], [], [], POLL_SECONDS)
                 if self._stop.is_set():
                     return
+                if self._wanted and not self.grabbed and time.monotonic() >= retry_at:
+                    self._retry_grab()
+                    retry_at = time.monotonic() + POLL_SECONDS
                 if not ready:
                     if self.grabbed:
                         self._poll_axes()
