@@ -179,6 +179,39 @@ treeview.view header button {
     border-width: 0 1px 1px 0; border-color: @app_header_border; border-radius: 0; min-height: 38px; padding: 8px 6px;
 }
 
+/* === Tipo: tabela com botões nas linhas (categorias) ====================================================== */
+
+.row-table { background-color: @app_list_background; border: 1px solid @app_list_border; border-radius: 8px; }
+.row-table scrolledwindow { background-color: transparent; border: 0; border-radius: 0; }
+.table-header {
+    background-color: @app_control_background; border-bottom: 1px solid @app_header_border;
+    border-radius: 7px 7px 0 0; min-height: 38px;
+}
+.table-header label { color: @app_text_control; }
+.table-row { border-bottom: 1px solid @app_section_border; }
+.table-row label { color: @app_text_control; transition: opacity 150ms ease-out; }
+.table-row:last-child { border-bottom: 0; }
+/* A que está mudando de lugar passa por cima da vizinha. */
+.table-row.moving { background-color: @app_row_inactive; }
+.table-footer { border-top: 1px solid @app_section_border; padding: 7px 0; }
+/* Só o desenho; o de remover e o de adicionar têm borda. */
+.row-button, .bare-button { min-width: 34px; min-height: 34px; padding: 0; transition: opacity 150ms ease-out; }
+.row-button { border-width: 1px; }
+button.row-button:focus { background-color: @app_row_selected; }
+/* O olho, o de editar e as setas nunca têm borda: o foco é só o fundo, mais forte. */
+button.bare-button { background-color: transparent; border-color: transparent; }
+button.bare-button:hover { background-color: @app_button_hover; }
+button.bare-button:focus { background-color: @app_row_selected; }
+/* O de editar, junto do nome, e as setas, encostadas uma na outra: mais estreitos. */
+.tight-button { min-width: 24px; }
+.arrow-button { min-width: 20px; }
+/* A seta que não serve ali: a do topo para cima, a do fundo para baixo. */
+button.arrow-button:disabled { background-color: transparent; border-color: transparent; color: @app_text_disabled; opacity: 0.4; }
+/* Categoria oculta: a linha desbota, menos o botão em uso. */
+.dimmed label { opacity: 0.42; }
+.dimmed button { opacity: 0.55; }
+.dimmed button:hover, .dimmed button:focus { opacity: 1; }
+
 /* === Tipo: seção ========================================================================================= */
 
 .settings-section {

@@ -19,6 +19,7 @@ from input import mode as inputmode
 from input.gamepad import PadShortcut, normalize_pad_combo
 from system import instance
 from system.desktop import detect as detect_desktop
+from system.sounds import PLAYER
 from ui.common import app_identity, theme, timers
 from ui.common.dialogs import UI_GAP_L, UI_GAP_S, install_window_title_bar
 from ui.common.focus_navigator import FocusNavigator
@@ -32,6 +33,7 @@ from ui.config.app_dialog import AppDialogMixin
 from ui.config.app_shortcuts import AppShortcutsMixin
 from ui.config.apps_section import AppsSectionMixin
 from ui.config.behavior_section import BehaviorSectionMixin
+from ui.config.categories_section import CategoriesSectionMixin
 from ui.config.devices_section import DevicesSectionMixin
 from ui.config.help_dialog import HelpDialogMixin
 from ui.config.launcher_search import LauncherSearchMixin
@@ -41,6 +43,7 @@ from ui.config.onscreen_keyboard import OnScreenKeyboardMixin
 from ui.config.remap.capture import CaptureMixin
 from ui.config.remap.dialog import RemapDialogMixin
 from ui.config.scrolling import ScrollingMixin
+from ui.config.sounds_section import SoundsSectionMixin
 from ui.gtk import Gdk, GLib, Gtk, Pango
 
 LOG = logging.getLogger("fastpad.config")
@@ -48,8 +51,9 @@ LOG = logging.getLogger("fastpad.config")
 
 class Editor(
     ActionsSectionMixin, AppDialogMixin, AppShortcutsMixin, AppsSectionMixin, BehaviorSectionMixin,
-    CaptureMixin, DevicesSectionMixin, HelpDialogMixin, LauncherSearchMixin, MouseSectionMixin,
+    CaptureMixin, CategoriesSectionMixin, DevicesSectionMixin, HelpDialogMixin, LauncherSearchMixin, MouseSectionMixin,
     NavigationMixin, OnScreenKeyboardMixin, RemapDialogMixin, ScrollingMixin,
+    SoundsSectionMixin,
 ):
     # Modo de entrada compartilhado com o Launcher (ver input/mode.py). O atributo
     # keyboard_mouse_active continua existindo como propriedade sobre o rastreador.
@@ -123,6 +127,9 @@ class Editor(
         self.nav_stop = threading.Event()
         self.right_scroll_velocity = 0.0
         self.right_scroll_source = None
+        self.scroll_travel = 0.0                # pixels rolados desde o último som, e quando ele foi
+        self.scroll_sounded = 0.0
+        self.scroll_position = 0.0              # onde a página estava na última mudança
         self.device_store = None
         self.device_view = None
         self.connected_device_cache = []
@@ -186,6 +193,8 @@ class Editor(
         settings_scroll.set_kinetic_scrolling(True)
         settings_scroll.set_overlay_scrolling(False)
         settings_scroll.connect("scroll-event", self.on_settings_scroll)
+        settings_scroll.get_vadjustment().connect("changed", self.on_page_resized)
+        settings_scroll.get_vadjustment().connect("value-changed", self.on_page_moved)
         settings_scroll.get_style_context().add_class("settings-scroll")
         settings_scroll.set_min_content_height(1)
         settings_scroll.set_margin_bottom(0)
@@ -205,7 +214,9 @@ class Editor(
         viewport.set_focus_hadjustment(Gtk.Adjustment())
 
         self._build_apps_section(root)
+        self._build_categories_section(root)
         self._build_behavior_section(root)
+        self._build_sounds_section(root)
         self._build_devices_section(root)
         self._build_mouse_section(root)
         self._build_actions_section(root)
@@ -224,7 +235,9 @@ class Editor(
         bottom.pack_end(self.close_button, False, False, 0)
         outer.pack_end(bottom, False, False, 0)
         # De Remapear, no canto, desce-se ao alto da cruz de setas.
-        self.win.navigation_links = {(self.remap_button, "down"): self.button_action_key_labels["dpad_up"]}
+        # Do primeiro olho sobe-se ao botão acima dele: a moldura da tabela, 1 px para dentro, levaria ao do meio.
+        self.win.navigation_links = {(self.remap_button, "down"): self.button_action_key_labels["dpad_up"],
+                                     (self.category_table.rows[0].eye, "up"): self.action_buttons[0]}
         self.refresh_combo()
         # "set-focus" chega antes de o foco mudar: a legenda lê o foco novo depois.
         on_focus_moved(self.win, lambda _focus: GLib.idle_add(self.update_table_hint))
@@ -247,10 +260,23 @@ class Editor(
             if len(self.store):
                 self.view.set_cursor(Gtk.TreePath.new_from_indices([0]))
         self.start_controller_navigation()
+        PLAYER.configure(self.data)         # só agora: montar a tela não faz som
+        self.closing_sounded = self.direct_edit_mode        # nesse modo, quem abre e fecha é o diálogo
+        if not self.direct_edit_mode and focus is None:
+            self._sound_when_drawn()
         if self.initial_edit_index is not None:
             GLib.idle_add(self.open_initial_app_editor)
         elif self.initial_bluetooth:
             GLib.idle_add(self.open_initial_bluetooth)
+
+    def _sound_when_drawn(self):
+        """O som de abrir, o mesmo do Launcher, sai com o primeiro desenho da janela: pedido ao montá-la, vinha bem antes
+        de ela aparecer."""
+        def drawn(window, _cairo):
+            window.disconnect(handler)
+            PLAYER.play("launcher_open")
+            return False
+        handler = self.win.connect_after("draw", drawn)
 
     def set_header_controls_visible(self, visible):
         """Show titlebar controls only during mouse interaction, keeping geometry reserved."""
@@ -265,6 +291,8 @@ class Editor(
     def on_destroy(self, *_):
         started = time.monotonic()
         LOG.info("CLOSE config destroy begin nav_device=%s grabbed=%s", self.nav_path, self.nav_device_grabbed)
+        if not self.closing_sounded and not self.restart_for_language:
+            PLAYER.play("launcher_close")
         self.device_scan_shutdown = True
         app_identity.set_tooltips_enabled(Gtk, True)
         self.nav_stop.set()
@@ -310,6 +338,8 @@ class Editor(
             "debug_logging": self.debug.get_active(),
             "language": self.selected_language(),
             "applications": apps,
+            "launcher_tabs": self.collect_categories(),
+            "hidden_categories": self.collect_hidden_categories(),
             "default_application": apps[index]["name"] if apps else "",
             "autolaunch_devices": [
                 {"id": row[2], "name": row[1]}
@@ -325,6 +355,7 @@ class Editor(
             "launcher_pad_combo": list(self.launcher_pad_combo),
             "keyboard_mapping": dict(self.keyboard_mapping),
             **self.collect_mouse_config(),
+            **self.collect_sounds_config(),
             "button_mappings": {
                 str(device_id): normalize_button_mapping(mapping)
                 for device_id, mapping in (self.data.get("button_mappings", {}) or {}).items()
@@ -349,6 +380,7 @@ class Editor(
             LOG.exception("Could not save the configuration")
             self.save_error = _("Could not save the settings: {error}.").format(error=exc.strerror or exc)
             self.status.set_text(self.save_error)
+            PLAYER.play("error")
             return False
         self.save_error = ""
         return True
@@ -368,6 +400,8 @@ class Editor(
         if return_code is None:
             self.win.destroy()
             return GLib.SOURCE_REMOVE
+        PLAYER.play("error")
+        self.closing_sounded = False
         instance.reacquire_config_window_lock()
         self.closed_by_shortcut = False         # a janela continua aberta: o atalho volta a valer
         if return_code == instance.EXIT_LAUNCHER_ALREADY_OPEN:
@@ -393,11 +427,14 @@ class Editor(
         try:
             process = instance.start(command)
         except OSError as exc:
+            PLAYER.play("error")
             instance.reacquire_config_window_lock()
             self.status.set_text(_("Could not open the Launcher: {error}").format(error=exc))
             self.nav_stop = threading.Event()
             self.start_controller_navigation()
             return False
+        PLAYER.play("launcher_close")         # já, e não quando a janela sair: o Launcher leva um instante
+        self.closing_sounded = True
         # Give GTK/evdev a moment to initialize. Keep settings open unless the
         # child process entered its own Gtk.main() successfully.
         GLib.timeout_add(450, self._check_launcher_started, process)

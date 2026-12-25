@@ -8,7 +8,9 @@ import cairo
 
 from i18n import _
 from input import mode as input_mode
+from launcher.rules import TAB_MODES
 from system import mouse_mode
+from system.sounds import PLAYER
 
 LOG = logging.getLogger("fastpad")
 
@@ -53,15 +55,18 @@ class MouseButtonMixin:
 
     def toggle_mouse_mode(self, *_args):
         """Ligar fecha o Launcher, para o controle ficar livre; desligar o deixa aberto."""
-        if self.closed or self.mode != "picker" or self.app_editor_active or not self.mouse_mode_available():
+        if self.closed or self.mode not in TAB_MODES or self.app_editor_active or not self.mouse_mode_available():
             return
         turning_on = not self.mouse_button.get_style_context().has_class("on")
         LOG.info("Mouse mode button: %s; controller=%s", "on" if turning_on else "off", self.device_path)
         if not mouse_mode.request(self.device_path if turning_on else ""):
+            PLAYER.play("error")
             return
         self.show_mouse_mode_state(turning_on)
         if turning_on:
-            self.close()
+            self.close(to="mouse")          # o som do modo ligado vem do serviço, quando ele liga
+        else:
+            PLAYER.play("mouse_off")
 
     def leave_mouse_mode(self):
         """Um aplicativo vai para a frente: se for um jogo, ele precisa do controle."""

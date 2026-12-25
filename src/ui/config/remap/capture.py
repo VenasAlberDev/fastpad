@@ -9,14 +9,15 @@ from devices.identity import ecodes
 from i18n import _
 from input import keyboard as keyboard_mapping
 from input.gamepad import normalize_pad_combo
+from input.mouse import HAT_BUTTONS
 from system.desktop import shortcuts as key_shortcuts
 from ui.common import timers
 from ui.common.button_labels import friendly_button_label, pad_shortcut_text
 from ui.components.dialog import Dialog
-from ui.config.app_shortcuts import APP_ACTION, MOUSE_COMBO, MOUSE_KEYS
+from ui.config.app_shortcuts import APP_ACTION, MOUSE_COMBO, MOUSE_KEYS, MOUSE_RULE_COMBO
 from ui.gtk import Gdk, GLib, Gtk
 
-COMBO_CAPTURES = ("home", APP_ACTION, MOUSE_COMBO)       # captam um conjunto de botões, não um só
+COMBO_CAPTURES = ("home", APP_ACTION, MOUSE_COMBO, MOUSE_RULE_COMBO)       # captam um conjunto de botões, não um só
 COMBO_ACTIONS = (keyboard_mapping.GLOBAL_ACTION, APP_ACTION, MOUSE_KEYS)        # idem, para teclas
 
 class CaptureMixin:
@@ -27,7 +28,7 @@ class CaptureMixin:
         if self.capture_dialog is not None:
             return
         self.pending_button_capture = function_key
-        from_remap = function_key not in (APP_ACTION, MOUSE_COMBO)
+        from_remap = function_key not in (APP_ACTION, MOUSE_COMBO, MOUSE_RULE_COMBO)
         if from_remap:
             self.remap_status.set_text(_("Waiting for input..."))
         outer_dialog = self.active_remap_dialog if from_remap else self.active_app_dialog
@@ -41,7 +42,7 @@ class CaptureMixin:
         progress.set_line_wrap(True)
         capture.get_content_area().pack_start(progress, False, False, 0)
         self.capture_progress = progress
-        self.pad_capture = {"held": set(), "peak": []}
+        self.pad_capture = {"held": set(), "peak": [], "hats": {}}
         capture.connect("key-press-event", self.on_keyboard_key)
         self.capture_dialog = capture
         self.active_app_dialog = capture
@@ -89,9 +90,10 @@ class CaptureMixin:
             if progress is not None:
                 progress.set_text(_("Use at most 4 buttons. Release everything and try again."))
             return GLib.SOURCE_REMOVE
-        if function_key in (APP_ACTION, MOUSE_COMBO):
-            error = (self.apply_app_buttons_capture if function_key == APP_ACTION
-                     else self.apply_mouse_combo_capture)(peak)
+        apply = {APP_ACTION: self.apply_app_buttons_capture, MOUSE_COMBO: self.apply_mouse_combo_capture,
+                 MOUSE_RULE_COMBO: self.apply_mouse_rule_combo_capture}.get(function_key)
+        if apply is not None:
+            error = apply(peak)
             if error:
                 capture["peak"] = []
                 if progress is not None:
@@ -104,6 +106,19 @@ class CaptureMixin:
         if len(peak) == 1:
             return self._finish_button_capture("home", peak[0])          # um botão: só o HOME do atalho padrão
         return self._finish_pad_combo_capture(peak)
+
+    def _hat_combo_event(self, axis, direction):
+        """D-pad por eixo numa combinação do modo mouse, que o lê como botões: 0 solta a direção anterior."""
+        capture = self.pad_capture
+        if capture is None:
+            return GLib.SOURCE_REMOVE
+        before = capture["hats"].pop(axis, None)
+        if before is not None:
+            self._pad_capture_event(before, 0)
+        if direction:
+            capture["hats"][axis] = HAT_BUTTONS[axis][direction > 0]
+            self._pad_capture_event(capture["hats"][axis], 1)
+        return GLib.SOURCE_REMOVE
 
     def _hat_capture_event(self, function_key, direction):
         """D-pad por eixo (hat) durante a captura: vale como o botão do direcional daquela direção."""

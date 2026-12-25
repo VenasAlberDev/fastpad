@@ -13,12 +13,14 @@ stays in the version's journal). How the program is organized: [visao-geral.en.m
   before the fix).
 - **Invalid JSON is copied to `config.json.corrupt` before being replaced; a file that could not be read is never
   replaced.** *Origin:* beta.3. *Reason:* never lose the user's configuration.
-- **Format 14.** Format 12 removed the migrations from before 1.0 and two obsolete keys; before the first write in the
+- **Format 16.** Format 12 removed the migrations from before 1.0 and two obsolete keys; before the first write in the
   new format, the old file is copied once to `config.json.pre-1.0`. Format 13 added the per-application shortcuts; 14,
-  the language (`language`; whoever comes from 13 gets `system`). Changing the format or `CONFIG_VERSION` requires a
+  the language (`language`; whoever comes from 13 gets `system`); 15 stores "Launchers" in `launcher_tabs`,
+  as an ordinary category that can be deleted (up to 14 it showed up on its own next to the created ones); 16 lets HOME have a
+  function in mouse mode, and maps coming from 15 get the initial one. Changing the format or `CONFIG_VERSION` requires a
   migration and tests. An older version that reads a newer format does not downgrade it and keeps the keys it does not
-  know. *Origin:* beta.3, beta.7 and beta.15. *Reason:* no compatibility with formats from before 1.0, at minimal cost
-  and without deleting anything.
+  know; those inside each application, only from 1.2.0 on (up to 1.1.1, they are lost when it saves). *Origin:* beta.3, beta.7 and beta.15.
+  *Reason:* no compatibility with formats from before 1.0, at minimal cost and without deleting anything.
 - **Uninstalling never deletes the configuration, the controller catalog or the logs.** *Origin:* beta.2. *Reason:* up to
   beta.1 uninstalling deleted them without asking.
 - **Defaults for a fresh install:** no application, detailed logging off and the Nitro key (code 148) as the keyboard
@@ -63,6 +65,13 @@ stays in the version's journal). How the program is organized: [visao-geral.en.m
 - **Navigation by visual layout:** side by side is left/right; one above the other is up/down. `FocusNavigator` deduces
   the neighbour in any window; exceptions only through the window's `navigation_links`. *Origin:* developer's rule of
   2026-12-19, beta.8 and beta.9.
+- **All applications uses the Mint menu categories** (name, icon and order), read through CMenu on the first visit to
+  the tab; without it, the ones each program declares. *Origin:* 2026-12-23, developer's request. *Reason:* to
+  find the program where it already is in the system menu.
+- **Tabs are screens; categories live inside the quick menu:** LB and RB switch between Quick menu, Windows and All applications; the
+  user's categories are a row above the cards, which like the bar does not take the selection: LT and RT switch. What turns on and off (mouse mode)
+  or opens its own window (Bluetooth, Settings) stays a button. *Origin:* 2026-12-23, plan 2 of `1.2.0-abas`, developer's request; LT and RT,
+  requested on 2026-12-24.
 - **Exception in tables:** the buttons that act on the row (`row_actions`) are below, but going down moves through the
   rows; left/right on a row lead to them without changing the row, and coming back from them lands on the chosen row,
   not at the end. Also X/Delete remove and Y edits with the focus on the table (`Table.on_remove`/`on_edit`).
@@ -98,13 +107,33 @@ stays in the version's journal). How the program is organized: [visao-geral.en.m
   shortcuts working while the controller is grabbed. The pointer moves by the clock, never by the arrival of events; a
   trigger that has an axis is read only through it, because many controllers (the DualShock 4, for example) send both a
   button and an axis on the same press. The step is 2 ms: with 8 ms, on a 144 Hz screen, 14% of the frames had no movement.
+- **Functions per program: the focused window is read when the button is pressed, through XCB.** *Origin:* 1.2.0. *Reason:* it
+  takes 0.06 ms (measured), without running `xdotool` or following the focus all the time; and a window that closes in the middle of
+  the reading gives an empty answer, while in Xlib the error would go to the process-wide handler, which is GTK's. A site is only
+  recognized by the window title.
 - **Only mouse mode scrolling uses `uinput`, and only if access already exists.** *Origin:* 1.1.0. *Reason:* the XTEST
   pointer has no scroll axis, and only whole wheel steps come out of it. The pointer stays on XTEST because, through a
   virtual device, it would go through the system's mouse acceleration. The installation does not open `/dev/uinput`: it would
   give any program in the session the power to simulate keyboard and mouse.
+- **Sounds through `libcanberra`, with three precautions that must not be undone:** volume in **whole** dB, because the
+  library reads the number in the system language and in pt_BR refuses `-13.3`; a `media.role` of our own (`fastpad`),
+  because with `event` the volume of our sounds would become that of the system notifications; and without its cache, which
+  ignores the requested volume and does not make the sound start earlier. *Origin:* sounds, 2026-12-22, measured by
+  recording the audio output.
+- **The press sound belongs to the button, not to the action:** every button plays the same click (`press`), with the mouse, the
+  controller or a shortcut, before the action and without knowing what it will do; the action only asks for the sound of its result
+  (the window that opened, the error). When the action asked for it, the button was silent if the action was slow or did nothing.
+  Launcher cards, rows and list options are items, with the sound of choosing; the windows in the list and the tab icons
+  have the button sound, at the developer's request. *Origin:* sounds, 2026-12-24.
+- **One transition, one sound:** going from one screen to another plays only the sound of the one opening or of the one closing.
+  Changing an item from the code makes no sound. *Origin:* sounds (D6).
 
 ## Behaviour
 
+- **New screens inside the same window:** in the interface redesign, a screen swaps the content of the window it is in instead of
+  opening another one, and B goes back to the previous screen. This is a direction: today's screens that open their own window
+  stay as they are until then. *Origin:* developer's request of 2026-12-23, while testing the "Windows" screen (F3), which
+  already works this way.
 - **When connecting a controller opens the Launcher:** no Launcher application (nor anything opened by it) running and no
   other controller connected; the specific controller of an application with automatic launch still launches it with
   another controller on. The global shortcut always opens it. *Origin:* developer's request, beta.5. Details in

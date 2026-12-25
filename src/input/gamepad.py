@@ -88,6 +88,9 @@ class PadShortcut:
         return self.HOLD if code in homes or len(self.held & members) > 1 else self.FREE
 
 
+CENTRE_SEEN_SECONDS = 0.015
+
+
 class AxisLatch:
     """Convert an absolute joystick axis into deliberate -1/0/+1 transitions.
 
@@ -98,7 +101,11 @@ class AxisLatch:
     activation threshold for ``candidate_seconds``. The short re-arm interval
     avoids requiring a second stick stroke when changing direction.
     ``opposite_seconds`` is the same interval for the direction contrary to the
-    last one: a released spring overshoots the centre for an instant.
+    last one: a released spring overshoots the centre for an instant. A push
+    past ``deliberate`` skips that interval when the stick was seen resting in
+    the neutral zone (``CENTRE_SEEN_SECONDS``) or once it has been held for
+    ``deliberate_seconds``: some springs reach the opposite end, but they cross
+    the centre at once and stay there for less than that.
     """
 
     def __init__(
@@ -112,6 +119,8 @@ class AxisLatch:
         rearm_seconds: float = 0.045,
         candidate_seconds: float = 0.095,
         opposite_seconds: float | None = None,
+        deliberate: float | None = None,
+        deliberate_seconds: float = 0.04,
     ):
         self.minimum = float(minimum)
         self.maximum = float(maximum)
@@ -131,6 +140,10 @@ class AxisLatch:
         self.rearm_seconds = rearm_seconds
         self.candidate_seconds = candidate_seconds
         self.opposite_seconds = rearm_seconds if opposite_seconds is None else opposite_seconds
+        self.deliberate = float("inf") if deliberate is None else deliberate
+        self.deliberate_seconds = deliberate_seconds
+        self.deliberate_since = None
+        self.neutral_left = None    # first sample out of the neutral zone
         self.direction = 0
         self.last_direction = 0
         self.peak = 0.0             # maior curso da última direção aceita; só para o log
@@ -158,6 +171,7 @@ class AxisLatch:
 
     def _accept(self, candidate: int, normalized: float) -> int:
         self.direction = self.last_direction = candidate
+        self.deliberate_since = None
         self.peak = abs(normalized)
         self.neutral_since = None
         self.candidate_direction = 0
@@ -169,6 +183,23 @@ class AxisLatch:
         now = time.monotonic() if now is None else now
         normalized = self.normalize(value)
         self.last_normalized = normalized
+
+        if abs(normalized) <= self.release:
+            self.neutral_left = None
+        elif self.neutral_left is None:
+            self.neutral_left = now
+
+        # Checked before looking at this sample: a full push may be silent until the one that releases it.
+        if self.deliberate_since is not None and now - self.deliberate_since >= self.deliberate_seconds:
+            return self._accept(-self.last_direction, normalized)
+        if abs(normalized) >= self.deliberate and normalized * self.last_direction < 0 \
+                and self.direction != -self.last_direction and (self.direction or self.neutral_since is not None):
+            if self.direction == 0 and self.neutral_left - self.neutral_since >= CENTRE_SEEN_SECONDS:
+                return self._accept(-self.last_direction, normalized)
+            if self.deliberate_since is None:
+                self.deliberate_since = now
+        else:
+            self.deliberate_since = None
 
         # A held direction remains latched until the stick is physically near
         # its origin. Crossing directly into the opposite half without a
@@ -226,6 +257,48 @@ class AxisLatch:
             f"activation={self.activation:.3f} release={self.release:.3f} "
             f"direction={self.direction} candidate={self.candidate_direction} peak={self.peak:.3f}"
         )
+
+
+class AxisPush:
+    """What one push of a stick axis did, for the log: also the ones that caused nothing, which leave no transition."""
+
+    WORTH_LOGGING = 0.30        # below the activation: a weak push is one of the reasons to be ignored
+
+    def __init__(self, release: float):
+        self.release = release
+        self._clear()
+
+    def _clear(self):
+        self.started = self.accepted_at = None
+        self.peak = 0.0
+        self.samples = 0
+
+    def _finish(self, now: float) -> tuple | None:
+        done = None
+        if self.started is not None and abs(self.peak) >= self.WORTH_LOGGING:
+            waited = None if self.accepted_at is None else (self.accepted_at - self.started) * 1000
+            done = (self.peak, (now - self.started) * 1000, self.samples, waited)
+        self._clear()
+        return done
+
+    def update(self, normalized: float, transition: int | None, now: float) -> tuple | None:
+        """Follow one sample; returns the push that ended in it, if any: peak, milliseconds, samples and the
+        milliseconds until it was accepted (None: ignored)."""
+        neutral = abs(normalized) <= self.release
+        done = None
+        if neutral or normalized * self.peak < 0:
+            if neutral and transition and self.started is not None:
+                self.accepted_at = now          # accepted by the very sample that released it
+            done = self._finish(now)
+        if not neutral:
+            if self.started is None:
+                self.started = now
+            self.samples += 1
+            if abs(normalized) > abs(self.peak):
+                self.peak = normalized
+            if transition and self.accepted_at is None:
+                self.accepted_at = now
+        return done
 
 
 def right_stick_scroll_speed(normalized: float, deadzone: float = 0.075, pixels_per_frame: float = 13.0) -> float:

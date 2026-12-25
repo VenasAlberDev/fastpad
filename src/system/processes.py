@@ -10,7 +10,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from launcher.rules import build_launch_argv
+from launcher.process_identity import flatpak_app_id, process_identity
 
 LOG = logging.getLogger("fastpad")
 
@@ -45,9 +45,9 @@ def application_process_pids(app):
         return []
     # Flatpak exposes app identities through its own process registry; use that
     # instead of guessing from the generic `flatpak` wrapper process.
-    if Path(tokens[0]).name == "flatpak" and "run" in tokens:
+    app_id = flatpak_app_id(tokens)
+    if app_id is not None:
         try:
-            app_id = tokens[tokens.index("run") + 1]
             result = subprocess.run(
                 ["flatpak", "ps", "--columns=application,pid"],
                 capture_output=True, text=True, timeout=1, check=False,
@@ -58,10 +58,10 @@ def application_process_pids(app):
                 if len(fields) >= 2 and fields[0] == app_id and fields[-1].isdigit():
                     matched.append(int(fields[-1]))
             return matched
-        except (OSError, subprocess.TimeoutExpired, ValueError, IndexError):
+        except (OSError, subprocess.TimeoutExpired, ValueError):
             return []
 
-    identity = _app_process_identity(app)
+    identity = process_identity(app)
     if identity is None:
         return []
     target, script = identity
@@ -87,41 +87,6 @@ def application_process_pids(app):
         except (OSError, PermissionError, ProcessLookupError):
             continue
     return found
-
-
-# Executáveis que só rodam o programa de verdade (passado como argumento): o nome deles não identifica
-# o app. `python3 jogo.py` casando só por "python3" pegava todo processo Python do usuário, inclusive o
-# monitor (code review da 1.0.0-beta.1).
-_INTERPRETER_NAME = re.compile(
-    r"(?:python|pypy|perl|ruby|lua|php)[\d.]*|sh|bash|dash|zsh|ksh|mksh|fish|node|nodejs|java|"
-    r"wine|wine64|mono|luajit")
-
-
-def _app_process_identity(app):
-    """(nome do executável, script) que identificam os processos do app configurado.
-
-    script é None para um executável próprio (casa só pelo nome), o primeiro argumento que não é
-    opção para um interpretador, ou "" quando o interpretador não recebe nenhum. `env VAR=x cmd`
-    vale como `cmd`.
-    """
-    app = app or {}
-    try:
-        tokens = build_launch_argv(app.get("command", ""), app.get("arguments", ""))
-    except ValueError:
-        return None
-    if Path(tokens[0]).name == "env":
-        rest = tokens[1:]
-        while rest and (rest[0].startswith("-") or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", rest[0])):
-            rest = rest[1:]
-        if rest:
-            tokens = rest
-    target = Path(tokens[0]).name.casefold()
-    if not target:
-        return None
-    if not _INTERPRETER_NAME.fullmatch(target):
-        return target, None
-    script = next((token for token in tokens[1:] if token and not token.startswith("-")), "")
-    return target, script
 
 
 def _argv_has_script(args, script):
@@ -235,12 +200,12 @@ def close_application_processes(app, kill_children=True, grace=2.0):
         tokens = shlex.split(command)
     except ValueError:
         tokens = []
-    if tokens and Path(tokens[0]).name == "flatpak" and "run" in tokens:
+    app_id = flatpak_app_id(tokens) if tokens else None
+    if app_id is not None:
         try:
-            app_id = tokens[tokens.index("run") + 1]
             result = subprocess.run(["flatpak", "kill", app_id], capture_output=True, text=True, timeout=8, check=False)
             return result.returncode == 0
-        except (OSError, subprocess.TimeoutExpired, ValueError, IndexError):
+        except (OSError, subprocess.TimeoutExpired, ValueError):
             return False
     pids = application_process_pids(app)
     family = application_family(pids) if (kill_children and pids) else {}

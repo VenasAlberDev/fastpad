@@ -47,6 +47,48 @@ def picker_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None):
         settings=_kl(kb, "settings"), close=_kl(kb, "close"), back=_kl(kb, "back"))
 
 
+def tab_keys(mode):
+    """O que passa para a aba anterior e para a próxima."""
+    if mode == GAMEPAD:
+        return "LB", "RB"
+    return keyboard.key_label("Prior"), keyboard.key_label("Next")
+
+
+def category_keys(mode):
+    """O que passa para a categoria anterior e para a próxima."""
+    if mode == GAMEPAD:
+        return "LT", "RT"
+    return keyboard.key_label("Home"), keyboard.key_label("End")
+
+
+def edit_label(mode, mapping=None, ecodes=None, keyboard_mapping=None):
+    """O botão ou a tecla de Editar (Y), para os avisos que pedem que ele seja apertado."""
+    return _label(mapping, "edit", ecodes) if mode == GAMEPAD else _kl(_kb(keyboard_mapping), "edit")
+
+
+def programs_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None):
+    """Linha de ajuda da tela com todos os aplicativos."""
+    if mode == GAMEPAD:
+        l = lambda key: _label(mapping, key, ecodes)  # noqa: E731
+        return _("← / →: category · ↑ / ↓: application · {confirm}: open · {edit}: add to or remove from the quick menu · "
+                 "{back}: back").format(confirm=l("confirm"), edit=l("edit"), back=l("back"))
+    kb = _kb(keyboard_mapping)
+    return _("{left} / {right}: category · {up} / {down}: application · {confirm} or click: open · "
+             "{edit}: add to or remove from the quick menu · {back}: back").format(
+        left=_kl(kb, "left"), right=_kl(kb, "right"), up=_kl(kb, "up"), down=_kl(kb, "down"),
+        confirm=_kl(kb, "confirm"), edit=_kl(kb, "edit"), back=_kl(kb, "back"))
+
+
+def category_choice_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None):
+    """Linha de ajuda da pergunta "em qual categoria?"."""
+    if mode == GAMEPAD:
+        return _("← / →: choose · {confirm}: add · {back}: back").format(
+            confirm=_label(mapping, "confirm", ecodes), back=_label(mapping, "back", ecodes))
+    kb = _kb(keyboard_mapping)
+    return _("{left} / {right}: choose · {confirm} or click: add · {back}: back").format(
+        left=_kl(kb, "left"), right=_kl(kb, "right"), confirm=_kl(kb, "confirm"), back=_kl(kb, "back"))
+
+
 def confirm_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None):
     """Linha de ajuda da confirmação (SIM/NÃO)."""
     if mode == GAMEPAD:
@@ -57,6 +99,40 @@ def confirm_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None):
     return _("{left} / {right}: switch · {confirm}: confirm · {close}: don't ask again · {back}: back").format(
         left=_kl(kb, "left"), right=_kl(kb, "right"), confirm=_kl(kb, "confirm"), close=_kl(kb, "close"),
         back=_kl(kb, "back"))
+
+
+def confirm_name(mode, mapping=None, ecodes=None, keyboard_mapping=None):
+    """O botão ou a tecla que confirma, como as legendas o chamam."""
+    return _label(mapping, "confirm", ecodes) if mode == GAMEPAD else _kl(_kb(keyboard_mapping), "confirm")
+
+
+def _directions(kb):
+    """As teclas de direção: "Setas" enquanto forem elas, porque os quatro nomes não cabem na faixa do ajuste."""
+    names = ("up", "down", "left", "right")
+    if all(kb[name] == keyboard.DEFAULT_KEYBOARD_MAPPING[name] for name in names):
+        return _("Arrows")
+    return " / ".join(_kl(kb, name) for name in names)
+
+
+def windows_hint(screen, mode, mapping=None, ecodes=None, keyboard_mapping=None):
+    """Linha de ajuda das telas de janelas (`launcher/window_rules.py`, `MODES`)."""
+    if mode == GAMEPAD:
+        text = {
+            "windows": _("↑ / ↓: choose · {confirm}: go to it · {close}: close it · {edit}: position and size · "
+                         "{back}: back"),
+            "window-actions": _("Arrows: choose · {confirm}: apply · {back}: back"),
+            "window-adjust": _("Left stick or D-pad: move · right stick: resize · {confirm}: keep · {back}: undo"),
+        }[screen]
+        return text.format(**{key: _label(mapping, key, ecodes) for key in ("confirm", "close", "edit", "back")})
+    kb = _kb(keyboard_mapping)
+    text = {
+        "windows": _("{up} / {down}: choose · {confirm} or click: go to it · {close}: close it · "
+                     "{edit}: position and size · {back}: back"),
+        "window-actions": _("{directions}: choose · {confirm} or click: apply · {back}: back"),
+        "window-adjust": _("{directions}: move · Shift + {directions}: resize · {confirm}: keep · {back}: undo"),
+    }[screen]
+    return text.format(directions=_directions(kb),
+                       **{key: _kl(kb, key) for key in ("up", "down", "confirm", "close", "edit", "back")})
 
 
 def keyboard_hint(mapping=None, ecodes=None):

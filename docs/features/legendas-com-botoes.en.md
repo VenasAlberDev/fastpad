@@ -6,6 +6,12 @@ Requested by the developer on 2026-12-22: redo **all** the hints. Instead of run
 controller buttons, with their colors on the Xbox controller: A green, B red, X blue and Y yellow. The developer thinks SVGs
 will be needed. **A note, not an approved plan.**
 
+Stressed again on 2026-12-23, while testing the "Windows" screen: the hints have been quite bad from the start, and the redo is
+long overdue.
+
+Added on 2026-12-25, **not urgent**: since the hints will be redone anyway, create two more controller schemes and have all three: Xbox,
+PlayStation and Nintendo.
+
 ## Where there are hints today
 
 - `src/ui/hints.py`: the texts of the Launcher (list and confirmation), the on-screen keyboard, Help and the tooltips.

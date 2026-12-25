@@ -8,10 +8,17 @@ are the defaults; if you remapped them, yours apply.
 ## First use
 
 1. Install it (see the [README](../../README.en.md)). The service starts right away, or at the next login.
-2. Open the settings from the system menu ("FastPad - Settings") or, in the Launcher, with the gear (up) or with SELECT.
+2. Open the settings from the system menu ("FastPad - Settings") or, in the Launcher, with the gear (in the right corner) or with SELECT.
 3. Add the applications (below) and choose **Exit** or **Open Launcher**: both save.
 
 ## Add an application
+
+With the controller, in the Launcher: go to **All applications** with RB, choose the category with left and right and the program with
+up and down, and press Y. If the quick menu has more than one category besides "All", choose which one it goes in. It shows up as a card when you go
+back with B.
+To remove it, press Y on it again and confirm with another Y.
+
+In the settings, to type the command or the arguments:
 
 1. In **Applications**, **Add option**.
 2. In "Configure launcher entry", fill in **Display name** and **Executable or command** (e.g. `steam`, or
@@ -33,8 +40,24 @@ selected on opening.
    processes it opened" on, a game it opened also closes.
 4. B closes the Launcher.
 
+To open a program that is not among the cards, go to **All applications** with RB and confirm with A.
+
 To skip the YES/NO question before opening, turn off "Show a confirmation before launching the application" in
 **Behavior**, or press X on the question itself ("Don't ask again").
+
+## Split the applications into categories
+
+1. In the settings, under **Quick menu categories**, use **Add category**: give it a name and choose an icon.
+2. To put in it an application that already is a card, press Y on it in the Launcher and choose the **Category**. A new program, added
+   in All applications, asks right away.
+3. In the Launcher, change the category with LT and RT (L2 and R2). "All" has every one; "Launchers", if it exists, the ones in no other.
+4. To take a category off the row without deleting it, close its **eye** in the settings.
+
+## Switch windows and arrange the screen
+
+1. In the Launcher, go to **Windows** with LB.
+2. Choose the window. A goes to it, X closes it and Y opens the positions and sizes.
+3. To put two side by side: Y on the first one, "Left half"; Y on the second one, "Right half".
 
 ## When the Launcher opens on its own
 
@@ -94,6 +117,11 @@ the [reference](referencia.en.md#mouse-mode).
 
 In **Known controllers**, select a **disconnected** controller and choose **Remove**. The button mapping saved for it
 also goes. If it is connected again, it comes back to the list.
+
+## Adjust or turn off the sounds
+
+In the **Sounds** section of the settings, use **Play sounds** to turn them on and off and **Volume** to adjust them. Changes apply
+at once.
 
 ## Change the language
 

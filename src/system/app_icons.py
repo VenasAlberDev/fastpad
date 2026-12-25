@@ -9,6 +9,8 @@ import logging
 import shlex
 from pathlib import Path
 
+from launcher.process_identity import without_env
+
 LOG = logging.getLogger("fastpad")
 
 
@@ -17,10 +19,10 @@ def _token(value):
 
 
 def _executable_name(command):
-    """Nome do executável de uma linha de comando, em minúsculas."""
+    """Nome do executável de uma linha de comando, em minúsculas; `env VAR=x programa` vale como `programa`."""
     command = str(command or "")
     try:
-        command = shlex.split(command)[0]
+        command = without_env(shlex.split(command))[0]
     except (ValueError, IndexError):
         pass
     return Path(command).name.lower()

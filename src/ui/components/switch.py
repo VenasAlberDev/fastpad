@@ -5,6 +5,8 @@ import math
 
 import cairo
 
+from system.sounds import PLAYER
+
 from ..gtk import GLib, GObject, Gtk
 from .component import Component
 
@@ -171,9 +173,16 @@ class Switch(Component, Gtk.Button):
         if self._busy:
             return
         if self._available:
-            self.set_active(not self._active)
+            before, wanted = self._active, not self._active
+            requested = PLAYER.requested
+            self.set_active(wanted)
+            if PLAYER.requested == requested:
+                # Desfeita por `on_toggle`: não conseguiu. Ocupada, só espera a resposta para se mover (Bluetooth).
+                failed = self._active == before and not self._busy
+                PLAYER.play("error" if failed else "switch_on" if wanted else "switch_off")
         elif self._on_refused is not None:
-            self._on_refused(self)
+            with PLAYER.otherwise("error"):
+                self._on_refused(self)
 
     @staticmethod
     def _animations_enabled() -> bool:

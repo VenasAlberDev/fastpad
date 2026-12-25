@@ -27,12 +27,16 @@ The sequence of each process is in [ciclo-de-vida.en.md](ciclo-de-vida.en.md); t
 
 Checked by `tests/system/test_dependency_rules.py`, which reads the code through the AST:
 
-1. **Pure rules** (`input/`, `config/schema.py`, `launcher/rules.py`, `devices/bluetooth/rules.py`): no GTK, `evdev`,
+1. **Pure rules** (`input/`, `config/schema.py`, `devices/bluetooth/rules.py` and, in `launcher/`, `rules.py`,
+   `window_rules.py`, `tabs.py`, `categories.py`, `catalog.py`, `process_identity.py` and `errors.py`): no GTK, `evdev`,
    `pyudev`, `dbus`, `subprocess`, `fcntl` or files. Tested without a screen.
-2. **System integration** (`devices/`, `system/`, `config/store.py`): no GTK.
+2. **System integration** (`devices/`, `system/`, `config/store.py`, `launcher/app_actions.py`): no GTK.
 3. **Interface** (`ui/`): no `subprocess` and no writing files. `ui/launcher` and `ui/config` do not import each other;
    `ui/components` imports neither.
-4. **Entry points** (`monitor_main.py`, `config_main.py`): nobody imports them.
+4. **Service** (`launcher/monitor.py`): coordinates the ones below.
+5. **Entry points** (`monitor_main.py`, `config_main.py`): nobody imports them.
+
+No layer imports one above it. A new module in `launcher/` needs a layer in the test's table (`LAYERS`).
 
 Other rules of the same test: only `ui/components/` creates or subclasses GTK screen items (button, option, field,
 drop-down list, table, dialog); only `ui/gtk.py` pins GTK 3 and GDK 3, and every screen module imports from it; the root
@@ -56,6 +60,7 @@ of `src/` holds only the modules listed below.
 | `input/buttons.py` | the name of each controller button; X and Y in the same position with any driver |
 | `input/spatial.py` | navigation by position: each item's neighbour in a direction |
 | `input/mouse.py` | mouse mode, pure rules: role of each controller axis, movement, scrolling, triggers and the action of each button |
+| `input/sounds.py` | sounds, pure rules: events, volume, what gets dropped and the sound of each screen transition |
 | `input/app_shortcuts.py` | each application's own shortcut: recognizing it and checking conflicts |
 | `devices/identity.py` | what a controller is and what its identity is; the rule from before 1.0.0, for the migration |
 | `devices/catalog.py` | known controllers (`known_devices.json`) |
@@ -73,22 +78,30 @@ of `src/` holds only the modules listed below.
 | `system/x11_windows.py` | finding and activating windows; minimizing the focused window |
 | `system/mouse_emitter.py` | synthetic movement, buttons and keys for mouse mode, through XTEST (`libXtst`), and smooth scrolling, through a virtual wheel (`uinput`) |
 | `system/mouse_mode.py` | mouse mode seen from outside the service: published state and requests from the Launcher |
+| `system/x11_focus.py` | program and title of the focused window and of the open ones, read from the X server through `libxcb`; used by mouse mode's functions per program |
+| `system/sounds.py` | plays the interface sounds through `libcanberra`, in its own thread; without it, silence |
+| `system/window_control.py` | listing the open windows and acting on one of them (activate, close, minimize, maximize, place), through EWMH requests over `libxcb`; extends `x11_focus.py` |
 | `system/app_icons.py` | an application's icon, with a cache |
 | `system/installed_launchers.py` | known game launchers that are installed (system, Flatpak, AppImage) |
 | `system/user_tools.py` | opens the logs folder and the desktop's virtual keyboard; runs the user's commands in mouse mode |
 | `system/desktop/` | `detect()` picks the desktop integration; `shortcuts.py` (combinations and conflicts, generic), `cinnamon.py` (Cinnamon shortcuts) |
 | `launcher/monitor.py` | the service: controllers (and the identity migration), global shortcuts, when to open |
 | `launcher/rules.py` | pure Launcher rules |
+| `launcher/tabs.py` | pure rules of switching tabs and categories: the step from one to the other and when LB, RB, LT and RT switch |
+| `launcher/categories.py` | pure rules of the quick menu categories: which exist ("All" and the user's) and the applications of each one |
+| `launcher/window_rules.py` | pure rules of the "Windows" screen: order, ready-made positions, limits of the adjustment and the actions each window accepts |
 | `launcher/app_actions.py` | launching, bringing to the front and closing applications, without GTK |
+| `launcher/catalog.py` | installed programs in the quick menu format: `.desktop` command, categories, what is already there and adding |
+| `launcher/process_identity.py` | pure rules: what tells an application's processes apart from another's, from the command |
 | `launcher/errors.py` | startup errors with a message for the user |
-| `ui/gtk.py` | pins GTK 3 and GDK 3 |
+| `ui/gtk.py` | pins GTK 3 and GDK 3; `CMenu`, if installed |
 | `ui/hints.py` | hints for each input mode |
 | `ui/components/` | each kind of screen item, defined once: `component.py` (base; `confirm()` is what the A button does), `button.py`, `check_option.py`, `switch.py` (sliding on/off switch), `slider.py` (percentage slider), `text_field.py`, `dropdown.py`, `shortcut_field.py`, `table.py`, `section.py`, `dialog.py` |
-| `ui/common/` | what both screens use: `app_identity.py`, `installed_programs.py` (installed programs, through Gio), `dialogs.py`, `bluetooth_dialog.py` (Bluetooth devices window over `BluetoothService`), `widgets.py`, `theme.py` (style sheets and fallback), `pointer.py` (with the controller, the pointer hides and does not touch the items), `focus_navigator.py` (finds the items of any window and moves the focus to the neighbour), `timers.py`, `button_labels.py`, `colors.py` |
-| `ui/launcher/` | the Launcher window (`ControllerDialog`), split into mixins: `window.py`, `focus.py` (focus and grab), `gamepads.py` (controllers read, connection and switching), `picker.py`, `confirmation.py`, `navigation.py` (input → action), `app_editor.py`, `mouse_notice.py` (mouse mode notice, over any program), `corner_button.py` (the corner button, shared by the gear, Bluetooth and mouse mode), `bluetooth_button.py` (Bluetooth symbol and state), `mouse_button.py` (mouse mode symbol, state and switching); `app_card.py` is an application's card |
-| `ui/config/` | the settings window (`Editor`, in `window.py`) and its mixins: the five sections (`apps_section.py`, `behavior_section.py`, `devices_section.py`, `mouse_section.py`, `actions_section.py`), `app_dialog.py` (edit application), `app_shortcuts.py` (its shortcuts), `icon_picker.py`, `launcher_search.py`, `help_dialog.py`, `onscreen_keyboard.py`, `navigation.py`, `scrolling.py`; `remap/` has the Remap screen (`dialog.py`) and the capture (`capture.py`) |
+| `ui/common/` | what both screens use: `app_identity.py`, `installed_programs.py` (installed programs, through Gio, and the Mint menu categories, through CMenu), `dialogs.py`, `bluetooth_dialog.py` (Bluetooth devices window over `BluetoothService`), `widgets.py`, `theme.py` (style sheets and fallback), `pointer.py` (with the controller, the pointer hides and does not touch the items), `focus_navigator.py` (finds the items of any window and moves the focus to the neighbour), `timers.py`, `button_labels.py`, `colors.py`, `tab_icons.py` (category icons) |
+| `ui/launcher/` | the Launcher window (`ControllerDialog`), split into mixins: `window.py`, `focus.py` (focus and grab), `gamepads.py` (controllers read, connection and switching), `picker.py`, `confirmation.py`, `navigation.py` (input → action), `app_editor.py`, `mouse_notice.py` (mouse mode notice, over any program), `corner_button.py` (the corner button, shared by the gear, Bluetooth and mouse mode), `bluetooth_button.py` (Bluetooth symbol and state), `mouse_button.py` (mouse mode symbol, state and switching), `windows_view.py` ("Windows" tab: list, actions and free adjustment); `programs.py` (All applications tab: open, move, add) and `programs_view.py` (its drawing); `categories.py` (the quick menu categories and the question of which one to use) and `category_rail.py` (the row of categories, shared by the two tabs); `app_card.py` is an application's card; `tabs.py` holds which tab is in view and switches, `tab_bar.py` is the bar and `screen.py` the base of every tab (`Screen`): a new tab is a subclass and a line in `SCREENS` |
+| `ui/config/` | the settings window (`Editor`, in `window.py`) and its mixins: the seven sections (`apps_section.py`, `categories_section.py`, `behavior_section.py`, `sounds_section.py`, `devices_section.py`, `mouse_section.py`, `actions_section.py`), `app_dialog.py` (edit application), `app_shortcuts.py` (its shortcuts), `icon_picker.py`, `file_picker.py`, `launcher_search.py`, `help_dialog.py`, `onscreen_keyboard.py`, `navigation.py`, `scrolling.py`; `remap/` has the Remap screen (`dialog.py`) and the capture (`capture.py`) |
 | `ui/drawing/` | cairo drawings of the Remap screen: `gamepad.py`, `keyboard.py` and `shapes.py` |
-| `resources/` | `icons/` (controller drawing) and `themes/default/*.css` (look of both screens, with named colours) |
+| `resources/` | `icons/` (controller drawing), `themes/default/*.css` (look of both screens, with named colours) and `sounds/<event>.ogg`, with the credits in `CREDITS.md` (generated by `tools/build-sounds.py`) |
 
 A new file in `src/` needs an area in `SRC_AREAS` (`tools/select_tests.py`); see
 [../testing/estrategia.en.md](../testing/estrategia.en.md).
@@ -129,5 +142,6 @@ rule, settings launcher, icon). Dependencies in `debian/DEBIAN/control`:
   its bridge to GTK (`python3-cairo` and `python3-gi-cairo`; without them the settings window does not open),
   `python3-dbus` (BlueZ access without `gi`), and `libxtst6` (mouse mode).
 - **Recommends:** `xdotool`, `wmctrl` and `x11-utils`, which brings `xwininfo` (bringing an open application's window to
-  the front), `onboard` (the system's virtual keyboard, used when editing comes from the mouse) and `bluez` (scanning,
-  pairing and connecting Bluetooth devices).
+  the front), `onboard` (the system's virtual keyboard, used when editing comes from the mouse), `bluez` (scanning,
+  pairing and connecting Bluetooth devices), `libcanberra` (the sounds) and `gir1.2-cmenu-3.0` (the Mint menu categories;
+  comes with Cinnamon).

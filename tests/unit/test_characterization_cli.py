@@ -68,9 +68,9 @@ def launcher_self(device_path, mode="gamepad", closed=None):
     fake = SimpleNamespace(
         device_path=device_path, app_editor_active=False, closed=False, mode="picker",
         apps=[{"name": "A", "command": "/bin/true"}, {"name": "B", "command": "/bin/true"}], selection=1,
-        input_tracker=SimpleNamespace(mode=mode), close=lambda: closed.append(True), stop_app_editor=lambda: None,
+        input_tracker=SimpleNamespace(mode=mode), close=lambda to="": closed.append(to), stop_app_editor=lambda: None,
         window=SimpleNamespace(set_keep_above=lambda _v: None), _release_keyboard=lambda: None,
-        _poll_app_editor=lambda: False,
+        _poll_app_editor=lambda: False, cancel_app_request=lambda: None,
     )
     fake.open_over_launcher = lambda command: launcher_window.ControllerDialog.open_over_launcher(fake, command)
     return fake
@@ -80,7 +80,7 @@ def launcher_self(device_path, mode="gamepad", closed=None):
 def test_engrenagem_do_launcher_abre_o_configurador_com_opcoes_que_ele_aceita(popen_calls, monkeypatch, device):
     closed = []
     launcher_window.ControllerDialog.open_settings(launcher_self(device, mode="keyboard", closed=closed))
-    assert closed == [True], "o Launcher fecha (e solta o controle) antes de o configurador abrir o seu leitor"
+    assert closed == ["settings"], "o Launcher fecha (e solta o controle) antes de o configurador abrir o seu leitor"
     [command] = popen_calls
     assert command[0] == "/usr/bin/fastpad-config"
     args = parse_with_main(config_main, command, monkeypatch)

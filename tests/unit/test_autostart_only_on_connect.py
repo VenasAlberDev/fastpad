@@ -56,7 +56,7 @@ def timers(monkeypatch):
 
 def dialog_self(autostart):
     fake = SimpleNamespace(
-        device_path="/dev/input/event7", autostart=autostart, process_event=None,
+        device_path="/dev/input/event7", autostart=autostart, process_event=None, config={}, from_settings=False,
         window=SimpleNamespace(show_all=lambda: None, set_keep_above=lambda _v: None, is_active=lambda: False),
         revealer=SimpleNamespace(set_reveal_child=lambda _v: None),
         start_focus_acquisition=lambda: None,

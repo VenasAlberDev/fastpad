@@ -27,10 +27,11 @@ def _deliberate(event) -> bool:
 
 
 class GamepadGroup:
-    def __init__(self, deliver, call_soon, on_lost=None, on_found=None, on_grabbed=None):
+    def __init__(self, deliver, call_soon, on_lost=None, on_found=None, on_grabbed=None, triggers=False):
         """`deliver(entrada)` recebe `PadInput` com o `path` de origem, na thread principal. `on_lost(path, exc)`: um
         controle parou de responder; `on_found()`: outro passou a ser lido; `on_grabbed()`: um controle que outro
-        programa segurava foi capturado depois de `set_grabbed` ter voltado."""
+        programa segurava foi capturado depois de `set_grabbed` ter voltado. `triggers`: ver `GamepadReader`."""
+        self._triggers = triggers
         self._deliver = deliver
         self._call_soon = call_soon
         self._on_lost = on_lost
@@ -69,7 +70,7 @@ class GamepadGroup:
         reader = GamepadReader(
             path, deliver=lambda event: self._call_soon(self._deliver, event._replace(path=path)),
             on_error=lambda exc: self._call_soon(self._lost, path, reader, exc),
-            on_late_grab=lambda: self._call_soon(self._grabbed_late))
+            on_late_grab=lambda: self._call_soon(self._grabbed_late), triggers=self._triggers)
         if self._wanted:
             reader.set_grabbed(True)
         self._readers[path] = reader

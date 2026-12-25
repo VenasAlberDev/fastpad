@@ -83,6 +83,11 @@ def themes_dir() -> Path:
     return resources_dir() / "themes"
 
 
+def sounds_dir() -> Path:
+    """Os sons, um arquivo por evento (`input/sounds.py`)."""
+    return resources_dir() / "sounds"
+
+
 def locale_dir() -> Path:
     """Traduções compiladas (`<idioma>/LC_MESSAGES/fastpad.mo`), geradas de po/ no build e na instalação.
 

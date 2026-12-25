@@ -153,6 +153,7 @@ class AutostartRule(unittest.TestCase):
             dialog.launch = lambda: launched.append(1)
             before = len(launched)
             dialog.autostart_app_for_connected_device()
+            gui_support.wait_app(dialog)
             self.assertEqual(len(launched) - before, expected, (any_controller, listed))
             dialog.close()
 

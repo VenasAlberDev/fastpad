@@ -12,6 +12,7 @@ from app_info import APP_VERSION
 from config.store import STORE
 from devices.identity import is_gamepad
 from i18n import _
+from system.sounds import library_available
 from ui.gtk import Gtk
 
 LOG = logging.getLogger("fastpad")
@@ -45,6 +46,11 @@ def run_diagnostics():
         print(_("[OK] python3-dbus available (Bluetooth window)."))
     except Exception:
         print(_("[WARNING] python3-dbus is not installed: the Bluetooth window will not work."))
+
+    if library_available():
+        print(_("[OK] libcanberra available (sounds)."))
+    else:
+        print(_("[WARNING] libcanberra is not installed: FastPad will work without sounds."))
 
     try:
         context = pyudev.Context()

@@ -8,6 +8,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -201,3 +202,23 @@ def test_falha_numa_fotografia_nao_encerra_a_observacao():
 
     fake.tracker().watch(load, stop, 0.01)
     assert len(calls) == 2 and fake.searches == 1
+
+
+def test_program_opened_from_all_applications_counts_until_it_exits(monkeypatch):
+    from launcher import app_actions
+    table = {50: (1, 50, 1)}
+    tracker = OpenAppsTracker(lambda app: [50] if app["command"] == "vlc" and 50 in table else [],
+                              lambda _pids, _table: {}, lambda: dict(table))
+    now = [100.0]
+    monkeypatch.setattr(app_actions, "_launched", {})
+    monkeypatch.setattr(app_actions, "_launched_at", {})
+    monkeypatch.setattr(app_actions, "_popen", lambda _argv: SimpleNamespace(pid=50))
+    monkeypatch.setattr(app_actions.time, "monotonic", lambda: now[0])
+    app_actions.launch({"name": "VLC", "command": "vlc", "arguments": ""})
+    watched = lambda: app_actions.with_launched([], tracker.is_open)  # noqa: E731
+    assert tracker.running(watched()) == "VLC"
+    now[0] += 3600
+    assert tracker.running(watched()) == "VLC"
+    table.clear()
+    assert tracker.running(watched()) == ""
+    assert watched() == []          # esquecido: aberto depois por fora, não conta mais

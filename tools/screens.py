@@ -259,6 +259,7 @@ def capture_config(camera):
     from input.mouse import Action
     from ui.config import devices_section, icon_picker
     from ui.config import window as config_window
+    from ui.config.file_picker import FilePicker
     from ui.config.onscreen_keyboard import OnScreenKeyboard
     Gtk = camera.Gtk
     config_window.find_gamepad = lambda path=None: None
@@ -282,12 +283,14 @@ def capture_config(camera):
     empty.win.destroy()
     main = editor(sample_data(), 760)
     camera.shoot("config-rolagem", main.win, states=False)
-    main.win.resize(1040, 1700)                         # tudo à vista, sem rolar
+    main.win.resize(1040, 2000)                         # tudo à vista, sem rolar
     camera.pump(400)
     camera.shoot("config", main.win)
     for name, section, item in (
-            ("aplicativos", main.apps_section, main.view), ("controles", main.device_section, main.device_view),
+            ("aplicativos", main.apps_section, main.view), ("categorias", main.categories_section, main.category_table.add_button),
+            ("controles", main.device_section, main.device_view),
             ("comportamento", main.behavior_section, main.confirm),
+            ("sons", main.sounds_section, main.sounds_enabled),
             ("modo-mouse", main.mouse_section, main.mouse_combo_button),
             ("acoes", main.button_actions_section, main.remap_button)):
         main._focus(item, select_tree=True, row_index=0)
@@ -295,6 +298,7 @@ def capture_config(camera):
         camera.pump(150)
         camera.snap(f"config-foco-{name}", section)
         item.unset_state_flags(Gtk.StateFlags.FOCUSED)
+    shoot("config-categoria", main.build_category_dialog("Jogos", "applications-games"))
     main.win.set_focus(main.action_buttons[1])          # a linha em uso fica cinza
     camera.pump(150)
     camera.snap("config-linha-em-uso", main.apps_section)
@@ -326,7 +330,10 @@ def capture_config(camera):
 
     buttons = main.build_mouse_buttons()
     shoot("modo-mouse-funcao-teclas", main.build_mouse_action(buttons, 318, buttons.actions[318]))
+    shoot("modo-mouse-funcao-enter", main.build_mouse_action(buttons, 308, buttons.actions[308]))
+    shoot("modo-mouse-arquivo", FilePicker(buttons, "Escolher script", ROOT / "tools"))
     shoot("modo-mouse-funcao-comando", main.build_mouse_action(buttons, 304, Action("command", "~/script.sh")))
+    shoot("modo-mouse-programa", main.build_mouse_rule(buttons, buttons.rules[0]))
     shoot("modo-mouse-botoes", buttons)
 
     with camera.shoot_running_dialogs("aviso-remover-controle"):
@@ -340,6 +347,43 @@ def capture_config(camera):
     with camera.shoot_running_dialogs("captura-tecla"):
         main._begin_keyboard_capture("confirm")
     gui_support.pump(50)
+
+
+def shoot_windows(camera, dialog):
+    """As telas de janelas, com janelas de mentira: nenhum programa é aberto nem mexido."""
+    from system.window_control import OpenWindow
+    fake = [OpenWindow(1, "Firefox", "firefox", "Notícias — Mozilla Firefox", 0, maximized=True),
+            OpenWindow(2, "Steam", "steam", "Steam", 0), OpenWindow(3, "Nemo", "nemo", "Downloads", 1),
+            OpenWindow(4, "Xed", "xed", "*lista de compras com um nome bem comprido, que não cabe inteiro na linha da "
+                       "janela e termina em reticências.txt", 0),
+            *(OpenWindow(5 + index, "Gnome-terminal", "terminal", f"Terminal {index + 1}", 0, minimized=True)
+              for index in range(3))]
+    answers = {"windows": fake, "current_desktop": 0, "frame": (100, 100, 800, 600)}
+    dialog._ask_windows = lambda name, *_arguments: answers.get(name)
+    dialog.show_screen(next(each for each in dialog.screens if each.id == "windows"))
+    camera.pump(300)
+    dialog.close_selected_window()
+    dialog.move_in_windows("down")
+    camera.pump(200)
+    camera.shoot("launcher-janelas", dialog.window)
+    dialog.open_window_actions()
+    camera.pump(700)
+    camera.shoot("launcher-janela-acoes", dialog.window)
+    dialog.selected_action = "right"
+    dialog._mark_action()
+    camera.pump(200)
+    camera.shoot("launcher-janela-posicoes", dialog.window)
+    dialog.do_window_action("adjust")
+    camera.pump(1200)
+    camera.shoot("launcher-janela-ajuste", dialog.window)
+    dialog.finish_adjust(undo=True)
+    camera.pump(1200)
+    answers["windows"] = []
+    dialog._refresh_windows()
+    camera.pump(200)
+    camera.shoot("launcher-janelas-nenhuma", dialog.window)
+    dialog.handle_back()
+    camera.pump(300)
 
 
 def capture_launcher(camera):
@@ -361,6 +405,20 @@ def capture_launcher(camera):
         camera.pump(1500)                               # as animações de entrada terminam
         return dialog
 
+    categories = [{"id": "g", "name": "Jogos", "icon": "applications-games"}, {"id": "v", "name": "Vídeos", "icon": ""}]
+    apps = [{**app, "tab": ("", "", "g", "v")[index]} for index, app in enumerate(data["applications"])]
+    tabbed = opened({**data, "applications": apps, "launcher_tabs": categories}, "gamepad")
+    camera.shoot("launcher-categorias", tabbed.window)
+    tabbed.move_toward("up")
+    tabbed.move_toward("right")
+    camera.pump(600)
+    camera.shoot("launcher-categoria-escolhida", tabbed.window)
+    tabbed.ask_category(mock.Mock())
+    tabbed.program_to_add.name = "Programa"
+    camera.pump(900)
+    camera.shoot("launcher-em-qual-categoria", tabbed.window)
+    tabbed.close()
+    camera.pump(300)
     empty = opened(schema.defaults(), "keyboard")
     camera.shoot("launcher-vazio", empty.window)
     empty.close()
@@ -388,6 +446,26 @@ def capture_launcher(camera):
     camera.shoot("launcher-modo-mouse", dialog.window)
     mouse_mode.publish("")
     dialog.device_path = None
+    from launcher import catalog
+    from ui.launcher import programs
+    found = [catalog.Program(name, catalog.quick_menu_app(name, f"/bin/{name}"), "applications-other")
+             for name in ("Um", *(f"Programa {number:02}" for number in range(1, 30)))]
+    found[0].app["command"] = "/bin/true"
+    categories = [catalog.Category(key, name, icon, found[start::4]) for start, (key, name, icon) in enumerate((
+        ("Games", "Jogos", "applications-games"), ("Internet", "Internet", "applications-internet"),
+        ("Multimedia", "Multimídia", "applications-multimedia"), ("Preferences", "Preferências", "preferences-desktop")))]
+    with mock.patch.object(programs, "read_menu", lambda: catalog.arrange(categories, found)):
+        dialog.show_screen(next(each for each in dialog.screens if each.id == "programs"))
+        camera.pump(600)
+    camera.shoot("launcher-todos", dialog.window)
+    for _step in range(3):
+        dialog.move_toward("right")
+    dialog.move_toward("down")
+    camera.pump(600)
+    camera.shoot("launcher-todos-categoria", dialog.window)
+    dialog.handle_back()
+    camera.pump(300)
+    shoot_windows(camera, dialog)
     dialog.current_app = dialog.apps[0]
     dialog.render_confirmation()
     camera.pump(1200)
@@ -429,7 +507,7 @@ def capture(folder, theme, programs=PROGRAMS, language=LANGUAGE):
     import translations
     with tempfile.TemporaryDirectory(prefix="fastpad-locale-") as locale:
         translations.compile_all(Path(locale))
-        env = dict(os.environ, LANGUAGE=language, FASTPAD_LOCALE_DIR=locale)
+        env = dict(os.environ, CANBERRA_DRIVER="null", LANGUAGE=language, FASTPAD_LOCALE_DIR=locale)
         running = [subprocess.Popen([sys.executable, __file__, "_program", program, str(folder), "--theme", theme,
                                      "--part", str(part)], env=env)
                    for program in programs for part in range(PARTS[program])]       # cada um no seu Xvfb

@@ -27,7 +27,7 @@ def descendants(widget):
 
 class Base(unittest.TestCase):
     def setUp(self):
-        write_config({**sample_config(), "autolaunch_devices": [{"id": "serial:A", "name": "Pad A"}]})
+        write_config({**sample_config(), "launcher_tabs": [{"id": "g", "name": "Jogos"}], "autolaunch_devices": [{"id": "serial:A", "name": "Pad A"}]})
         self.editor = cg.Editor()
         self.addCleanup(self.editor.win.destroy)
 
@@ -159,7 +159,7 @@ class SelecaoQueFicavaParaTras(Base):
         self.assertIs(editor.win.get_focus(), editor.action_buttons[0])
         self.assertEqual(row_background(editor.view), self.KEPT, "Editar e Remover agem sobre esta linha")
         self.go("down")
-        self.assertIs(gui_support.focused_in(editor.win, [editor.language_combo]), editor.language_combo)
+        self.assertIs(editor.win.get_focus(), editor.category_table.rows[0].eye)
         self.assertEqual(row_background(editor.view), self.HIDDEN)
         self.go("up")
         self.assertEqual(row_background(editor.view), self.KEPT)

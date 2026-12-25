@@ -1,6 +1,7 @@
 """Beta.9: no Launcher, teclado, direcional e analógico seguem a mesma regra de direções."""
 import types
 import unittest
+import unittest.mock
 
 import gui_support
 
@@ -23,14 +24,17 @@ HATS = {"up": (ecodes.ABS_HAT0Y, -1), "down": (ecodes.ABS_HAT0Y, 1),
 
 class Regra(unittest.TestCase):
     def test_passos(self):
-        steps = lambda mode, focus: [navigation_step(mode, focus, way) for way in KEYS]  # noqa: E731
-        self.assertEqual(steps("picker", "apps"), ["bluetooth", 0, -1, 1])
-        self.assertEqual(steps("picker", "bluetooth"), ["settings", "apps", "mouse", 0])
-        self.assertEqual(steps("picker", "settings"), [0, "bluetooth", "mouse", 0])
-        self.assertEqual(steps("picker", "mouse"), [0, "apps", 0, "settings"])
-        self.assertEqual(steps("confirm", "apps"), [0, 0, -1, 1])
-        self.assertEqual(steps("confirm", "settings"), [0, 0, -1, 1])
-        self.assertTrue(all(steps("picker", "none")))
+        steps = lambda focus, mode="picker", **has: [navigation_step(mode, focus, way, **has) for way in KEYS]  # noqa: E731
+        self.assertEqual(steps("apps"), ["bluetooth", 0, -1, 1])
+        self.assertEqual(steps("bluetooth"), [0, "apps", "mouse", "settings"])
+        self.assertEqual(steps("settings"), [0, "apps", "bluetooth", 0])
+        self.assertEqual(steps("mouse"), [0, "apps", 0, "bluetooth"])
+        self.assertEqual(steps("apps", mode="confirm"), [0, 0, -1, 1])
+        self.assertEqual(steps("settings", mode="confirm"), [0, 0, -1, 1])
+        self.assertTrue(all(steps("none")))
+
+    def test_sem_conteudo_nem_categorias_baixo_nao_faz_nada(self):
+        self.assertEqual(navigation_step("picker", "bluetooth", "down", content=False), 0)
 
 
 class Tela(unittest.TestCase):
@@ -78,12 +82,12 @@ class Tela(unittest.TestCase):
                     results.append((self.d.focus_target, self.d.selection))
                 self.assertEqual(len(set(results)), 1, f"{focus} {way}: {results}")
 
-    def test_cima_passa_pelo_bluetooth_ate_a_engrenagem_e_baixo_volta_ao_mesmo_aplicativo(self):
+    def test_cima_leva_ao_bluetooth_ao_lado_da_engrenagem_e_baixo_volta_ao_mesmo_aplicativo(self):
         for send in (self.key, self.hat, self.button, self.stick):
             for selection in range(len(APPS)):
                 self.d.focus_target, self.d.selection = "apps", selection
-                for way, focus in (("down", "apps"), ("up", "bluetooth"), ("up", "settings"), ("up", "settings"),
-                                   ("down", "bluetooth"), ("down", "apps")):
+                for way, focus in (("down", "apps"), ("up", "bluetooth"), ("up", "bluetooth"), ("right", "settings"),
+                                   ("right", "settings"), ("left", "bluetooth"), ("down", "apps")):
                     send(way)
                     self.assertEqual((self.d.focus_target, self.d.selection), (focus, selection), (send, way))
 
@@ -106,3 +110,23 @@ class Tela(unittest.TestCase):
         self.key("left")
         self.key("up")
         self.assertEqual((self.d.focus_target, self.d.selection), ("bluetooth", 0), "esquerda nunca é desfeita")
+
+    def lean(self, *steps):
+        """Um eixo de cada vez, com a posição dos dois, como numa diagonal de verdade."""
+        axes = {}
+        reader = types.SimpleNamespace(axis_values=lambda: axes, active=False, grabbed=False,
+                                       set_grabbed=lambda _on: False, stop=lambda: None)
+        with unittest.mock.patch.object(self.d, "reader", reader):
+            for code, x, y in steps:
+                axes.update({ecodes.ABS_X: x, ecodes.ABS_Y: y})
+                self.d.handle_axis_transition(code, 1 if {ecodes.ABS_X: x, ecodes.ABS_Y: y}[code] > 0 else -1)
+
+    def test_diagonal_do_analogico_para_no_bluetooth_sem_ir_a_engrenagem(self):
+        self.d.focus_target, self.d.selection = "apps", 1
+        self.lean((ecodes.ABS_Y, 0.7, -0.8), (ecodes.ABS_X, 0.9, -0.8))
+        self.assertEqual((self.d.focus_target, self.d.selection), ("bluetooth", 1))
+
+    def test_nos_botoes_do_canto_o_analogico_inclinado_anda_so_para_o_lado(self):
+        self.d.focus_target = "bluetooth"
+        self.lean((ecodes.ABS_X, 0.9, 0.6), (ecodes.ABS_Y, 0.9, 0.6))
+        self.assertEqual(self.d.focus_target, "settings")

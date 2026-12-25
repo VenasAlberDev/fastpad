@@ -89,9 +89,55 @@ def test_volta_ao_centro_nao_conta_como_direcao_contraria(overshoot):
     assert feel((1.0, 1), (1.2, 0.1), (1.24, -overshoot), (1.27, -overshoot), (1.30, 0), (1.5, 0)) == [1]
 
 
+@pytest.mark.parametrize("overshoot", (0.86, 0.92, 1))
+def test_mola_que_vai_ate_o_outro_lado_nao_conta(overshoot):
+    """Pro Controller, logs de 2026-12-23: solto, foi de 85% a 100% do lado oposto por 25 a 30 ms, sem leitura no centro."""
+    assert feel((1.0, 1), (1.157, -overshoot), (1.17, -overshoot), (1.187, 0), (1.4, 0)) == [1]
+    assert feel((1.0, 1), (1.15, 0.1), (1.158, -overshoot), (1.17, -overshoot), (1.187, 0), (1.4, 0)) == [1]
+
+
+@pytest.mark.parametrize("held, back", ((0.100, 0.010), (0.071, 0.010), (0.068, 0.011), (0.040, 0.020)))
+def test_mola_do_dualshock_depois_de_um_toque_curto_nao_conta(held, back):
+    """DualShock, as quatro voltas no log de 2026-12-23: o empurrão (`held`) e o lado oposto (`back`), em segundos."""
+    assert feel((1.0, 1), (1.0 + held, -1), (1.0 + held + back, 0), (1.5, 0)) == [1]
+
+
+def pushes_logged(caplog, *samples):
+    with caplog.at_level("DEBUG", logger="fastpad.pad"):
+        feel(*samples)
+    return [record.getMessage() for record in caplog.records if record.getMessage().startswith("Stick push")]
+
+
+def test_log_diz_o_que_cada_empurrao_causou(caplog):
+    used, spring, weak = pushes_logged(
+        caplog, (1.0, 0.3), (1.02, 1), (1.12, -1), (1.13, 0), (2.0, -0.4), (2.05, 0), (3.0, 0.25), (3.05, 0))
+    assert "peak=+1.00 lasted=120 ms samples=2 accepted after 20 ms" in used
+    assert "peak=-1.00 lasted=10 ms samples=1 ignored" in spring
+    assert "peak=-0.40 lasted=50 ms samples=1 ignored" in weak
+
+
+def test_log_conta_como_aceito_o_empurrao_reconhecido_so_ao_soltar(caplog):
+    _first, second = pushes_logged(caplog, (1.0, 1), (1.1, -1), (1.15, 0))
+    assert "accepted after 50 ms" in second
+
+
+def test_inversao_sem_leitura_no_centro_e_segurada_vale_logo():
+    assert feel((1.0, 1), (1.07, -1), (1.09, -1), (1.115, -1)) == [1, -1]
+
+
 def test_inverter_a_direcao_de_proposito_vale():
     assert feel((1.0, 1), (1.2, 0), (1.35, -1)) == [1, -1], "depois de um instante parado"
     assert feel((1.0, 1), (1.2, 0), (1.22, -1), (1.28, -1), (1.34, -1)) == [1, -1], "segurado logo após o centro"
+
+
+def test_inversoes_rapidas_com_curso_cheio_valem_todas():
+    """Vai e vem rápido: cada empurrão dura menos que a espera que protege da volta da mola."""
+    assert feel((1.0, 1), (1.07, 0), (1.11, -1), (1.16, 0), (1.20, 1), (1.25, 0), (1.29, -1), (1.34, 0)) == [1, -1, 1, -1]
+
+
+def test_inversao_sem_leitura_no_centro_vale():
+    """A alavanca pode cruzar o centro inteiro entre duas leituras do controle."""
+    assert feel((1.0, 1), (1.07, 0.6), (1.08, -0.5), (1.09, -1), (1.15, 0), (1.3, 0)) == [1, -1]
 
 
 def test_folga_entre_acionar_e_soltar_evita_repeticao_no_limite():
@@ -244,3 +290,47 @@ def test_parar_sem_ter_iniciado_fecha_o_dispositivo():
     reader, _pad = make_reader(pad=pad)
     reader.stop()
     assert pad.calls == ["close"]
+
+
+def pull(axes, keys, *values, triggers=True):
+    """O que o leitor entrega quando o eixo Z passa por estes valores."""
+    items = []
+    reader, _pad = make_reader(items.append, FakePad(axes=axes, keys=keys), triggers=triggers)
+    reader._pulled = dict.fromkeys(reader._pulled, False)
+    for value in values:
+        reader._translate(mock.Mock(type=ABS, code=ecodes.ABS_Z, value=value))
+    reader.stop()
+    return [(item.type, item.code, item.value) for item in items]
+
+
+def test_gatilho_que_so_existe_como_eixo_chega_como_botao():
+    sticks, triggers = (ecodes.ABS_X, ecodes.ABS_Y, ecodes.ABS_RX, ecodes.ABS_RY), (ecodes.ABS_Z, ecodes.ABS_RZ)
+    pulls = (-32768, 0, 20000, -10000, -32768)      # passa da metade, sobe, treme e solta
+    LT = ecodes.BTN_TL2
+    assert pull(sticks + triggers, [304], *pulls) == [(KEY, LT, 1), (KEY, LT, 0)]
+    assert pull(sticks + triggers, [304, LT, ecodes.BTN_TR2], *pulls) == [], "o DS4 já manda o botão"
+    assert pull(sticks[:2] + triggers, [304], *pulls) == [], "sem RX e RY, Z é o analógico direito"
+    assert pull(sticks + triggers, [304], *pulls, triggers=False) == [], "só quem o pede o recebe"
+
+
+def test_gatilho_segurado_ao_voltar_ao_launcher_so_vale_depois_de_solto():
+    items = []
+    axes = (ecodes.ABS_X, ecodes.ABS_Y, ecodes.ABS_RX, ecodes.ABS_RY, ecodes.ABS_Z, ecodes.ABS_RZ)
+    pad = FakePad(axes=axes, keys=[304])
+    pad.values[ecodes.ABS_Z] = pad.values[ecodes.ABS_RZ] = -32768
+    reader, _pad = make_reader(items.append, pad, triggers=True)
+    keys = lambda: [(item.code, item.value) for item in items if item.type == KEY]        # noqa: E731
+    pad.values[ecodes.ABS_RZ] = 32767           # apertado noutro programa, sem a captura
+    reader.set_grabbed(True)
+    reader._poll_axes()
+    assert keys() == []
+    for value in (-32768, 32767):
+        pad.values[ecodes.ABS_RZ] = value
+        reader._poll_axes()
+    assert keys() == [(ecodes.BTN_TR2, 1)]
+    reader.set_grabbed(False)
+    pad.values[ecodes.ABS_RZ] = -32768          # solto sem a captura: o próximo aperto vale na hora
+    reader.set_grabbed(True)
+    reader._translate(mock.Mock(type=ABS, code=ecodes.ABS_RZ, value=32767))
+    assert keys() == [(ecodes.BTN_TR2, 1)] * 2
+    reader.stop()

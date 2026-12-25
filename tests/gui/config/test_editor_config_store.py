@@ -72,6 +72,15 @@ class AbrirESalvar(EditorBase):
         self.assertEqual(backup.read_bytes(), before)
         self.assertEqual(stored(), {**schema.normalize(raw), "confirm_before_launch": not raw["confirm_before_launch"]})
 
+    def test_editar_um_aplicativo_mantem_o_que_outra_versao_gravou_nele(self):
+        editor = self.open({**BASE, "applications": [{**APPS[0], "futuro": 7}, APPS[1]]})
+        editor._apply_app_dialog_values(0, {
+            **schema.normalize({"applications": [APPS[0]]})["applications"][0], "name": "Outro nome"})
+        self.assertTrue(editor.persist_changes())
+        saved = stored()["applications"]
+        self.assertEqual((saved[0]["name"], saved[0]["futuro"]), ("Outro nome", 7))
+        self.assertNotIn("futuro", saved[1])
+
     def test_salvar_sem_mudanca_nao_regrava(self):
         editor = self.open(BASE)
         os.utime(CONFIG, (OLD, OLD))

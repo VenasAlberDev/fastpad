@@ -76,3 +76,10 @@ EXPECTED = {
     ("controle remapeado", ("gamepad", PAD)), ("teclado remapeado", ("keyboard", PAD, KEYS))])
 def test_legendas_texto_a_texto(name, arguments):
     assert texts(*arguments) == EXPECTED[name]
+
+
+def test_legendas_do_ajuste_de_janelas_dizem_as_teclas_definidas():
+    assert hints.windows_hint("window-adjust", "keyboard").startswith("Setas: mover · Shift + Setas: redimensionar")
+    keys = {"up": "w", "left": "a", "down": "s", "right": "d"}
+    for screen, start in (("window-adjust", "W / S / A / D: mover · Shift + W / S / A / D: "), ("window-actions", "W / S / A / D: ")):
+        assert hints.windows_hint(screen, "keyboard", keyboard_mapping=keys).startswith(start)

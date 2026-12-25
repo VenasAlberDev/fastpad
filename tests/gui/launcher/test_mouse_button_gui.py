@@ -8,6 +8,7 @@ HOME = gui_support.bootstrap()
 
 import monitor_main as cl  # noqa: E402
 from config_support import sample_config  # noqa: E402
+from sound_support import record_sounds  # noqa: E402
 from system import mouse_mode  # noqa: E402
 from ui.launcher import corner_button, window as launcher_window  # noqa: E402
 
@@ -40,7 +41,7 @@ class MouseButton(unittest.TestCase):
     def test_no_canto_esquerdo_espelhando_a_engrenagem(self):
         dialog = self.open()
         button, gear = dialog.mouse_button, dialog.settings_button
-        header = button.get_parent()
+        header = dialog.root.get_children()[0]
         x, y = button.translate_coordinates(header, 0, 0)
         gear_x, gear_y = gear.translate_coordinates(header, 0, 0)
         self.assertEqual((button.get_allocated_width(), button.get_allocated_height()), corner_button.SIZE)
@@ -49,8 +50,10 @@ class MouseButton(unittest.TestCase):
     def test_ligar_pede_neste_controle_e_fecha(self):
         dialog = self.open()
         self.assertFalse(self.lit(dialog))
+        heard = record_sounds(self)
         dialog.mouse_button.clicked()
         self.assertTrue(dialog.closed)
+        self.assertEqual(heard(), ["press"], "o do modo é do serviço, quando ele liga")
         self.assertEqual(mouse_mode.take_request(), PAD)
 
     def test_ligado_fica_azul_e_desligar_deixa_a_tela_aberta(self):
@@ -59,7 +62,9 @@ class MouseButton(unittest.TestCase):
         color = glyph.get_color(glyph.get_state())
         self.assertGreater(color.blue - color.red, 0.5)
         dialog.focus_target = "mouse"
+        heard = record_sounds(self)
         dialog.activate_picker_selection()
+        self.assertEqual(heard(), ["press", "mouse_off"])
         self.assertFalse(dialog.closed or self.lit(dialog))
         self.assertEqual(mouse_mode.take_request(), "")
 
@@ -74,19 +79,19 @@ class MouseButton(unittest.TestCase):
         for state, device in (("", None), (None, PAD)):
             dialog = self.open(state, device)
             self.assertFalse(dialog.mouse_button.get_sensitive())
-            dialog.focus_target = "settings"
+            dialog.focus_target = "bluetooth"
             dialog.move_toward("left")
-            self.assertEqual(dialog.focus_target, "apps")
+            self.assertEqual(dialog.focus_target, "bluetooth")
             dialog.close()
 
     def test_alcancavel_pela_esquerda_e_volta(self):
         dialog = self.open()
-        for direction, expected in (("up", "bluetooth"), ("left", "mouse"), ("right", "settings"), ("left", "mouse"),
-                                    ("down", "apps")):
+        for direction, expected in (("up", "bluetooth"), ("left", "mouse"), ("left", "mouse"), ("right", "bluetooth"),
+                                    ("right", "settings"), ("left", "bluetooth"), ("left", "mouse"), ("down", "apps")):
             dialog.move_toward(direction)
             self.assertEqual(dialog.focus_target, expected)
-        dialog.move_toward("up")
-        dialog.move_toward("left")
+        for direction in ("up", "left"):
+            dialog.move_toward(direction)
         self.assertTrue(dialog.mouse_button.get_style_context().has_class("focused"))
 
 

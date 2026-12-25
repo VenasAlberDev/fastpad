@@ -56,6 +56,9 @@ class FakeDevice:
     def ungrab(self):
         self.ungrab_calls += 1
 
+    def capabilities(self):
+        return {}
+
     def absinfo(self, _code):
         raise OSError("sem eixos")
 

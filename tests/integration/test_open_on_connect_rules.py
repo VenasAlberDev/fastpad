@@ -49,7 +49,7 @@ class Monitor:
         launcher.device_fingerprints, launcher.fingerprint_nodes = {}, {}
         launcher.active_prompt, launcher.last_global_shortcut = None, 0.0
         launcher.watch_controller = lambda *_a, **_k: None
-        launcher.open_apps = SimpleNamespace(running=self._running)
+        launcher.open_apps = SimpleNamespace(running=self._running, is_open=lambda _app: False)
         launcher.offer = lambda node, _properties, **options: self.offered.append((node, options))
 
     def _running(self, _apps):

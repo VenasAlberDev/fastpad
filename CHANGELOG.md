@@ -2,6 +2,29 @@
 
 [English](CHANGELOG.en.md)
 
+## 1.2.0
+O Launcher ganha abas, categorias, a lista dos programas instalados e a das janelas abertas; a interface ganha sons; e o modo mouse, funções
+por programa. O formato da configuração passa a 16, e a atual é convertida sozinha.
+- **Abas no Launcher:** Janelas, Menu rápido e Todos os aplicativos, trocadas com LB e RB (Page Up e Page Down no teclado). Ele abre no
+  Menu rápido, e B volta para lá a partir das outras. O Bluetooth e a engrenagem ficam no canto direito, e o modo mouse, no esquerdo.
+- **Categorias no menu rápido:** criadas nas configurações, com nome, ícone e ordem, e trocadas com LT e RT. Cada uma pode ser ocultada
+  sem ser apagada. Quem não cria nenhuma continua com a lista única.
+- **Todos os aplicativos:** os programas instalados, nas categorias do menu do Mint. A abre, ou traz para a frente o que já está
+  aberto; Y põe no menu rápido ou tira dele.
+- **Janelas:** as janelas abertas, da mais recente para a mais antiga. A vai para a janela, X a fecha e Y maximiza, minimiza, põe em
+  tela cheia, em metades, cantos ou no centro, ou a move e redimensiona com os analógicos.
+- **Sons** curtos ao navegar, confirmar, voltar, abrir e fechar, com volume e opção de desligar na seção **Sons** das configurações. O
+  pacote passa a recomendar a `libcanberra`; sem ela, o programa funciona mudo.
+- **Modo mouse, funções por programa ou site:** um botão, ou uma combinação de botões, pode fazer outra coisa num programa. Já vem uma: no
+  YouTube, pelo Firefox, LB + A toca ou pausa.
+- **Modo mouse, funções novas:** tocar ou pausar, faixa próxima e anterior, som e volume; uma lista de teclas comuns; e a escolha de um
+  script pelo controle. X começa como Backspace, B como Ctrl+Z, Y como Enter e HOME como clique do meio.
+- **Correção:** desligar o modo mouse com HOME + Y podia mandar o Y ao programa em foco, e desligá-lo enquanto ele ligava não o desligava.
+  Agora os botões de um atalho só agem ao serem soltos ou depois de 0,4 s.
+- **Correção:** programas em Flatpak com opções no comando não apareciam como abertos.
+- **Correção:** o Launcher parava de responder por instantes enquanto procurava se o aplicativo já estava aberto.
+- **Voltar à 1.1.1** e salvar nela apaga a categoria dos aplicativos. Da 1.2.0 em diante, o que uma versão não conhece é preservado.
+
 ## 1.1.1
 Correções do teste da 1.1.0 com os controles. O formato da configuração não muda.
 - **Voltar com mudanças por salvar pergunta antes de fechar:** B, X ou Esc no editor de aplicativo, no Remapear e nas

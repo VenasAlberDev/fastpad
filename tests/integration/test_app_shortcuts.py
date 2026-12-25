@@ -2,6 +2,7 @@
 import threading
 import time
 import types
+from unittest import mock
 
 import pytest
 
@@ -158,6 +159,7 @@ def launcher(monkeypatch):
     def open_app(entry):
         item.opened.append(entry["name"])
         done.set()
+        return True
     monkeypatch.setattr(launcher_monitor.app_actions, "open_or_bring_to_front", open_app)
     monkeypatch.setattr(launcher_monitor, "config_window_is_open", lambda: False)
     item.wait = lambda: done.wait(2)
@@ -181,9 +183,28 @@ def test_configurador_aberto_ignora_o_atalho(launcher, monkeypatch):
 
 def test_launcher_aberto_fecha_e_o_aplicativo_abre(launcher):
     closed = []
-    launcher.active_prompt = types.SimpleNamespace(closed=False, close=lambda: closed.append(1))
+    launcher.active_prompt = types.SimpleNamespace(closed=False, close=lambda to="": closed.append(to))
     launcher.open_app_from_shortcut(app("a"))
-    assert launcher.wait() and closed == [1] and launcher.opened == ["a"]
+    assert launcher.wait() and closed == ["app"] and launcher.opened == ["a"]
+
+
+def test_som_do_atalho_e_so_o_do_aplicativo(launcher, monkeypatch):
+    played, done = [], threading.Event()
+    monkeypatch.setattr(launcher_monitor.PLAYER, "play", lambda event: (played.append(event), done.set()))
+    launcher.open_app_from_shortcut(app("a"))
+    assert done.wait(2) and played == ["app_open"]
+
+    def fail(_app):
+        raise FileNotFoundError("não existe")
+    monkeypatch.setattr(launcher_monitor.app_actions, "open_or_bring_to_front", fail)
+    done.clear()
+    launcher.open_app_from_shortcut(app("sumiu"))
+    assert done.wait(2) and played == ["app_open", "error"]
+    for number, (result, expected) in enumerate(((False, "error"), (None, None))):      # não veio para a frente; ainda abrindo
+        monkeypatch.setattr(launcher_monitor.app_actions, "open_or_bring_to_front", lambda _app, found=result: found)
+        done.clear()
+        launcher.open_app_from_shortcut(app(f"outro{number}"))
+        assert done.wait(2) and played[-1] == expected
 
 
 def test_erro_ao_iniciar_nao_derruba_o_servico(launcher, monkeypatch, caplog):
@@ -213,7 +234,7 @@ def system(monkeypatch):
 
 
 def test_fechado_inicia(system):
-    app_actions.open_or_bring_to_front(app("a"))
+    assert app_actions.open_or_bring_to_front(app("a")) is True
     assert (len(system.started), system.activated) == (1, [])
 
 
@@ -226,8 +247,14 @@ def test_aberto_vem_para_a_frente_sem_outra_copia(system):
 def test_ainda_abrindo_sem_janela_nao_inicia_outra_copia(system):
     app_actions.open_or_bring_to_front(app("a"))
     system.running = True
-    app_actions.open_or_bring_to_front(app("a"))
+    assert app_actions.open_or_bring_to_front(app("a")) is None
     assert len(system.started) == 1
+
+
+def test_aberto_sem_janela_e_sem_como_pedir_diz_que_nao_conseguiu(system, monkeypatch):
+    system.running = True
+    monkeypatch.setattr(app_actions, "_popen", mock.Mock(side_effect=OSError("sumiu")))
+    assert app_actions.open_or_bring_to_front(app("a")) is False
 
 
 def test_aberto_ha_tempos_e_sem_janela_pede_ao_proprio_aplicativo(system):

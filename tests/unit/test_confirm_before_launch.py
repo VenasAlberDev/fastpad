@@ -19,7 +19,8 @@ def test_so_a_opcao_geral_decide(general, per_app):
     calls = []
     app = {"name": "A", "command": "x", "disable_confirmation": per_app}
     dialog = types.SimpleNamespace(
-        closed=False, apps=[app], running_app_indices=set(), config={"confirm_before_launch": general},
-        render_confirmation=lambda: calls.append("confirma"), launch=lambda: calls.append("inicia"))
+        closed=False, apps=[app], running_app_indices=set(), running_known=True, config={"confirm_before_launch": general},
+        remember_card=lambda: None, render_confirmation=lambda: calls.append("confirma"), launch=lambda: calls.append("inicia"))
+    dialog._open_chosen_program = lambda: launcher_window.ControllerDialog._open_chosen_program(dialog)
     launcher_window.ControllerDialog.choose_app(dialog, 0)
     assert calls == ["confirma" if general else "inicia"]

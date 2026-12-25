@@ -4,18 +4,17 @@ from __future__ import annotations
 from ..components.button import Button
 from ..gtk import Gtk
 
-ICON_SIZE = 78
-
 
 class AppCard(Button):
     """Ícone, nome e estados do cartão. Posição, animação e cores tiradas do ícone são de quem o mostra."""
+    sound = None        # escolher o cartão tem o som do que ele faz: perguntar, abrir ou trazer para a frente
 
-    def __init__(self, index, name, icon, on_click, size):
+    def __init__(self, index, name, icon, on_click, size, icon_size=78):
         super().__init__(on_click=on_click, style="app-card", size=size, focusable=False)
         self.app_name = name
         self.get_style_context().add_class(f"card-{index}")         # as cores do ícone dele, em picker.py
         self.set_relief(Gtk.ReliefStyle.NONE)
-        icon.set_pixel_size(ICON_SIZE)
+        icon.set_pixel_size(icon_size)
         self.name_label = Gtk.Label(label=name)
         self.name_label.set_line_wrap(True)
         self.name_label.set_max_width_chars(18)

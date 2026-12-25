@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <clipPath id="open"><path d="M1.5 12 Q12 6.75 22.5 12 Q12 22.50 1.5 12 Z"/></clipPath>
+  <circle cx="12" cy="12" r="3.7" clip-path="url(#open)"/>
+  <path d="M1.5 12 Q12 4.75 22.5 12 Q12 8.75 1.5 12 Z"/>
+  <path d="M1.5 12 Q12 20.50 22.5 12 Q12 24.50 1.5 12 Z"/>
+</svg>

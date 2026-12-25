@@ -1,10 +1,12 @@
-"""Rolagem da página: até o foco, pela roda sobre as tabelas e pelo analógico direito."""
+"""Rolagem da página: até o foco, pela roda sobre as tabelas e pelo analógico direito; e o som dela."""
 from __future__ import annotations
 
 import logging
 import time
 
 from input.gamepad import right_stick_scroll_speed
+from input.sounds import SCROLL_PIXELS, SCROLL_SECONDS
+from system.sounds import PLAYER
 from ui.common import timers
 from ui.gtk import Gdk, GLib, Gtk
 
@@ -143,3 +145,20 @@ class ScrollingMixin:
         maximum = max(adjustment.get_lower(), adjustment.get_upper() - adjustment.get_page_size())
         adjustment.set_value(max(adjustment.get_lower(), min(maximum, adjustment.get_value() + self.right_scroll_velocity)))
         return GLib.SOURCE_CONTINUE
+
+    def on_page_resized(self, adjustment):
+        """O GTK avisa do tamanho novo antes da posição que ele obrigou a mudar: essa mudança não é rolagem."""
+        self.scroll_position = adjustment.get_value()
+
+    def on_page_moved(self, adjustment):
+        """O som da rolagem segue a página, e não quem a moveu: analógico, roda, touchpad e barra soam igual.
+
+        Ficam mudas a página que acompanha o foco, porque andar já tem o seu som, e a que só mudou de tamanho."""
+        before, self.scroll_position = self.scroll_position, adjustment.get_value()
+        if self.scroll_animation_state is not None:
+            return
+        self.scroll_travel += abs(self.scroll_position - before)
+        now = time.monotonic()
+        if self.scroll_travel >= SCROLL_PIXELS and now - self.scroll_sounded >= SCROLL_SECONDS:
+            self.scroll_travel, self.scroll_sounded = self.scroll_travel % SCROLL_PIXELS, now
+            PLAYER.play("scroll")

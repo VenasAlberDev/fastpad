@@ -20,7 +20,7 @@ class GamepadsMixin:
         """Lê o controle que abriu o Launcher, já, e os outros quando a varredura terminar."""
         self.reader = GamepadGroup(self.process_event, GLib.idle_add,
                                    on_lost=self.on_gamepad_lost, on_found=self.update_pad_focus,
-                                   on_grabbed=self.update_pad_focus)
+                                   on_grabbed=self.update_pad_focus, triggers=True)
         if self.window.is_active():
             self._set_device_grabbed(True)
         if self.device_path:
@@ -85,3 +85,4 @@ class GamepadsMixin:
             timers.cancel(source)
         self.shortcut_pending_sources.clear()
         self.stick_during_transition.clear()
+        self.stop_hold()

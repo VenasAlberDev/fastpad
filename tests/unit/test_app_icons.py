@@ -85,3 +85,11 @@ def test_failure_in_the_middle_keeps_what_was_read():
 
 def test_unbalanced_quotes_in_the_command_do_not_fail():
     assert finder()[0].find("X", "'quebrado")[1][0] == "'quebrado"
+
+
+def test_env_before_the_program_does_not_match_other_programs_that_use_env():
+    """Um jogo com pasta própria vira `env --chdir=... jogo`; o atalho do Wine também começa com `env`."""
+    wine, game = Icon("wine"), Icon("jogo")
+    search, _reads = finder([("Editor do Wine", "env", wine), ("Meu Jogo", "/opt/jogo/run", game)])
+    assert search.find("Meu Jogo", "env --chdir=/opt/jogo /opt/jogo/run")[0] is game
+    assert search.find("Outro nome", "env A=1 /opt/jogo/run")[0] is game

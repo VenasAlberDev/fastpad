@@ -12,10 +12,16 @@ from devices.identity import ecodes, evdev
 from i18n import _
 from input.gamepad import PadShortcut
 from input.keyboard import key_label
+from input.mouse import HAT_BUTTONS
+from input.sounds import navigation_event
+from system.sounds import PLAYER
 from ui.common.button_labels import friendly_button_label
+from ui.common.focus_navigator import table_row
 from ui.components.component import Component
 from ui.components.dialog import MessageDialog
+from ui.components.slider import Slider
 from ui.components.table import Table
+from ui.config.app_shortcuts import MOUSE_RULE_COMBO
 from ui.config.remap.capture import COMBO_CAPTURES
 from ui.gtk import Gdk, GLib, Gtk
 
@@ -85,7 +91,7 @@ class NavigationMixin:
         if evdev is None:
             return
         self.nav_reader = GamepadGroup(self.handle_controller_event, GLib.idle_add,
-                                       on_lost=self.on_controller_lost, on_found=self.on_controller_found)
+                                       on_lost=self.on_controller_lost, on_found=self.on_controller_found, triggers=True)
         # When this process already owns an active GTK window, capture
         # controller events before starting the reader thread.
         self._sync_navigation_device_grab()
@@ -183,9 +189,26 @@ class NavigationMixin:
         """A lista suspensa aberta na janela, se houver."""
         return getattr(window, "open_dropdown", None)
 
+    @staticmethod
+    def _focus_place(window):
+        """Onde o foco está: o item, a linha da tabela e o valor da barra."""
+        focus = window.get_focus()
+        return (focus, table_row(focus) if isinstance(focus, Gtk.TreeView) else None,
+                focus.percent if isinstance(focus, Slider) else None)
+
     def navigate_focus(self, direction):
         """Leva o foco ao vizinho na janela ativa, seja ela qual for (`FocusNavigator`)."""
+        self._move_with_sound(direction, lambda window: self._navigate(window, direction))
+
+    def _move_with_sound(self, direction, move):
+        """Sem nada naquele sentido, silêncio."""
         window = self.active_window()
+        before, requested = self._focus_place(window), PLAYER.requested
+        move(window)
+        if PLAYER.requested == requested and self._focus_place(window) != before:
+            PLAYER.play(navigation_event(direction))
+
+    def _navigate(self, window, direction):
         dropdown = self.open_dropdown_for(window)
         if dropdown is not None and dropdown.navigate_popup(direction, window):
             return
@@ -196,7 +219,9 @@ class NavigationMixin:
 
     def tab_focus(self, forward=True):
         """Tab e Shift+Tab: como direita e esquerda, mas no fim da linha seguem para a próxima (`FocusNavigator.tab`)."""
-        window = self.active_window()
+        self._move_with_sound("right" if forward else "left", lambda window: self._tab(window, forward))
+
+    def _tab(self, window, forward):
         dropdown = self.open_dropdown_for(window)
         if dropdown is not None and dropdown.navigate_popup("right" if forward else "left", window):
             return
@@ -223,7 +248,10 @@ class NavigationMixin:
         """A tabela com o foco na janela ativa, se houver; senão None."""
         window = self.active_window()
         focus = window.get_focus() if window is not None else None
-        return focus if isinstance(focus, Table) else None
+        if isinstance(focus, Table):
+            return focus
+        categories = getattr(self, "category_table", None)      # nela, o foco fica nos botões das linhas
+        return categories if categories is not None and categories.focused_row() is not None and window is self.win else None
 
     def run_table_shortcut(self, name):
         """Remover (`"remove"`) ou editar (`"edit"`) a linha escolhida da tabela em foco. False se não se aplica.
@@ -236,7 +264,7 @@ class NavigationMixin:
             return False
         window = self.active_window()
         action()
-        rows = len(table.get_model())
+        rows = len(table.get_model()) if isinstance(table, Table) else 0       # a das categorias cuida do próprio foco
         if name == "remove" and rows and table.selected_index() is None and window.get_focus() is table:
             table.set_cursor(Gtk.TreePath.new_from_indices([min(index, rows - 1)]))
         GLib.idle_add(self.update_table_hint)
@@ -248,25 +276,32 @@ class NavigationMixin:
         index = table.selected_index()
         if getattr(table, f"on_{name}", None) is None or index is None:
             return False
-        allowed = table.can_remove if name == "remove" else None
+        allowed = getattr(table, f"can_{name}", None)
         return allowed is None or allowed(index)
 
     def update_table_hint(self, *_args):
         """Legenda abaixo da tabela em foco com os atalhos dela, no modo de entrada atual; as outras ficam vazias."""
         bt_dialog = getattr(self, "active_bluetooth_dialog", None)
-        tables = [table for table in (getattr(self, "view", None), getattr(self, "device_view", None),
+        tables = [table for table in (getattr(self, "view", None), getattr(self, "category_table", None),
+                                      getattr(self, "device_view", None),
                                       getattr(bt_dialog, "table", None))
                   if table is not None]
         table = self.focused_table()
         parts = []
+        keyboard = self.keyboard_mouse_active
+        categories = getattr(self, "category_table", None)
+        action = categories.focused_action() if categories is not None and self.active_window() is self.win else None
+        if action is not None:          # os botões dela só têm desenho: a legenda diz o que confirmar faz
+            table = categories
+            key = key_label("Return") if keyboard else friendly_button_label(self.button_mapping["confirm"])
+            parts.append(_("{key}: {action}").format(key=key, action=action))
         if table is not None:
-            keyboard = self.keyboard_mouse_active
-            if self._table_can(table, "remove"):
+            if self._table_can(table, "remove") and action != _("Remove"):
                 key = key_label("Delete") if keyboard else friendly_button_label(self.button_mapping["close"])
                 template = (_("{key}: Forget") if getattr(table, "remove_kind", "") == "forget"
                             else _("{key}: Remove"))
                 parts.append(template.format(key=key))
-            if self._table_can(table, "edit"):
+            if self._table_can(table, "edit") and action != _("Edit") and not (keyboard and action is not None):
                 key = key_label("Return") if keyboard else friendly_button_label(self.button_mapping["edit"])
                 parts.append(_("{key}: Edit").format(key=key))
         for each in tables:
@@ -425,6 +460,15 @@ class NavigationMixin:
                         self.capture_from_other_controller()
                     return
         mapping = mapping or self.button_mapping
+        for_mouse_rule = self.pending_button_capture == MOUSE_RULE_COMBO
+        if getattr(event, "from_axis", False) and not for_mouse_rule:
+            return              # só o modo mouse lê o gatilho por eixo: nos atalhos globais ele não funcionaria
+        if for_mouse_rule and event.type == ecodes.EV_ABS and event.code in HAT_BUTTONS:
+            if event.value:
+                self.hide_pointer_from_controller()
+                GLib.idle_add(self.set_header_controls_visible, False)
+            GLib.idle_add(self._hat_combo_event, event.code, event.value)
+            return
         if event.type == ecodes.EV_KEY and self.pending_button_capture in COMBO_CAPTURES and event.value in (0, 1):
             # 0.12.0: a linha do atalho global capta uma COMBINAÇÃO: segure os botões e solte
             if event.value == 1:

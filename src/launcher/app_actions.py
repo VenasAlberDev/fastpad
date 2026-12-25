@@ -17,6 +17,7 @@ LOG = logging.getLogger("fastpad")
 CLOSE_TIMEOUT_SECONDS = 5.0
 STARTING_SECONDS = 20.0         # tempo que um aplicativo recém-iniciado pode levar para mostrar a janela
 _launched_at = {}               # (comando, argumentos) -> quando foi iniciado por aqui
+_launched = {}                  # (comando, argumentos) -> o aplicativo, enquanto o monitor o acompanha
 
 
 def _popen(argv):
@@ -34,18 +35,40 @@ def launch(app):
     argv = _argv(app)
     LOG.info("Starting %s: %r", name, argv)
     child = _popen(argv)
-    _launched_at[app.get("command"), app.get("arguments")] = time.monotonic()
+    key = app.get("command"), app.get("arguments")
+    _launched_at[key], _launched[key] = time.monotonic(), dict(app)
     LOG.info("Process started: pid=%s application=%s", child.pid, name)
 
 
+def with_launched(apps, is_open):
+    """`apps` e os que este processo iniciou e não estão entre eles (vieram de "Todos os aplicativos").
+
+    `is_open(app)`: ele ainda roda, na última fotografia. Os que saíram são esquecidos.
+    """
+    apps = list(apps)
+    keys = {(app.get("command"), app.get("arguments")) for app in apps if isinstance(app, dict)}
+    for key, app in list(_launched.items()):
+        if key in keys:
+            continue
+        if time.monotonic() - _launched_at.get(key, 0.0) < STARTING_SECONDS or is_open(app):
+            apps.append(app)
+        else:
+            _launched.pop(key, None)
+    return apps
+
+
 def open_or_bring_to_front(app):
-    """O que o atalho próprio do aplicativo faz. OSError ou ValueError se não der para iniciar."""
+    """O que o atalho próprio do aplicativo faz. OSError ou ValueError se não der para iniciar.
+
+    True se abriu ou veio para a frente; False se não conseguiu; None se ainda está abrindo, sem janela."""
     if not processes.is_application_running(app):
         launch(app)
-        return
+        return True
     launched = _launched_at.get((app.get("command"), app.get("arguments")))
     starting = launched is not None and time.monotonic() - launched < STARTING_SECONDS
-    bring_to_front(app, relaunch=not starting)
+    if bring_to_front(app, relaunch=not starting):
+        return True
+    return None if starting else False
 
 
 def running_indices(apps):
@@ -60,12 +83,13 @@ def running_indices(apps):
     return running
 
 
-def bring_to_front(app, relaunch=True):
+def bring_to_front(app, relaunch=True, wanted=lambda: True):
     """Ativa a janela do aplicativo já aberto, em vez de iniciar outro; False se não conseguiu.
 
     Procura também pela classe e pelo PID: a Steam em Big Picture tem o título "Steam", não
     "Steam (Big Picture)". Sem janela encontrada, relança o comando: um aplicativo de instância única
     repassa a ativação ao processo que já existe. `relaunch=False` deixa de fazer isso.
+    `wanted()`: se ainda o querem, conferido antes de cada passo que muda a tela; False se deixaram de querer.
     """
     name = str(app.get("name", "")).strip()
     try:
@@ -73,15 +97,21 @@ def bring_to_front(app, relaunch=True):
     except Exception:
         pids = []
     for window_id in x11_windows.find_app_window_ids(app, pids, os.getpid())[:3]:
+        if not wanted():
+            return False
         if x11_windows.activate_window_id(window_id):
             LOG.info("Existing window activated: %s (id=%s)", name, window_id)
             x11_windows.activate_window_id_later(window_id)
             return True
+    if not wanted():
+        return False
     if x11_windows.activate_window_by_title(name):
         LOG.info("Existing window activated: %s", name)
         return True
     if not relaunch:
         LOG.info("%s is still opening; nothing to activate", name)
+        return False
+    if not wanted():
         return False
     try:
         _popen(_argv(app))

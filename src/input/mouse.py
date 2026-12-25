@@ -14,7 +14,7 @@ from input.gamepad import normalize_pad_combo
 
 ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ, ABS_GAS, ABS_BRAKE = 0, 1, 2, 3, 4, 5, 9, 10
 HAT_BUTTONS = {16: (546, 547), 17: (544, 545)}      # direcional por eixo: (negativo, positivo) como botões
-LT, RT, L3, R3, Y, HOME = 312, 313, 317, 318, 308, 316
+LT, RT, L3, R3, B, X, Y, HOME = 312, 313, 317, 318, 305, 307, 308, 316
 LEFT, RIGHT = 546, 547
 LB, RB, SELECT, START = 310, 311, 314, 315
 
@@ -38,10 +38,17 @@ TRIGGER_PRESS, TRIGGER_RELEASE = 0.45, 0.30
 class Action(NamedTuple):
     """O que um botão faz. `kind`: "button" (botão do mouse, segurado junto com o do controle), "keys" (combinação de
     teclas evdev), "system" (função do sistema) ou "command" (comando ou script do usuário); os três últimos, uma vez
-    por aperto."""
+    por aperto. "none", só nas regras por programa: o botão não faz nada ali (`NOTHING`)."""
     kind: str
     value: object
 
+
+NOTHING = Action("none", "")
+# Teclas de mídia, que o Cinnamon obedece também quando é o XTEST que as envia (conferido em 2026-12-22)
+MUTE, VOLUME_DOWN, VOLUME_UP, NEXT_TRACK, PLAY_PAUSE, PREVIOUS_TRACK = MEDIA_ACTIONS = tuple(
+    Action("keys", (code,)) for code in (113, 114, 115, 163, 164, 165))
+ENTER, BACKSPACE, DELETE, ESCAPE, TAB, SPACE = (Action("keys", (code,)) for code in (28, 14, 111, 1, 15, 57))
+COPY, PASTE, CUT, SELECT_ALL, UNDO = (Action("keys", (29, code)) for code in (46, 47, 45, 30, 44))     # Ctrl + C, V, X, A, Z
 
 MINIMIZE, MAXIMIZE, CLOSE_WINDOW, NEXT_WINDOW, PREVIOUS_WINDOW = SYSTEM_ACTIONS = (
     "minimize", "maximize", "close", "next_window", "previous_window")
@@ -49,8 +56,9 @@ MINIMIZE, MAXIMIZE, CLOSE_WINDOW, NEXT_WINDOW, PREVIOUS_WINDOW = SYSTEM_ACTIONS 
 ALT_KEY = 56
 SWITCH_KEYS = {NEXT_WINDOW: (15,), PREVIOUS_WINDOW: (42, 15)}       # Tab; Shift+Tab
 MOUSE_BUTTONS = (LEFT_CLICK, MIDDLE_CLICK, RIGHT_CLICK, BACK, FORWARD)
-# Os botões que podem receber uma função, na ordem da tela. O HOME fica fora: é da combinação que liga e desliga.
-ASSIGNABLE = (RT, LT, RB, LB, 304, 305, 307, Y, LEFT, RIGHT, 544, 545, L3, R3, SELECT, START)
+# Os botões que podem receber uma função, na ordem da tela. O HOME, que começa os atalhos, só age solto sozinho e não entra em
+# combinação de regra.
+ASSIGNABLE = (RT, LT, RB, LB, 304, B, X, Y, LEFT, RIGHT, 544, 545, L3, R3, SELECT, START, HOME)
 DEFAULT_ACTIONS = {
     RT: Action("button", LEFT_CLICK),
     LT: Action("button", RIGHT_CLICK),
@@ -60,20 +68,46 @@ DEFAULT_ACTIONS = {
     L3: Action("system", MINIMIZE),
     RB: Action("system", NEXT_WINDOW),
     LB: Action("system", PREVIOUS_WINDOW),
-    SELECT: Action("keys", (29, 46)),               # Ctrl+C
-    START: Action("keys", (29, 47)),                # Ctrl+V
+    SELECT: COPY,
+    START: PASTE,
+    X: BACKSPACE,
+    B: UNDO,
+    Y: ENTER,
+    HOME: Action("button", MIDDLE_CLICK),
 }
 
 # Limites das velocidades, em % da normal. "DPI" e velocidade são a mesma coisa para um analógico.
 MIN_SPEED, MAX_SPEED = 25, 300
 
 
+class Rule(NamedTuple):
+    """Funções próprias num programa (a classe da janela, WM_CLASS) e, se `title` não for vazio, só nas janelas com esse
+    trecho no título. Botão fora de `actions` fica com a função normal. Além de um botão, a chave pode ser uma combinação
+    (LB, A): com os primeiros segurados, apertar o último faz a função."""
+    program: str
+    title: str
+    actions: dict
+
+    def fits(self, program, title) -> bool:
+        return self.program.casefold() == program.casefold() and self.title.casefold() in title.casefold()
+
+
+DEFAULT_RULES = (Rule("firefox", "YouTube", {(LB, 304): PLAY_PAUSE}),)
+
+
 class MouseSettings(NamedTuple):
-    """O que o usuário ajusta, já normalizado. `combo` vazio é a combinação padrão."""
+    """O que o usuário ajusta, já normalizado."""
     actions: dict = DEFAULT_ACTIONS
     pointer_speed: int = 100
     scroll_speed: int = 100
+    rules: tuple = ()
     shortcuts: tuple = ()           # conjuntos de botões que podem ser o começo de um atalho (`MouseEngine.tick`)
+
+
+def rule_for(rules, program, title):
+    """A regra que vale nesta janela, ou None: a que tem trecho do título vence; entre iguais, a primeira."""
+    fitting = [rule for rule in rules if rule.fits(program, title)]
+    return next((rule for rule in fitting if rule.title), fitting[0] if fitting else None)
 
 
 def normalize_speed(value) -> int:
@@ -102,6 +136,8 @@ def _action(raw):
     kind, value = raw.get("kind"), raw.get("value")
     if kind == "button" and value in MOUSE_BUTTONS or kind == "system" and value in SYSTEM_ACTIONS:
         return Action(kind, value)
+    if kind == "none":
+        return NOTHING
     if kind == "keys":
         keys = tuple(normalize_keys(value))
         return Action(kind, keys) if keys else None
@@ -114,13 +150,70 @@ def actions_from_json(raw) -> dict:
     """Mapa gravado -> {botão: Action}. O que não é um mapa vale o padrão; num mapa, botão ausente não faz nada."""
     if not isinstance(raw, dict):
         return dict(DEFAULT_ACTIONS)
+    return {code: action for code, action in _actions(raw).items() if action != NOTHING}
+
+
+def with_new_defaults(raw):
+    """Mapa gravado por uma versão sem X, B e Y nas funções iniciais (até a 1.1.1). Se ele ainda é o inicial de então, ninguém
+    o personalizou: vale o de agora. Outro mapa fica como está."""
+    before = {code: action for code, action in DEFAULT_ACTIONS.items() if code not in (X, B, Y, HOME)}
+    return actions_to_json(DEFAULT_ACTIONS) if actions_from_json(raw) == before else raw
+
+
+def with_home(raw):
+    """Mapa gravado antes de o HOME poder ter função (formato 15): recebe a inicial. O vazio fica vazio."""
+    return {**actions_to_json({HOME: DEFAULT_ACTIONS[HOME]}), **raw} if isinstance(raw, dict) and raw else raw
+
+
+def _actions(raw) -> dict:
     found = ((code, _action(raw.get(str(code)))) for code in ASSIGNABLE)
     return {code: action for code, action in found if action is not None}
 
 
+def _rule_actions(raw) -> dict:
+    """Como `_actions`, e as combinações ("310+304")."""
+    combos = {}
+    for key, value in raw.items():
+        parts = str(key).split("+")
+        combo = normalize_rule_combo([int(part) for part in parts if part.isdecimal()])
+        action = _action(value)
+        if combo and len(combo) == len(parts) and action is not None:
+            combos[combo] = action
+    return {**combos, **_actions(raw)}
+
+
+def normalize_rule_combo(codes) -> tuple:
+    """Combinação de uma regra: 2 a 4 botões diferentes que possam ter função, na ordem; outra coisa vira ()."""
+    good = 2 <= len(codes) <= 4 and len(set(codes)) == len(codes) and set(codes) <= set(ASSIGNABLE) - {HOME}
+    return tuple(codes) if good else ()
+
+
+def _json_key(code) -> str:
+    return "+".join(map(str, code)) if isinstance(code, tuple) else str(code)
+
+
 def actions_to_json(actions) -> dict:
-    return {str(code): {"kind": action.kind, "value": list(action.value) if action.kind == "keys" else action.value}
+    return {_json_key(code): {"kind": action.kind, "value": list(action.value) if action.kind == "keys" else action.value}
             for code, action in actions.items()}
+
+
+def rules_from_json(raw) -> tuple:
+    """Lista gravada -> regras. O que não é uma lista vale as iniciais; uma lista vazia é de quem as removeu."""
+    if not isinstance(raw, list):
+        return DEFAULT_RULES
+    rules = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        program, title, actions = item.get("program"), item.get("title"), item.get("actions")
+        if isinstance(program, str) and program.strip():
+            rules.append(Rule(program.strip(), title.strip() if isinstance(title, str) else "",
+                              _rule_actions(actions if isinstance(actions, dict) else {})))
+    return tuple(rules)
+
+
+def rules_to_json(rules) -> list:
+    return [{"program": rule.program, "title": rule.title, "actions": actions_to_json(rule.actions)} for rule in rules]
 
 
 def settings_for(config, fingerprint="") -> MouseSettings:
@@ -128,7 +221,8 @@ def settings_for(config, fingerprint="") -> MouseSettings:
     profile = (config.get("mouse_profiles") or {}).get(fingerprint)
     return MouseSettings(actions_from_json(config.get("mouse_actions") if profile is None else profile),
                          normalize_speed(config.get("mouse_pointer_speed")),
-                         normalize_speed(config.get("mouse_scroll_speed")))
+                         normalize_speed(config.get("mouse_scroll_speed")),
+                         rules_from_json(config.get("mouse_rules")))
 
 
 class PadLayout(NamedTuple):
@@ -239,22 +333,30 @@ class WheelUnits:
 
 
 class MouseEngine:
-    """Estado do controle no modo mouse. `ranges`: eixo -> (mínimo, máximo).
+    """Estado do controle no modo mouse. `ranges`: eixo -> (mínimo, máximo). `focused_window()`: (programa, título) da
+    janela em foco, ou None se não der para saber; só é chamada ao apertar um botão que alguma regra muda.
 
     `key`, `axis`, `tick` e `release_all` devolvem a lista de (ação, apertar?) a emitir, na ordem.
 
     O botão que pode ser o começo de um atalho (`settings.shortcuts`) só age quando é solto ou passa do tempo de
-    `tick` sem o atalho se completar; senão, abrir o Launcher por L3 + R3 minimizaria uma janela e fecharia outra."""
+    `tick` sem o atalho se completar; senão, abrir o Launcher por L3 + R3 minimizaria uma janela e fecharia outra. O que se segura numa combinação da
+    regra em foco só age ao ser solto, e se nenhum outro botão foi apertado enquanto isso. O HOME, que começa os
+    atalhos, também."""
 
-    def __init__(self, ranges, home_codes=(HOME,), settings=MouseSettings()):
+    def __init__(self, ranges, home_codes=(HOME,), settings=MouseSettings(), focused_window=lambda: None):
         self.layout = pad_layout(ranges)
         self.actions = settings.actions
+        self._rules = settings.rules
+        self._ruled = {code for rule in settings.rules for each in rule.actions
+                       for code in (each if isinstance(each, tuple) else (each,))}
+        self._focused_window = focused_window
         self.homes = frozenset(home_codes)
         self._ranges = dict(ranges)
         self._sticks = {code: 0.0 for code in (*self.layout.pointer, *self.layout.wheel)}
         self._triggers = {}             # eixo -> apertado?; sem entrada, ainda não foi visto solto
         self._hats = {}
         self._down = set()              # botões fisicamente apertados
+        self._home_alone = False        # HOME apertado, e nenhum outro botão desde então
         self._acting = {}               # botão do controle -> ação segurada
         self._shortcuts = settings.shortcuts
         self._waiting = {}              # botão que espera um atalho -> quando começou; None até o próximo `tick`
@@ -301,6 +403,7 @@ class MouseEngine:
 
     def release_all(self) -> list:
         self._waiting.clear()
+        self._home_alone = False
         released = [each for code in list(self._acting) for each in self._end(code)]
         return released
 
@@ -342,29 +445,60 @@ class MouseEngine:
     def _button(self, code, pressed) -> list:
         if not pressed:
             self._down.discard(code)
+            if code in self.homes:
+                return self._release_home()
             return (self._act(code) if code in self._waiting else []) + self._end(code)
         if code in self._down:
             return []
         suppressed = bool(self._down & self.homes)          # HOME segurado: é combinação, não ação
         self._down.add(code)
+        self._home_alone = code in self.homes and self._down <= self.homes     # um controle pode mandar dois códigos de HOME
         if code in self.homes or any(code in combo and combo <= self._down for combo in self._shortcuts):
             self._waiting.clear()                           # era um atalho: nenhum dos botões dele age
             return []
         if suppressed:
             return []
+        # O segurado para uma combinação foi usado com outro botão: solto, não age mais (ela ainda pode se completar).
+        self._waiting = {held: since for held, since in self._waiting.items() if since != math.inf}
+        changes = self._rule_now(code)
+        combos = [combo for combo in changes if isinstance(combo, tuple)]
+        done = max((combo for combo in combos if combo[-1] == code and self._down.issuperset(combo)), key=len, default=None)
+        if done:
+            for held in done:
+                self._waiting.pop(held, None)               # era da combinação: a função dele não age
+            return self._press(code, changes[done])
+        if any(code in combo[:-1] for combo in combos):
+            self._waiting[code] = math.inf                  # nunca passa do tempo em `tick`
+            return []
         if any(code in combo for combo in self._shortcuts):
             self._waiting[code] = None
             return []
-        return [each for waiting in list(self._waiting) for each in self._act(waiting)] + self._act(code)
+        return [each for waiting in list(self._waiting) for each in self._act(waiting)] \
+            + self._press(code, changes.get(code, self.actions.get(code)))
+
+    def _release_home(self) -> list:
+        if not self._home_alone or self._down & self.homes:
+            return []
+        self._home_alone = False
+        return self._act(HOME) + self._end(HOME)
 
     def _act(self, code) -> list:
         self._waiting.pop(code, None)
-        action = self.actions.get(code)
-        if action is None:
+        return self._press(code, self._rule_now(code).get(code, self.actions.get(code)))
+
+    def _press(self, code, action) -> list:
+        """Começa a função; quem a termina é a soltura de `code`, mesmo que o foco mude antes."""
+        if action is None or action == NOTHING:
             return []
         held = action in self._acting.values()
         self._acting[code] = action
         return [] if held and action.kind == "button" else [(action, True)]
+
+    def _rule_now(self, code) -> dict:
+        """O que a regra da janela em foco muda; {} se nenhuma cita o botão."""
+        window = self._focused_window() if code in self._ruled else None
+        rule = rule_for(self._rules, *window) if window else None
+        return rule.actions if rule is not None else {}
 
     def _end(self, code) -> list:
         action = self._acting.pop(code, None)

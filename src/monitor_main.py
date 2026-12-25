@@ -21,6 +21,7 @@ from launcher.errors import StartupError
 from system import instance
 from system.instance import acquire_prompt_lock, release_prompt_lock
 from system.open_screen import TOGGLE_SIGNAL, announce
+from system.sounds import PLAYER
 
 # Runtime integrations are loaded after logging is initialized. This lets the
 # CLI report actionable dependency/typelib errors instead of a raw import traceback.
@@ -137,6 +138,7 @@ def open_launcher_once(device_path=None, input_mode_name=None):
         prompt = ControllerDialog(
             selected, config, on_closed=lambda _dialog: Gtk.main_quit(),
             prompt_lock_fd=prompt_lock_fd, initial_input_mode=input_mode_name,
+            from_settings=input_mode_name is not None,       # só o configurador passa o modo de entrada
         )
     except Exception:
         release_prompt_lock(prompt_lock_fd)
@@ -150,6 +152,7 @@ def open_launcher_once(device_path=None, input_mode_name=None):
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, TOGGLE_SIGNAL, on_shortcut)
     announce(prompt_lock_fd)
     Gtk.main()
+    PLAYER.drain()          # a janela e a trava já se foram; o processo só espera o último som
     return 0
 
 

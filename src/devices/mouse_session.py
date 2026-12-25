@@ -8,6 +8,8 @@ Ao ligar, a captura espera todos os botões serem soltos e os analógicos voltar
 controle espera o mesmo dos botões. Assim o programa em foco vê toda soltura do que viu ser apertado.
 
 Uma tela do FastPad que abre com o modo ligado só o suspende: ele volta quando ela fecha (`wanted`).
+
+`wanted` e os pedidos de outra thread mudam sob `_lock`: um pedido de desligar que chega enquanto o modo liga vale.
 """
 from __future__ import annotations
 
@@ -41,11 +43,14 @@ OFF, ARMING, ON, LEAVING = "off", "arming", "on", "leaving"
 
 class MouseSession:
     def __init__(self, device, driver, *, make_emitter, run_action, notify, is_blocked, load_settings=MouseSettings,
-                 on_wanted=lambda wanted: None, home_codes=(316,)):
+                 on_wanted=lambda wanted: None, home_codes=(316,), make_window_reader=None):
         """`notify(evento, detalhe)`: "on", "off", "lost" (controle desconectado), "blocked" (tela do
         FastPad aberta), "busy" (outro programa capturou o controle) ou "failed" (com o motivo). `run_action(ação)`, das
         funções do sistema e dos comandos, não pode demorar. `load_settings()` é lida cada vez que o modo liga.
-        `on_wanted(bool)`: o usuário passou a querer o modo, ou deixou de querer. `is_blocked()`: há uma tela do FastPad aberta, e ela é a dona do controle."""
+        `on_wanted(bool)`: o usuário passou a querer o modo, ou deixou de querer.
+        `is_blocked()`: há uma tela do FastPad aberta, e ela é a dona do controle.
+        `make_window_reader()`: quem lê a janela em foco (`system/x11_focus.py`); sem ele, as regras por
+        programa não agem."""
         self.device = device
         self.driver = driver
         self.home_codes = home_codes
@@ -59,8 +64,12 @@ class MouseSession:
         self._is_blocked = is_blocked
         self._emitter = None
         self._engine = None
+        self._make_window_reader = make_window_reader
+        self._windows = None            # aberto no primeiro botão que precisar dele
         self._grabbed = False
         self._switch_ends = None        # trocando de janela, com o Alt apertado: quando soltá-lo
+        self._lock = threading.RLock()
+        self._unwanted = False          # pediram para desligar desde que ele começou a ligar
         self._stop_asked = threading.Event()
         self._start_asked = threading.Event()
         self._is_off = threading.Event()
@@ -93,14 +102,17 @@ class MouseSession:
 
     def request_start(self):
         """De outra thread: liga assim que não houver uma tela do FastPad aberta."""
-        self._start_asked.set()
+        with self._lock:
+            self._start_asked.set()
 
     def stop(self, timeout=0.3, suspend=False) -> bool:
         """De outra thread: desliga e espera o controle ser solto. `suspend`: volta quando a tela que vai abrir fechar."""
-        if not suspend:
-            self._start_asked.clear()
-            self._want(False)
-        self._stop_asked.set()
+        with self._lock:
+            if not suspend:
+                self._start_asked.clear()
+                self._unwanted = True
+                self._want(False)
+            self._stop_asked.set()
         return self._is_off.wait(timeout)
 
     def close(self, event=""):
@@ -147,10 +159,11 @@ class MouseSession:
                 self._fail(exc)
                 return
         if self.state == OFF:
-            self._stop_asked.clear()
             if (self.wanted or self._start_asked.is_set()) and not self._is_blocked():
-                self._start_asked.clear()
-                self._start(now)
+                with self._lock:        # de novo: o pedido de desligar pode ter chegado durante a conferência
+                    if self.wanted or self._start_asked.is_set():
+                        self._start_asked.clear()
+                        self._start(now)
             return
         if self.state == ON:
             try:
@@ -174,14 +187,17 @@ class MouseSession:
 
     # --- por dentro
     def _start(self, now):
-        self._stop_asked.clear()
-        self._is_off.clear()
-        self._enter(ARMING, now)
+        with self._lock:
+            self._stop_asked.clear()
+            self._unwanted = False
+            self._is_off.clear()
+            self._enter(ARMING, now)
 
     def _want(self, wanted):
-        if wanted != self.wanted:
-            self.wanted = wanted
-            self._on_wanted(wanted)
+        with self._lock:
+            if wanted != self.wanted:
+                self.wanted = wanted
+                self._on_wanted(wanted)
 
     def _enter(self, state, now):
         self.state, self._since = state, now
@@ -214,14 +230,38 @@ class MouseSession:
         self._read_state()
         self._ignore_held_buttons()
         self._last_step = now
-        self._enter(ON, now)
+        with self._lock:
+            unwanted = self._unwanted
+            if not unwanted:
+                self._enter(ON, now)
+                self._want(True)
+        if unwanted:
+            self.close()
+            return
         LOG.info("Mouse mode on: %s (%s), axes %s", self.device.name, self.device.path, self._engine.layout)
-        self._want(True)
         self._notify("on", "")
 
     def _new_engine(self):
         ranges = {code: (info.min, info.max) for code, info in self.device.capabilities().get(EV_ABS, ())}
-        return MouseEngine(ranges, self.home_codes, self._load_settings())
+        return MouseEngine(ranges, self.home_codes, self._load_settings(), self._focused_window)
+
+    def _focused_window(self):
+        """(programa, título) em foco, ou None: sem a leitura, o botão faz a função normal."""
+        if self._make_window_reader is None:
+            return None
+        try:
+            if self._windows is None:
+                self._windows = self._make_window_reader()
+            return self._windows.focused()
+        except (RuntimeError, OSError, AttributeError) as exc:
+            LOG.warning("Could not read the focused window (%s); using the normal button function", exc)
+            self._close_windows()
+            return None
+
+    def _close_windows(self):
+        windows, self._windows = self._windows, None
+        if windows is not None:
+            windows.close()
 
     def _read_state(self):
         """Posição atual dos eixos. Só para analógicos e gatilhos: um gatilho apertado agora não age até ser solto."""
@@ -272,6 +312,7 @@ class MouseSession:
 
     def _release_output(self):
         self._engine = self._switch_ends = None         # fechar o emissor solta o Alt
+        self._close_windows()
         emitter, self._emitter = self._emitter, None
         if emitter is not None:
             emitter.close()

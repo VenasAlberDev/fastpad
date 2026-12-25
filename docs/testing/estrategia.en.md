@@ -58,7 +58,8 @@ integration test for an artificial unit test just to save time.
   developer sees them. A test of the screen in English opens a process with `LANGUAGE=en`
   (`tests/support/language_support.py`).
 
-Screens only in Xvfb, through `tests/support/gui_support.py`. Tests with a virtual controller (`uinput`) only with
+Screens only in Xvfb, through `tests/support/gui_support.py`; whatever depends on the window manager starts one there (Muffin or
+Metacity), through `window_support.py`. Tests with a virtual controller (`uinput`) only with
 `GAMEPAD_TEST_UINPUT=1`. The personal defaults of `dev/local-defaults.json` do not apply in the tests.
 
 ## Folders: the folder says the type
@@ -87,21 +88,21 @@ why `conftest.py` only collects a file from `gui/` or `hardware/` when it is pas
 | Profile | Runs | When |
 |---|---|---|
 | `--affected` | the screenless tests linked, through the imports, to what changed in git; the screen tests of the areas touched | while developing a `feature/…`, at each edit and commit (`--no-gui` for a screenless rule: seconds) |
-| `--profile task` | all screenless tests; the screen tests of the areas touched | once, before merging a `feature/…` into development (with `--since REF`, to count its commits) |
-| `full` (default) | everything | only when preparing a new version (`tools/tests-validate.sh`) |
+| `--profile task` | all screenless tests; the screen tests of the areas touched | when a broad change in a `feature/…` needs more than `--affected` (with `--since REF`, to count its commits) |
+| `full` (default) | everything | before merging a `feature/…` into development and when preparing a new version (`tools/tests-validate.sh`) |
 
 - The report ends with "Execução completa" (full run) or "Execução parcial" (partial run) and says what was left out:
   always say which profile ran.
 - The selection widens when in doubt: a change to the test infrastructure, or a file with no area or that no test
   mentions, runs the full suite; a change in a public document runs only the test of both languages and the links
   (`tests/system/test_public_docs_languages.py`), and in the rest of `docs/` nothing runs.
-- Outside the preparation of a version, a selection widened to the full suite is not run: pass the test files or folders
-  linked to the change. What was left out is checked when preparing the version.
+- Outside these two moments, a selection widened to the full suite is not run: pass the test files or folders
+  linked to the change. What was left out is checked before merging the feature.
 - `--dry-run` shows the selection without running; `--changed FILE...` replaces git with a list.
 - Files and folders of `tests/` passed to `run-tests.py` are the selection: only they run, each screen file in its own
   process (`python3 tools/run-limited.py python3 tools/run-tests.py FILE_OR_FOLDER...`). They do not combine with
   `--profile`/`--affected`; a single test (`FILE::test`) is refused: pass the file and filter with `-- -k name`.
-- `tools/tests-validate.sh` is the closing validation: syntax, full suite, and the `.deb` and the ZIP built in a
+- `tools/tests-validate.sh` is the validation for merging and closing: syntax, full suite, and the `.deb` and the ZIP built in a
   temporary folder.
 
 ## Limited CPU

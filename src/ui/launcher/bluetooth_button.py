@@ -7,6 +7,7 @@ import threading
 import cairo
 
 from devices.bluetooth.power_state import read_bluetooth_powered
+from launcher.rules import TAB_MODES
 from system import instance
 from ui.common import timers
 from ui.gtk import GLib
@@ -64,7 +65,7 @@ class BluetoothMixin:
 
     def open_bluetooth(self, *_args):
         """Abre a janela Bluetooth por cima, com o Launcher aberto embaixo, como o editor de um iniciador."""
-        if self.closed or self.mode != "picker" or self.app_editor_active:
+        if self.closed or self.mode not in TAB_MODES or self.app_editor_active:
             return
         device_path = self.device_path
         LOG.info("Opening the Bluetooth window without closing the Launcher; controller=%s", device_path)

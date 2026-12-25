@@ -1,5 +1,5 @@
-"""Cabeçalho do Launcher, medido na tela: título no centro, engrenagem no canto direito (24 px da borda, 8 px do topo) e
-o botão do Bluetooth, com o mesmo contorno, logo abaixo; a engrenagem abre as configurações soltando o controle.
+"""Cabeçalho do Launcher, medido na tela: a barra de abas no centro, a engrenagem no canto direito (24 px da borda) e
+o botão do Bluetooth, com o mesmo contorno, ao lado dela; a engrenagem abre as configurações soltando o controle.
 
 Substitui (beta.13) as asserções de texto de test_regressions_history.py, test_source_action_grid.py,
 test_source_ui_revision.py e test_source_validate_inline.py sobre `settings_group`."""
@@ -57,18 +57,17 @@ class Heading(unittest.TestCase):
         header = header_of(self.dialog)
         self.assertIsNotNone(header)
         width, height = header.get_allocated_width(), header.get_allocated_height()
-        self.assertGreaterEqual(height, 112)
         gx, gy, gw, gh = rect(self.dialog.settings_button, header)
         self.assertEqual((gw, gh), corner_button.SIZE, "o símbolo não estica o botão")
         self.assertEqual(width - (gx + gw), 24, "a engrenagem fica a 24 px da borda direita")
-        self.assertEqual(gy, 8, "e a 8 px do topo")
+        self.assertAlmostEqual(gy + gh / 2, height / 2, delta=1, msg="e no meio da altura do cabeçalho")
 
-    def test_bluetooth_abaixo_da_engrenagem_com_a_cor_do_estado(self):
+    def test_bluetooth_ao_lado_da_engrenagem_com_a_cor_do_estado(self):
         header, button = header_of(self.dialog), self.dialog.bluetooth_button
         x, y, width, height = rect(button, header)
         gx, gy, gw, gh = rect(self.dialog.settings_button, header)
-        self.assertEqual(x + width / 2, gx + gw / 2, "centrado sob a engrenagem")
-        self.assertGreaterEqual(y, gy + gh)
+        self.assertEqual(y, gy, "na mesma linha da engrenagem")
+        self.assertLessEqual(x + width, gx, "à esquerda dela, sem encostar por cima")
         self.assertEqual((width, height), (gw, gh), "o contorno é o mesmo, qualquer que seja o símbolo")
         for name in ("border-top-width", "border-radius"):
             values = {style.get_property(name, style.get_state()) for style in
@@ -119,14 +118,13 @@ class Heading(unittest.TestCase):
         self.assertFalse(self.dialog.closed)
         self.assertEqual(self.dialog.focus_target, "bluetooth")
 
-    def test_titulo_centrado_e_sem_cortar_pela_engrenagem(self):
-        header = header_of(self.dialog)
-        title = next(child for child in header.get_children() if child is not self.dialog.settings_button.get_parent())
-        tx, _ty, tw, _th = rect(title, header)
-        self.assertAlmostEqual(tx + tw / 2, header.get_allocated_width() / 2, delta=1)
-        layout_width = title.get_layout().get_pixel_size()[0]
-        gx = rect(self.dialog.settings_button, header)[0]
-        self.assertLess(header.get_allocated_width() / 2 + layout_width / 2, gx, "o texto do título não passa sob a engrenagem")
+    def test_barra_centrada_e_sem_passar_sob_os_botoes(self):
+        header, bar = header_of(self.dialog), self.dialog.tab_bar
+        x, _y, width, _height = rect(bar, header)
+        self.assertAlmostEqual(x + width / 2, header.get_allocated_width() / 2, delta=1)
+        self.assertLess(x + width, rect(self.dialog.bluetooth_button, header)[0])
+        mouse = rect(self.dialog.mouse_button, header)
+        self.assertGreater(x, mouse[0] + mouse[2])
 
     def test_engrenagem_abre_as_configuracoes_e_solta_o_controle(self):
         started = []

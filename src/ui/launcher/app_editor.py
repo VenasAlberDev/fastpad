@@ -5,12 +5,15 @@ import logging
 
 from config.store import STORE
 from system import instance
+from system.sounds import PLAYER
 from ui.gtk import Gdk, GLib
 
 LOG = logging.getLogger("fastpad")
 
 
 class AppEditorMixin:
+    app_editor_shown = False        # a janela por cima já segurou a trava do configurador
+
     def open_settings(self, *_args):
         """Open the settings editor and hand over the controller device path."""
         device_path = self.device_path
@@ -20,11 +23,12 @@ class AppEditorMixin:
             # o novo configurador saía na hora e "nada acontecia".
             self.stop_app_editor()
         # Release the event device before the settings process opens its own reader.
-        self.close()
+        self.close(to="settings")
         try:
             instance.start(instance.config_command(self.input_tracker.mode, device_path))
         except OSError as exc:
             LOG.exception("Could not open the settings window")
+            PLAYER.play("error")
             print(f"FastPad: could not open the settings: {exc}", flush=True)
 
     def stop_app_editor(self):
@@ -42,6 +46,7 @@ class AppEditorMixin:
         """Open the per-app editor without closing this Launcher window."""
         if self.closed or self.mode != "picker" or not self.apps or self.app_editor_active:
             return
+        PLAYER.play("press")            # não há botão na tela para o Y, e a janela demora a aparecer
         index = max(0, min(self.selection, len(self.apps) - 1))
         app_name = str(self.apps[index].get("name", "Aplicativo"))
         device_path = self.device_path
@@ -56,10 +61,13 @@ class AppEditorMixin:
         except OSError as exc:
             self.app_editor_process = None
             LOG.exception("Could not open the window over the Launcher")
+            PLAYER.play("error")
             print(f"FastPad: could not open the window: {exc}", flush=True)
             return
 
         self.app_editor_active = True
+        self.cancel_app_request()       # um aplicativo que abrisse agora deixaria o editor sem o Launcher
+        self.app_editor_shown = False
         self.app_editor_name = self.apps[self.selection].get("name") if self.selection < len(self.apps) else None
         # Keep the original window alive beneath the editor. It stops reacting
         # to controller events until the child editor exits.
@@ -76,6 +84,13 @@ class AppEditorMixin:
         self._poll_app_editor(stopped=True)
         return GLib.SOURCE_REMOVE
 
+    def _editor_window_closed(self):
+        """A janela fechou, com tudo gravado e o controle solto, e o processo só espera o último som: a trava já está livre."""
+        held = instance.config_window_is_open()
+        closed = self.app_editor_shown and not held
+        self.app_editor_shown = self.app_editor_shown or held
+        return closed
+
     def _poll_app_editor(self, stopped=False):
         if self.closed:
             # 0.11.1: o Launcher já fechou (ex.: abriu as configurações com o editor aberto). Antes, ao
@@ -86,7 +101,7 @@ class AppEditorMixin:
         if process is None:
             self.app_editor_active = False
             return GLib.SOURCE_REMOVE
-        if process.poll() is None:
+        if process.poll() is None and not self._editor_window_closed():
             return GLib.SOURCE_CONTINUE
 
         return_code = process.returncode
@@ -98,10 +113,12 @@ class AppEditorMixin:
 
         try:
             latest = STORE.load()
-            previous_name = self.app_editor_name
+            previous_name = self.app_editor_name if self.card_indices else None     # numa categoria vazia, nada se editou
             previous_apps = list(self.apps)
+            previous_rail = self.category_look()
             running_names = {previous_apps[i].get("name") for i in self.running_app_indices if i < len(previous_apps)}
             self.config.update(latest)
+            PLAYER.configure(self.config)
             self.apps = list(latest.get("applications", []))
             if self.apps:
                 self.selection = next(
@@ -111,22 +128,25 @@ class AppEditorMixin:
             else:
                 self.selection = 0
             self.current_app = None
+            self.load_categories()
+            if previous_name is not None:
+                self.follow_selected_app()          # o aplicativo editado pode ter mudado de categoria
+            if self.selection not in self.card_indices:
+                self.restore_card()
+            self.remember_card()
+            self.programs_menu = None               # como os ícones: pode haver programa novo
             # 0.13.2: só reconstrói o seletor se o que aparece nos cartões mudou. Reconstruir sempre fazia os
             # cartões voltarem à altura base por um instante (o "pulinho").
-            if [self._card_look(app) for app in previous_apps] != [self._card_look(app) for app in self.apps]:
+            if (self.category_look() != previous_rail
+                    or [self._card_look(app) for app in previous_apps] != [self._card_look(app) for app in self.apps]):
                 self.running_app_indices = {
                     i for i, app in enumerate(self.apps) if app.get("name") in running_names}
                 self.closing_app_indices.clear()
                 self.closed_flash.clear()
-                self.card_positions.clear()
-                self.card_motion_offsets.clear()
-                self.card_lift_transitions.clear()
-                self.visual_selected_index = None
-                self.card_animation_state = None
                 self.view_ready = False
                 self.view_transitioning = False
                 self.stick_during_transition.clear()
-                self.focus_target = "apps"
+                self.shortcut_during_transition = None
                 self.render_picker(initial=True)
             self.window.deiconify()
             self.window.present()

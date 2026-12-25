@@ -9,12 +9,16 @@ from evdev import ecodes
 from devices.gamepad_reader import HAT_AXES, STICK_ACTIVATION
 from input import app_shortcuts, keyboard as keyboard_mapping, mode as input_mode
 from input.gamepad import PadShortcut, normalize_pad_combo
+from input.sounds import navigation_event
 from input.spatial import DIRECTIONS
+from launcher import window_rules
 from launcher.rules import (
-    action_intent, controller_button_action, direction_name, global_shortcut_home_codes, global_shortcut_pressed,
+    TAB_MODES, action_intent, controller_button_action, direction_name, global_shortcut_home_codes, global_shortcut_pressed,
     is_confirmation_horizontal_active, keyboard_key_action, navigation_step, step_confirmation_selection,
-    stick_direction,
+    stick_direction, window_stick_direction,
 )
+from launcher.tabs import step_within
+from system.sounds import PLAYER
 from ui.common import timers
 from ui.gtk import Gdk, GLib
 
@@ -24,9 +28,13 @@ LOG = logging.getLogger("fastpad")
 STICKS = {code: pair for pair in ((ecodes.ABS_X, ecodes.ABS_Y), (ecodes.ABS_RX, ecodes.ABS_RY)) for code in pair}
 # Na diagonal, os dois eixos chegam separados por poucos milissegundos.
 DIAGONAL_SECONDS = 0.15
+CATEGORY_KEYS = {Gdk.KEY_Home: -1, Gdk.KEY_KP_Home: -1, Gdk.KEY_End: 1, Gdk.KEY_KP_End: 1}
+TAB_KEYS = {Gdk.KEY_Page_Up: -1, Gdk.KEY_KP_Page_Up: -1, Gdk.KEY_Page_Down: 1, Gdk.KEY_KP_Page_Down: 1}
 
 
 class NavigationMixin:
+    held_key = None         # tecla apertada e ainda não solta: a repetição dela não repete a ação
+
     def note_gamepad_activity(self):
         """O usuário agiu de verdade no controle."""
         self.input_tracker.note_gamepad()
@@ -55,7 +63,10 @@ class NavigationMixin:
         x_code, y_code = STICKS.get(code, STICKS[ecodes.ABS_X])
         axis_values = self.reader.axis_values()
         x, y = axis_values.get(x_code, 0.0), axis_values.get(y_code, 0.0)
-        direction = stick_direction(self.axis_role(code), value, x, y, STICK_ACTIVATION)
+        if self.acting_mode in window_rules.MODES:
+            direction = window_stick_direction(self.acting_mode, self.axis_role(code), value, x, y)
+        else:
+            direction = stick_direction(self.axis_role(code), value, x, y, STICK_ACTIVATION)
         LOG.debug("Analog stick direction: axis=%s x=%.3f y=%.3f -> %s",
                   ecodes.ABS.get(code, code), x, y, direction or "none")
         return direction
@@ -74,16 +85,37 @@ class NavigationMixin:
             axis_values, pair[0], pair[1], deadzone=0.16, max_angle_degrees=60
         )
 
-    def handle_axis_transition(self, code: int, direction: int):
+    def axis_counts(self, code, pushed=None):
+        """Onde se anda nos dois eixos, vale só o que o analógico mais empurra: a diagonal não anda nos dois.
+
+        `pushed`: posição do eixo `code` na leitura; num toque rápido, a de agora já pode ser o centro."""
+        x_code, y_code = STICKS.get(code, STICKS[ecodes.ABS_X])
+        values = self.reader.axis_values() if self.reader is not None else {}
+        if pushed is not None:
+            values = {**values, code: pushed}
+        x, y = abs(values.get(x_code, 0.0)), abs(values.get(y_code, 0.0))
+        return x >= y if self.axis_role(code) == "horizontal" else y >= x
+
+    def handle_axis_transition(self, code: int, direction: int, pushed: float | None = None):
         """Uma direção do analógico passou do limite (ou voltou ao centro, com 0)."""
         if self.closed or direction == 0:
             LOG.debug("Axis %s back in the neutral zone", ecodes.ABS.get(code, code))
             return GLib.SOURCE_REMOVE
 
         role = self.axis_role(code)
-        if self.mode == "picker":
+        if self.mode == "window-adjust":
+            return GLib.SOURCE_REMOVE               # lá os analógicos são lidos sem parar (`_adjust_tick`)
+        if self.acting_mode in window_rules.MODES:
+            if role != "unknown":
+                self.move_toward(self.stick_direction(code, direction))
+        elif self.mode == "picker" and self.focus_target in ("apps", "none"):
             if role != "unknown":
                 self.move_toward(self._one_up_per_push(self.stick_direction(code, direction)))
+        elif self.mode in TAB_MODES or self.mode == "choose-category":
+            # A diagonal que saiu dos cartões ainda traz o outro eixo: não é um passo novo.
+            if (role != "unknown" and self.axis_counts(code, pushed)
+                    and time.monotonic() - self.stick_up_at >= DIAGONAL_SECONDS):
+                self.move_toward(direction_name(role, direction))
         elif role == "horizontal" and self.confirmation_horizontal_allowed(code):
             self.move_toward(direction_name(role, direction))
         else:
@@ -102,7 +134,7 @@ class NavigationMixin:
         return GLib.SOURCE_REMOVE
 
     def _one_up_per_push(self, direction):
-        """Na diagonal, os dois eixos dizem "up" quase juntos: é um passo só, senão pularia o Bluetooth."""
+        """Na diagonal, os dois eixos dizem "up" quase juntos: é um passo só, senão pularia as categorias ou o Bluetooth."""
         if direction != "up":
             return direction
         now, previous = time.monotonic(), self.stick_up_at
@@ -138,29 +170,43 @@ class NavigationMixin:
 
     def perform(self, intent):
         """Executa uma intenção de `rules.action_intent`, venha ela do controle ou do teclado."""
+        if self.closed or self.screen_uses(intent):
+            return GLib.SOURCE_REMOVE
         {
             "open-selected": self.activate_picker_selection,
-            "launch": self.launch,
-            "return-to-picker": self.back_to_picker,
+            "launch": lambda: self.yes_button.confirm(),
+            "return-to-picker": lambda: self.no_button.confirm(),
             "back": self.handle_back,
             "toggle-confirm": self.toggle_confirm_checkbox,
             "edit-app": self.edit_selected_app,
-            "settings": self.open_settings,
+            "settings": self.press_settings,
             "close-app": self.close_selected_app,
+            "open-program": self.open_program,
+            "add-to-category": self.add_to_chosen_category,
+            "toggle-quick-menu": self.toggle_quick_menu,
+            "window-confirm": self.confirm_in_windows,
+            "close-window": self.close_selected_window,
+            "window-actions": self.open_window_actions,
         }[intent]()
+        return GLib.SOURCE_REMOVE
+
+    def press_settings(self):
+        """O atalho das Configurações aperta a engrenagem, com o som dela."""
+        if self.settings_button is not None:            # a tela pode ter trocado entre o aperto e aqui
+            self.settings_button.confirm()
         return GLib.SOURCE_REMOVE
 
     def _perform_start_action(self):
         if self.closed:
             return GLib.SOURCE_REMOVE
-        self.perform(action_intent("start", self.mode, self.selection))
+        self.perform(action_intent("start", self.acting_mode, self.selection))
         return GLib.SOURCE_REMOVE
 
     def _perform_select_action(self):
         if self.closed:
             return GLib.SOURCE_REMOVE
-        if self.mode == "picker":
-            self.open_settings()
+        if self.mode in TAB_MODES:
+            self.press_settings()
         return GLib.SOURCE_REMOVE
 
     def _resolve_deferred_shortcut_button(self, code):
@@ -219,11 +265,18 @@ class NavigationMixin:
         """Abre ou traz para a frente, sem confirmação."""
         if self.closed:
             return GLib.SOURCE_REMOVE
-        self.current_app = self.apps[index]
-        LOG.info("Own shortcut of %s", self.current_app.get("name"))
-        if index in self.running_app_indices:
-            self.activate_running_app(self.current_app)
+        if self.view_transitioning:         # o pedido é da tela que vem: na que sai, a própria troca o cancelaria
+            self.shortcut_during_transition = index
+            return GLib.SOURCE_REMOVE
+        app = self.apps[index]
+        LOG.info("Own shortcut of %s", app.get("name"))
+        # Fora do menu rápido, `running_app_indices` é de quando se saiu dele: em Janelas, ele pode ter sido fechado.
+        if self.mode != "picker" or not self.running_known:
+            self.open_or_activate(app, self.launch)
+        elif index in self.running_app_indices:
+            self.activate_running_app(app)
         else:
+            self.current_app = app
             self.launch()
         return GLib.SOURCE_REMOVE
 
@@ -282,15 +335,18 @@ class NavigationMixin:
             if path != self.device_path:
                 self.follow_gamepad(path)
         at = getattr(event, "time", None)
-        if event.type == ecodes.EV_KEY and self._handle_pad_shortcut(event):
-            return
+        self.track_hold(event)
+        if event.type == ecodes.EV_KEY:
+            part_of_shortcut = self._handle_pad_shortcut(event)
+            if self.handle_switch_button(event) or part_of_shortcut:
+                return
         # During the external per-app editor, keep draining this device but do
         # not let the background Launcher consume the same navigation actions.
         if self.app_editor_active:
             # 0.11.1: com o editor aberto só o botão de Configurações age (fecha o editor e abre as configurações).
             if (event.type == ecodes.EV_KEY and event.value == 1
                     and controller_button_action(event.code, self.mode, self.button_mapping) == "settings"):
-                GLib.idle_add(self.open_settings)
+                GLib.idle_add(self.press_settings)
             return
         if self._event_signals_gamepad_use(event):
             self.note_gamepad_activity()
@@ -325,8 +381,8 @@ class NavigationMixin:
                 return
             if event.value != 1:
                 return
-            action = controller_button_action(event.code, self.mode, self.button_mapping)
-            intent = action_intent(action, self.mode, self.selection)
+            action = controller_button_action(event.code, self.acting_mode, self.button_mapping)
+            intent = action_intent(action, self.acting_mode, self.selection)
             if intent is not None:
                 LOG.info("Button %s: %s", self.event_name(event), intent)
                 GLib.idle_add(self.perform, intent)
@@ -338,7 +394,9 @@ class NavigationMixin:
                     LOG.info("D-pad HAT: axis=%s direction=%s", axis, event.value)
                     self.schedule_move(direction_name(axis, event.value), source=f"hat-{axis}", at=at)
             elif event.transition is not None:
-                GLib.idle_add(self.handle_axis_transition, event.code, event.transition)
+                between_axes = self.mode in ("programs", "choose-category") or self.focus_target != "apps"
+                pushed = (event.normalized,) if between_axes else ()
+                GLib.idle_add(self.handle_axis_transition, event.code, event.transition, *pushed)
 
     def _replay_stick_held_during_transition(self):
         held, self.stick_during_transition = self.stick_during_transition, {}
@@ -347,38 +405,67 @@ class NavigationMixin:
                       ecodes.ABS.get(code, code), direction)
             GLib.idle_add(self.handle_axis_transition, code, direction)
 
+    def _replay_shortcut_of_transition(self):
+        index, self.shortcut_during_transition = self.shortcut_during_transition, None
+        if index is not None:
+            self.open_app_by_shortcut(index)
+
     def handle_back(self, *_args):
-        """B/Esc: na confirmação volta ao seletor (tela anterior); no seletor sai direto (0.10.21)."""
+        """B/Esc: um passo (a confirmação, por exemplo) volta à aba; outra aba volta ao menu rápido; nele, sai."""
         if self.closed:
             return GLib.SOURCE_REMOVE
-        if self.mode == "confirm":
+        if self.mode in ("confirm", "choose-category"):
             return self.back_to_picker()
+        if self.mode not in TAB_MODES:
+            self.back_in_windows()
+            return GLib.SOURCE_REMOVE
+        if self.screen is not self.quick_menu:
+            return self.show_screen(self.quick_menu, sound="back")
         # cancel() devolve True (semântica de delete-event): como callback de idle isso o repetiria
         # para sempre. Aqui sempre removemos a fonte.
         self.cancel()
         return GLib.SOURCE_REMOVE
 
-    def move_toward(self, direction):
-        """Anda um passo, venha ele do teclado, do direcional ou do analógico (`rules.navigation_step`)."""
-        if self.closed:
+    def move_toward(self, direction, repeated=False):
+        """Anda um passo, venha ele do teclado, do direcional ou do analógico (`rules.navigation_step`).
+
+        `repeated`: a repetição da tecla segurada, que nas listas para na primeira linha, sem ir aos botões do canto."""
+        if self.closed or not direction:
             return GLib.SOURCE_REMOVE
-        step = navigation_step(self.mode, self.focus_target, direction)
+        if self.mode == "choose-category":
+            self.step_choice(direction)
+            return GLib.SOURCE_REMOVE
+        if self.mode in window_rules.MODES and self.mode not in TAB_MODES:
+            if not self.view_transitioning:
+                self.move_in_windows(direction)
+            return GLib.SOURCE_REMOVE
+        if self.mode in TAB_MODES:
+            if self.view_transitioning:
+                return GLib.SOURCE_REMOVE
+            if self.focus_target == "apps" and (self.screen.move(direction) or repeated and self.mode != "picker"):
+                return GLib.SOURCE_REMOVE
+        before = self.focus_target, self.selection
+        step = navigation_step("picker" if self.mode in TAB_MODES else self.mode, self.focus_target, direction,
+                               content=self.default_focus_target() == "apps")
         if step == "mouse" and not self.mouse_mode_available():
-            step = "apps"           # desativado: à esquerda ficam só os aplicativos
+            step = 0                # desativado: nada mais à esquerda
         if step in ("settings", "bluetooth", "mouse"):
             self.focus_corner(step)
         elif step == "apps":
-            self.focus_target = self.default_focus_target()
+            self.focus_target = "apps"
             self.update_picker_selection()
         elif step:
             self.side_step = (time.monotonic() if step > 0 else float("-inf"), self.selection)
             self.move_selection(step)
+        if (self.focus_target, self.selection) != before:       # na ponta da lista, silêncio
+            to_app = self.mode == "picker" and self.focus_target == "apps" and bool(self.card_indices)
+            PLAYER.play(navigation_event(direction, to_app))
         return GLib.SOURCE_REMOVE
 
     def focus_corner(self, target):
-        """Vai à engrenagem ("settings"), ao Bluetooth ("bluetooth") ou ao modo mouse ("mouse"). O passo à direita que abriu a diagonal é desfeito: o usuário não quis trocar de item."""
+        """Sai dos cartões: à engrenagem ("settings"), ao Bluetooth ("bluetooth") ou ao modo mouse ("mouse"). O passo à direita que abriu a diagonal é desfeito: o usuário não quis trocar de item."""
         moved_at, previous = self.side_step
-        if time.monotonic() - moved_at < DIAGONAL_SECONDS and previous < len(self.apps):
+        if time.monotonic() - moved_at < DIAGONAL_SECONDS and previous in self.card_indices:
             self.selection = previous
         self.focus_target = target
         self.update_picker_selection()
@@ -394,10 +481,9 @@ class NavigationMixin:
             self.update_picker_selection()
             return GLib.SOURCE_REMOVE
         if self.mode == "picker":
-            if self.apps:
-                if self.focus_target in ("settings", "bluetooth", "mouse"):
-                    self.focus_target = "apps"
-                self.selection = max(0, min(len(self.apps) - 1, self.selection + (1 if direction >= 0 else -1)))
+            if self.card_indices:
+                self.focus_target = "apps"
+                self.selection = step_within(self.card_indices, self.selection, 1 if direction >= 0 else -1)
                 self.update_picker_selection()
         else:
             self.selection = step_confirmation_selection(self.selection, direction)
@@ -425,12 +511,31 @@ class NavigationMixin:
         if action is None and event.keyval == Gdk.KEY_Tab:
             action = "right"
         if action in DIRECTIONS:
-            self.move_toward(action)
+            if self.mode == "window-adjust" and event.state & Gdk.ModifierType.SHIFT_MASK:
+                self.nudge_window(action, resize=True)
+            else:
+                repeated, self.held_key = self.held_key == event.keyval, event.keyval
+                self.move_toward(action, repeated)
+            return True
+        if action is None and event.keyval in TAB_KEYS:
+            self.change_tab(TAB_KEYS[event.keyval])
+            return True
+        if action is None and event.keyval in CATEGORY_KEYS and self.has_categories:
+            self.change_category(CATEGORY_KEYS[event.keyval])
             return True
         if event.keyval in (Gdk.KEY_KP_Enter, Gdk.KEY_space):
             action = "confirm"
-        intent = action_intent(keyboard_key_action(action, self.mode), self.mode, self.selection)
+        intent = action_intent(keyboard_key_action(action, self.acting_mode), self.acting_mode, self.selection)
         if intent is None:
             return False
+        if self.held_key == event.keyval:
+            return True             # repetição: abriria um programa, fecharia uma janela depois da outra ou sairia de duas telas
+        self.held_key = event.keyval
+        if self.view_transitioning:
+            return True             # como o controle: nada age no meio da troca de telas
         self.perform(intent)
         return True
+
+    def on_key_release(self, _widget, _event):
+        self.held_key = None
+        return False

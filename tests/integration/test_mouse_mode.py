@@ -106,6 +106,23 @@ class FakeEmitter:
         self.held.clear()
 
 
+class FakeWindows:
+    """A janela em foco que o teste escolhe, no lugar da leitura do X11."""
+    focus, fails, opened, closed = None, False, 0, 0
+
+    def __call__(self):
+        self.opened += 1
+        return self
+
+    def focused(self):
+        if self.fails:
+            raise RuntimeError("sem servidor X")
+        return self.focus
+
+    def close(self):
+        self.closed += 1
+
+
 class Service:
     """O monitor com os controles falsos de `pads` e o que ele pediu: avisos, telas abertas, ações do sistema."""
 
@@ -113,6 +130,7 @@ class Service:
         self.pads = {pad.path: pad for pad in pads}
         self.emitters, self.notices, self.opened, self.system = [], [], [], []
         self.screen_open = False
+        self.windows = FakeWindows()
         self.launcher = object.__new__(launcher_monitor.ControllerLauncher)
         self.launcher.fastpad_screen_open = lambda: self.screen_open
         self.launcher.run_mouse_action = lambda action: self.system.append(tuple(action))
@@ -134,7 +152,8 @@ class Service:
         self.patches = [
             mock.patch.object(cl.evdev, "InputDevice", self.pads.__getitem__),
             mock.patch.object(launcher_monitor.GLib, "idle_add", self.idle_add),
-            mock.patch.object(launcher_monitor, "XTestEmitter", self.make_emitter)]
+            mock.patch.object(launcher_monitor, "XTestEmitter", self.make_emitter),
+            mock.patch.object(launcher_monitor, "WindowReader", self.windows)]
         for patch in self.patches:
             patch.start()
         for thread in self.threads:
@@ -326,6 +345,13 @@ def test_select_copia_e_start_cola(service):
     wait(lambda: service.emitter.calls == [("keys", (29, 46)), ("keys", (29, 47))])
 
 
+def test_x_apaga_e_b_desfaz(service):
+    turn_on(service)
+    pad_of(service).chord(307)
+    pad_of(service).chord(305)
+    wait(lambda: service.emitter.calls == [("keys", (14,)), ("keys", (29, 44))])
+
+
 def test_rb_e_lb_andam_na_mesma_lista_de_janelas(service):
     """O Alt fica apertado entre os apertos; solto, o gerenciador ativa a janela escolhida."""
     pad = turn_on(service)
@@ -411,6 +437,100 @@ def test_atalho_do_launcher_sem_home_nao_mexe_nas_janelas(config):
         assert service.system == [] and service.emitter.calls == []
 
 
+def test_desligar_com_o_y_chegando_antes_do_home_nao_aperta_enter(service):
+    """No registro real de 2026-12-25, os dois desligamentos chegaram nesta ordem."""
+    pad = turn_on(service)
+    pad.chord(Y, HOME)
+    wait(lambda: not pad.grabbed)
+    assert service.notices == ["on", "off"] and service.emitter.calls == []
+
+
+def test_home_sozinho_e_o_clique_do_meio_e_nos_atalhos_nao_clica(service):
+    pad = turn_on(service)
+    pad.chord(HOME)
+    wait(lambda: service.emitter.calls == [(2, True), (2, False)])
+    pad.chord(HOME, Y)
+    wait(lambda: not pad.grabbed)
+    assert len(service.emitter.calls) == 2 and not service.emitter.held
+
+
+def test_y_sozinho_continua_sendo_enter(service):
+    pad = turn_on(service)
+    pad.key(Y, 1)
+    pad.key(Y, 0)
+    wait(lambda: service.emitter.calls == [("keys", (28,))])
+
+
+def test_atalho_de_aplicativo_com_o_home_por_ultimo_nao_dispara_a_funcao_do_botao(config):
+    with with_config(app_shortcut=(HOME, L3)) as service:
+        pad = turn_on(service)
+        pad.chord(L3, HOME)
+        wait(lambda: service.opened == ["open_app_from_shortcut"])
+        time.sleep(0.1)
+        assert service.system == [] and service.emitter.calls == []
+
+
+@pytest.mark.parametrize("moment", ("ao criar o emissor", "ao capturar", "ao decidir religar"))
+def test_desligar_enquanto_o_modo_liga_desliga_de_verdade(service, moment):
+    """O pedido vem de outra thread, no meio do caminho: o modo ficava ligado, e o jogo aberto, sem o controle."""
+    pad = pad_of(service)
+    session = service.launcher.mouse_sessions[pad.path]
+    asked = []
+
+    def ask():
+        if not asked:
+            thread = threading.Thread(target=service.launcher.stop_mouse_mode)
+            thread.start()                  # antes de anotá-la: o teste a espera assim que a vê
+            asked.append(thread)
+            time.sleep(0.05)                # o pedido chega antes de o passo terminar
+
+    if moment == "ao decidir religar":      # suspenso por uma tela, que fecha no instante do pedido
+        turn_on(service, pad)
+        service.screen_open = True
+        wait(lambda: session.state == "off")
+        is_blocked = session._is_blocked
+        def closing():
+            blocked = is_blocked()
+            if not blocked:
+                ask()
+            return blocked
+        session._is_blocked = closing
+        service.screen_open = False
+    else:
+        name = "_make_emitter" if moment == "ao criar o emissor" else "_ignore_held_buttons"
+        step = getattr(session, name)
+        def asking():
+            ask()
+            return step()
+        setattr(session, name, asking)
+        pad.chord(HOME, Y)
+    wait(lambda: asked)
+    asked[0].join(2)
+    time.sleep(0.6)                         # não religa: desligado, a sessão confere a cada 0,25 s
+    assert not pad.grabbed and not session.wanted and mouse_mode.active_device() == ""
+
+
+def test_suspender_enquanto_o_modo_liga_o_deixa_voltar(service):
+    """Uma tela que abre no meio do caminho só o suspende."""
+    pad = pad_of(service)
+    session = service.launcher.mouse_sessions[pad.path]
+    make, asked = session._make_emitter, []
+
+    def asking():
+        if not asked:
+            asked.append(threading.Thread(target=session.stop, kwargs={"suspend": True}))
+            service.screen_open = True
+            asked[0].start()
+            time.sleep(0.05)
+        return make()
+    session._make_emitter = asking
+    pad.chord(HOME, Y)
+    wait(lambda: asked and not asked[0].is_alive() and session.state == "off")
+    assert not pad.grabbed
+    service.screen_open = False
+    wait(lambda: pad.grabbed)
+
+
 def test_abrir_uma_tela_solta_tudo_antes(service):
     pad = turn_on(service)
     pad.move(RT_AXIS, 255)
@@ -428,6 +548,38 @@ def test_tela_aberta_em_outro_processo_suspende_e_o_modo_volta(service):
     service.screen_open = False
     wait(lambda: pad.grabbed)
     wait(lambda: service.notices == ["on", "on"])
+
+
+def test_ligar_e_desligar_o_modo_soam_uma_vez_e_voltar_dele_nao(service):
+    played = []
+    with mock.patch.object(launcher_monitor.PLAYER, "play", played.append):
+        pad = turn_on(service)
+        assert played == ["mouse_on"]
+        service.screen_open = True
+        wait(lambda: not pad.grabbed)
+        service.screen_open = False
+        wait(lambda: service.notices == ["on", "on"])
+        pad.chord(HOME, Y)
+        wait(lambda: mouse_mode.active_device() == "")
+        wait(lambda: len(played) > 1)
+    assert played == ["mouse_on", "mouse_off"], "voltar da suspensão não soa"
+
+
+def test_desligado_para_abrir_um_aplicativo_nao_soa_por_cima(service):
+    pad = turn_on(service)
+    with mock.patch.object(launcher_monitor.PLAYER, "play") as play:
+        service.launcher.stop_mouse_mode()
+        wait(lambda: not pad.grabbed)
+    play.assert_not_called()
+
+
+def test_o_modo_que_nao_liga_ou_para_por_erro_soa_como_erro(service):
+    """Pelo botão, o Launcher fecha calado, à espera do som do modo: sem este, a falha só aparecia no aviso."""
+    for event, expected in (("busy", ["error"]), ("failed", ["error"]), ("lost", []), ("on", [])):
+        played = []
+        with mock.patch.object(launcher_monitor.PLAYER, "play", played.append):
+            service.launcher.mouse_notice(event, "")
+        assert played == expected, event
 
 
 def test_com_uma_tela_aberta_a_combinacao_so_avisa(service):
@@ -497,6 +649,25 @@ def test_ajustes_gravados_valem_na_proxima_vez_que_liga(config):
         time.sleep(0.4)
         moved = service.emitter.moved[0] - before
         assert moved == pytest.approx(POINTER_SPEED / 2 * (time.monotonic() - started), rel=0.2)
+
+
+def test_lb_e_a_pausam_o_youtube_e_noutra_janela_volta_a_funcao_normal(config):
+    write_config({**sample_config(), "mouse_actions": {str(A): {"kind": "keys", "value": [28]}}})
+    with Service(MousePad()) as service:
+        pad = pad_of(service)
+        turn_on(service)
+        service.windows.focus = ("firefox", "Vídeo - YouTube — Mozilla Firefox")
+        pad.chord(LB, A)
+        service.windows.focus = ("firefox", "Notícias — Mozilla Firefox")
+        pad.chord(A)
+        service.windows.focus, service.windows.fails = ("firefox", "YouTube"), True
+        pad.chord(A)
+        wait(lambda: len(service.emitter.calls) == 3)
+        assert service.emitter.calls == [("keys", (164,)), ("keys", (28,)), ("keys", (28,))]
+        service.windows.fails = False
+        pad.chord(A)
+        pad.chord(HOME, Y)
+        wait(lambda: service.windows.closed == service.windows.opened == 2)
 
 
 def test_comando_lento_ou_com_erro_nao_para_quem_chama(tmp_path, caplog):

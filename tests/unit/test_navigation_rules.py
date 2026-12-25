@@ -12,7 +12,7 @@ from launcher.rules import (
     global_shortcut_pressed,
     should_trigger_autolaunch,
     autostart_application_index,
-    confirmation_settings_available,
+    view_sizes,
 )
 from devices.identity import controller_fingerprint
 from input.gamepad import right_stick_scroll_speed
@@ -129,8 +129,13 @@ def test_right_stick_scroll_deadzone_and_direction():
     assert right_stick_scroll_speed(-1.0) == -13.0
 
 
-def test_select_opens_settings_only_in_picker_not_confirmation():
-    assert confirmation_settings_available("picker") is True
-    assert confirmation_settings_available("confirm") is False
-    assert controller_button_action(314, "picker") == "settings"
-    assert controller_button_action(314, "confirm") is None
+def test_select_opens_settings_in_every_tab_but_not_inside_a_step():
+    for mode in ("picker", "programs", "windows"):
+        assert controller_button_action(314, mode) == "settings"
+    for mode in ("confirm", "choose-category", "window-actions", "window-adjust"):
+        assert controller_button_action(314, mode) is None
+
+
+def test_so_a_janela_mais_baixa_que_a_normal_encolhe_o_conteudo():
+    assert not view_sizes(550).compact
+    assert view_sizes(549).compact and view_sizes(400).compact

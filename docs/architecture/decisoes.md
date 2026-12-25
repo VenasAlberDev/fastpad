@@ -12,10 +12,13 @@ no diário da versão). Como o programa está organizado: [visao-geral.md](visao
   corrompido sem cópia, e gravações simultâneas do monitor e do configurador colidiam (reproduzido antes da correção).
 - **JSON inválido é copiado para `config.json.corrupt` antes de ser substituído; arquivo que não pôde ser lido nunca é
   substituído.** *Origem:* beta.3. *Motivo:* nunca perder a configuração do usuário.
-- **Formato 14.** O 12 tirou as migrações de antes da 1.0 e duas chaves obsoletas; antes da primeira gravação no formato
+- **Formato 16.** O 12 tirou as migrações de antes da 1.0 e duas chaves obsoletas; antes da primeira gravação no formato
   novo, o arquivo antigo é copiado uma vez para `config.json.pre-1.0`. O 13 acrescentou os atalhos por aplicativo; o 14, o
-  idioma (`language`; quem vem do 13 fica com `system`). Mudar o formato ou `CONFIG_VERSION` exige migração e testes.
-  Versão anterior que lê um formato mais novo não o rebaixa e preserva as chaves que não conhece. *Origem:* beta.3,
+  idioma (`language`; quem vem do 13 fica com `system`); o 15 grava "Launchers" em `launcher_tabs`,
+  como uma categoria comum que se pode apagar (até o 14 ela aparecia sozinha junto das criadas); o 16 deixa o HOME
+  ter função no modo mouse, e os mapas que vêm do 15 recebem a inicial. Mudar o formato ou `CONFIG_VERSION` exige migração e testes.
+  Versão anterior que lê um formato mais novo não o rebaixa e preserva as chaves que não conhece; as de dentro
+  de cada aplicativo, só a partir da 1.2.0 (até a 1.1.1, perdem-se quando ela grava). *Origem:* beta.3,
   beta.7 e beta.15. *Motivo:* sem compatibilidade com formatos de antes da 1.0, com custo mínimo e sem apagar nada.
 - **Desinstalar nunca apaga a configuração, o catálogo de controles nem os logs.** *Origem:* beta.2. *Motivo:* até a
   beta.1 a desinstalação os apagava sem perguntar.
@@ -59,6 +62,13 @@ no diário da versão). Como o programa está organizado: [visao-geral.md](visao
 - **Navegação pela disposição visual:** lado a lado é esquerda/direita; um acima do outro é cima/baixo. O
   `FocusNavigator` deduz o vizinho de qualquer janela; exceções só por `navigation_links` da janela. *Origem:* regra do
   desenvolvedor de 2026-12-19, beta.8 e beta.9.
+- **Todos os aplicativos usa as categorias do menu do Mint** (nome, ícone e ordem), lidas pelo CMenu na primeira visita à
+  aba; sem ele, as que cada programa declara. *Origem:* 2026-12-23, pedido do desenvolvedor. *Motivo:* achar o
+  programa onde ele já está no menu do sistema.
+- **Abas são telas; categorias ficam dentro do menu rápido:** LB e RB trocam entre Menu rápido, Janelas e Todos os aplicativos; as
+  categorias do usuário são uma fileira acima dos cartões, que como a barra não recebe a seleção: LT e RT trocam. O que liga e desliga
+  (modo mouse) ou abre janela própria (Bluetooth, Configurações) continua botão. *Origem:* 2026-12-23, plano 2 da `1.2.0-abas`, pedido
+  do desenvolvedor; LT e RT, pedido de 2026-12-24.
 - **Exceção nas tabelas:** os botões que agem sobre a linha (`row_actions`) ficam abaixo, mas descer anda pelas linhas;
   esquerda/direita numa linha levam a eles sem mudar a linha, e voltar deles cai na linha escolhida, não na ponta. Também
   X/Delete removem e Y edita com o foco na tabela (`Table.on_remove`/`on_edit`). *Origem:* teste da beta.15 (com um
@@ -93,13 +103,31 @@ no diário da versão). Como o programa está organizado: [visao-geral.md](visao
   controle capturado. O ponteiro anda pelo relógio, nunca pela chegada de eventos; o gatilho que tem eixo é lido só por ele,
   porque muitos controles (o DualShock 4, por exemplo) mandam botão e eixo no mesmo aperto. O passo é de 2 ms: com 8 ms, numa
   tela de 144 Hz, 14% dos quadros não tinham movimento.
+- **Funções por programa: a janela em foco é lida no aperto do botão, pela XCB.** *Origem:* 1.2.0. *Motivo:* leva 0,06 ms
+  (medido), sem abrir `xdotool` nem acompanhar o foco o tempo todo; e uma janela que fecha no meio da leitura dá uma resposta vazia,
+  enquanto na Xlib o erro iria ao tratador global do processo, que é o do GTK. O site só é reconhecido pelo título da janela.
 - **Só a rolagem do modo mouse usa `uinput`, e só se já houver acesso.** *Origem:* 1.1.0. *Motivo:* o ponteiro do XTEST não
   tem eixo de rolagem, e por ele só saem passos inteiros da roda. O ponteiro continua no XTEST porque, por um dispositivo
   virtual, passaria pela aceleração do mouse do sistema. A instalação não libera `/dev/uinput`: daria a qualquer programa da
   sessão o poder de simular teclado e mouse.
+- **Sons pela `libcanberra`, com três cuidados que não se desfazem:** volume em dB **inteiro**, porque ela lê o número no
+  idioma do sistema e em pt_BR recusa `-13.3`; `media.role` próprio (`fastpad`), porque com `event` o volume dos nossos sons
+  viraria o das notificações do sistema; e sem o cache dela, que ignora o volume pedido e não adianta o som. *Origem:* sons,
+  2026-12-22, medido gravando a saída de áudio.
+- **O som de apertar é do botão, e não da ação:** todo botão toca o mesmo clique (`press`), pelo mouse, pelo controle ou por atalho, antes
+  da ação e sem saber o que ela fará; a ação só pede o som do que resultou (a janela que abriu, o erro). Quando era a ação que pedia, o
+  botão ficava mudo se ela demorasse ou nada fizesse. Cartões do Launcher, linhas e opções de lista são itens, com o som de escolher;
+  as janelas da lista e os ícones das abas, a pedido do desenvolvedor, têm o de botão.
+  *Origem:* sons, 2026-12-24.
+- **Uma passagem, um som:** ir de uma tela à outra toca só o som da que abre ou o da que fecha. Mudar um item pelo código não faz som.
+  *Origem:* sons (D6).
 
 ## Comportamento
 
+- **Tela nova dentro da mesma janela:** na repaginação da interface, uma tela troca o conteúdo da janela em que está, em vez de
+  abrir outra, e B volta à anterior. Vale como direção: as telas de hoje que abrem janela própria ficam como estão até lá.
+  *Origem:* pedido do desenvolvedor de 2026-12-23, ao testar a tela "Janelas" (F3), que já funciona assim; confirmado no mesmo dia
+  com "Todos os aplicativos" (F4).
 - **Quando conectar um controle abre o Launcher:** nenhum aplicativo do Launcher (nem algo aberto por ele) em execução e
   nenhum outro controle conectado; o controle específico de um aplicativo com início automático ainda o inicia com outro
   controle ligado. O atalho global abre sempre. *Origem:* pedido do desenvolvedor, beta.5. Detalhe em

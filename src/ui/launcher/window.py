@@ -9,44 +9,52 @@ from evdev import ecodes
 from i18n import _
 from input import keyboard as keyboard_mapping, mode as input_mode
 from input.gamepad import PadShortcut
-from launcher import app_actions
+from input.sounds import launcher_event
+from launcher import app_actions, window_rules
 from launcher.rules import (
-    autostart_application_index, button_mapping_for_device, confirmation_settings_available,
-    launcher_window_size,
+    autostart_application_index, button_mapping_for_device, launcher_window_size, view_sizes,
+    TAB_MODES,
 )
-from system import processes
 from system.app_icons import AppIconFinder
 from system.instance import release_prompt_lock
+from system.sounds import PLAYER
 from ui import hints
 from ui.common import app_identity, theme, timers
 from ui.common.installed_programs import read_installed_programs
 from ui.common.pointer import PointerVisibility
 from ui.common.widgets import version_label
 from ui.components.dialog import MessageDialog
-from ui.gtk import Gdk, GLib, Gtk
+from ui.gtk import Gdk, GLib, Gtk, Pango
 from ui.launcher.app_editor import AppEditorMixin
 from ui.launcher.bluetooth_button import BluetoothMixin, paint_bluetooth
 from ui.launcher.corner_button import CornerButton, paint_gear
+from ui.launcher.categories import CategoriesMixin
 from ui.launcher.confirmation import ConfirmationMixin
 from ui.launcher.focus import FocusMixin
 from ui.launcher.gamepads import GamepadsMixin
 from ui.launcher.mouse_button import MouseButtonMixin, paint_mouse
 from ui.launcher.navigation import NavigationMixin
 from ui.launcher.picker import PickerMixin
+from ui.launcher.programs import ProgramsMixin
+from ui.launcher.tabs import TabsMixin
+from ui.launcher.windows_view import WindowsMixin
 
 LOG = logging.getLogger("fastpad")
+BORDER = 26
 
 
-class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusMixin, GamepadsMixin, MouseButtonMixin,
-                       NavigationMixin, PickerMixin):
+class ControllerDialog(AppEditorMixin, BluetoothMixin, CategoriesMixin, ConfirmationMixin, FocusMixin, GamepadsMixin,
+                       MouseButtonMixin, NavigationMixin, PickerMixin, ProgramsMixin, TabsMixin, WindowsMixin):
     """One gamepad-operated window with an app picker and optional confirmation."""
 
     def __init__(self, device_path: str | None, config: dict, on_closed=None, prompt_lock_fd=None,
-                 initial_input_mode: str | None = None, autostart: bool = False):
+                 initial_input_mode: str | None = None, autostart: bool = False,
+                 from_settings: bool = False):
         self.device_path = device_path
         # Início automático do app do controle: só quando o Launcher abre porque o controle CONECTOU.
         # Pelo atalho global (controle ou teclado) ou por "Abrir Launcher" o usuário quer o seletor.
         self.autostart = bool(autostart)
+        self.from_settings = bool(from_settings)        # a janela de configurações já fez o som dela, ao fechar
         self.prompt_lock_fd = prompt_lock_fd
         self.icon_finder = AppIconFinder(read_installed_programs)
         self.device_fingerprint = str(config.get("_active_device_fingerprint", ""))
@@ -79,6 +87,7 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         self.closed_flash = {}          # índice -> instante em que o app encerrou (animação "Encerrado")
         self.card_motion_offsets = {}
         self.card_lift_transitions = {}
+        self.card_entrance = None               # (instante, lado) da entrada dos cartões de outra categoria
         self.stick_up_at = float("-inf")        # último "up" do analógico
         self.last_direction = ""
         self.side_step = (float("-inf"), 0)     # quando e de que item saiu o último passo à direita
@@ -99,16 +108,11 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         self.card_viewport = None
         self.card_positions = {}
         self.card_animation_state = None
-        self.card_base_y = 39
         self.screen_transition_source = None
         self.view_transitioning = False
         self.stick_during_transition = {}      # eixo -> direção recebida durante o fade, aplicada ao fim dele
+        self.shortcut_during_transition = None  # aplicativo cujo atalho próprio foi apertado durante o fade
         self.view_ready = False
-        self.card_width = 184
-        self.card_height = 184
-        self.card_step = 236
-        self.card_viewport_width = 840
-        self.card_viewport_height = 268
         self.window_size = (900, 550)
         self.focus_acquired = False
         self._focus_source = None
@@ -131,6 +135,9 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
             if app.get("name") == selected_name:
                 self.selection = index
                 break
+        self.setup_categories()
+        self.setup_tabs()
+        self.setup_windows()
 
         self.window = Gtk.Window(title="FastPad")
         self.pointer = PointerVisibility(self.window, may_hide=lambda: not self.closed,
@@ -144,9 +151,11 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         if geometry is not None:
             self.window_size = launcher_window_size(geometry.width, geometry.height)
         self.window.set_default_size(*self.window_size)
-        # Keep the card rail proportionate on smaller displays; 4K displays use
-        # the same readable card scale while preserving the extra 50 px height.
-        self.card_viewport_width = min(840, max(620, self.window_size[0] - 60))
+        self.sizes = sizes = view_sizes(self.window_size[1])
+        self.card_width = self.card_height = sizes.card
+        self.card_step, self.card_base_y, self.card_viewport_height = sizes.card_step, sizes.card_base_y, sizes.card_area
+        self.content_width = self.window_size[0] - 2 * BORDER
+        self.card_viewport_width = min(840, self.window_size[0] - 60)
         self.window.set_position(Gtk.WindowPosition.CENTER)
         # Janela comum: NÃO fica presa no topo nem é modal. Ela só fica acima das outras
         # enquanto tem foco (ver on_window_focus_in/out); fora de foco vira uma janela normal.
@@ -156,6 +165,7 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         self.window.set_border_width(0)
         self.window.connect("delete-event", self.cancel)
         self.window.connect("key-press-event", self.on_key)
+        self.window.connect("key-release-event", self.on_key_release)
         self.window.connect("focus-in-event", self.on_window_focus_in)
         self.window.connect("focus-out-event", self.on_window_focus_out)
         self.window.connect("grab-broken-event", self.on_grab_broken)
@@ -164,8 +174,8 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
 
         theme.install("launcher")
 
-        self.root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        self.root.set_border_width(26)
+        self.root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=sizes.spacing)
+        self.root.set_border_width(BORDER)
         self.revealer = Gtk.Revealer()
         self.revealer.set_transition_type(Gtk.RevealerTransitionType.CROSSFADE)
         self.revealer.set_transition_duration(160)
@@ -184,14 +194,16 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         self.render_picker(initial=True)
 
     def clear_view(self):
-        self.running_float_source = timers.cancel(self.running_float_source)
-        self.card_animation_state = None
-        self.card_positions = {}
-        self.card_motion_offsets = {}
-        self.card_lift_transitions = {}
+        self.forget_cards()
+        self.forget_programs_view()
+        self.forget_windows_view()
+        self.settings_button = self.bluetooth_button = self.mouse_button = None
         self.hint_label = None
         self.hint_kind = None
         self.confirm_glyph_label = None
+        self.tab_bar = None
+        self.screen_stack = None
+        self.choice_rail = None
         for child in self.root.get_children():
             self.root.remove(child)
 
@@ -219,6 +231,7 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
             self.revealer.set_reveal_child(True)
             self.view_transitioning = False
             self._replay_stick_held_during_transition()
+            self._replay_shortcut_of_transition()
             return GLib.SOURCE_REMOVE
 
         self.screen_transition_source = GLib.timeout_add(160, rebuild)
@@ -238,61 +251,56 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
             box.pack_start(label, False, False, 0)
         return box
 
-    def add_heading(self, title_text, body_text):
-        # Gear is absent from confirmation screens and overlays the heading on
-        # the picker, without changing title centering or content layout.
+    def add_tabs_header(self):
+        """Numa linha só: o modo mouse à esquerda, a barra de abas no centro e, à direita, o Bluetooth e a engrenagem."""
         header = Gtk.Overlay()
-        header.set_size_request(-1, 112)
+        self.add_tab_bar(header)
+        gamepad = self.input_tracker.mode == input_mode.GAMEPAD
+        self.mouse_button = CornerButton(lambda _button: self.toggle_mouse_mode(), paint_mouse, "mouse-button", self.mouse_button_tooltip())
+        self.show_mouse_mode_state()
+        self.bluetooth_button = CornerButton(lambda _button: self.open_bluetooth(), paint_bluetooth, "bluetooth-button",
+                                             None if gamepad else _("Bluetooth"))
+        self.show_bluetooth_state()
+        self.settings_button = CornerButton(lambda _button: self.open_settings(), paint_gear, "settings-button", hints.settings_tooltip(
+            self.input_tracker.mode, self.button_mapping, ecodes, self.keyboard_mapping))
+        margin = 0 if self.sizes.compact else 24
+        left, right = (Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4) for _side in range(2))
+        left.set_halign(Gtk.Align.START)
+        left.set_margin_start(margin)
+        left.pack_start(self.mouse_button, False, False, 0)
+        right.set_halign(Gtk.Align.END)
+        right.set_margin_end(margin)
+        right.pack_start(self.bluetooth_button, False, False, 0)
+        right.pack_start(self.settings_button, False, False, 0)
+        for side in (left, right):
+            side.set_valign(Gtk.Align.CENTER)
+            header.add_overlay(side)
+        self.root.pack_start(header, False, False, 0)
+
+    def add_heading(self, title_text, body_text):
+        """O título das telas que são um passo, sem abas nem botões: a confirmação e a escolha da categoria."""
         title = Gtk.Label(label=title_text)
         title.get_style_context().add_class("heading")
-        title.set_halign(Gtk.Align.CENTER)
-        title.set_valign(Gtk.Align.CENTER)
-        title.set_hexpand(True)
-        header.add(title)
-
-        if confirmation_settings_available(self.mode):
-            self.settings_button = CornerButton(self.open_settings, paint_gear, "settings-button", hints.settings_tooltip(
-                self.input_tracker.mode, self.button_mapping, ecodes, self.keyboard_mapping))
-
-            settings_group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-            settings_group.set_halign(Gtk.Align.END)
-            settings_group.set_valign(Gtk.Align.START)
-            settings_group.set_margin_top(8)
-            settings_group.set_margin_end(24)
-            settings_group.set_margin_bottom(4)
-            settings_group.pack_start(self.settings_button, False, False, 0)
-            self.bluetooth_button = CornerButton(self.open_bluetooth, paint_bluetooth, "bluetooth-button")
-            self.show_bluetooth_state()
-            self.bluetooth_button.set_margin_top(4)
-            self.bluetooth_button.set_tooltip_text(
-                _("Bluetooth") if self.input_tracker.mode != input_mode.GAMEPAD else None)
-            settings_group.pack_start(self.bluetooth_button, False, False, 0)
-            header.add_overlay(settings_group)
-            self.mouse_button = CornerButton(self.toggle_mouse_mode, paint_mouse, "mouse-button",
-                                             self.mouse_button_tooltip())
-            self.mouse_button.set_halign(Gtk.Align.START)
-            self.mouse_button.set_valign(Gtk.Align.START)
-            self.mouse_button.set_margin_top(8)
-            self.mouse_button.set_margin_start(24)
-            self.show_mouse_mode_state()
-            header.add_overlay(self.mouse_button)
-        else:
-            self.mouse_button = None
-            self.settings_button = None
-            self.bluetooth_button = None
-
-        self.root.pack_start(header, False, False, 0)
+        title.set_ellipsize(Pango.EllipsizeMode.END)
+        title.set_size_request(-1, 60 if self.sizes.compact else 112)
+        self.heading_label = title
+        self.root.pack_start(title, False, False, 0)
         body = Gtk.Label(label=body_text)
         body.get_style_context().add_class("body")
-        body.set_xalign(0.5)
-        body.set_halign(Gtk.Align.CENTER)
         self.root.pack_start(body, False, False, 2)
 
     def hint_text_for(self, kind):
         """Texto de ajuda do modo atual: uma linha só, nunca teclado e controle juntos."""
         mode = self.input_tracker.mode
+        if kind in window_rules.MODES:
+            return self.windows_hint_text(kind)
         if kind == "confirm":
             return hints.confirm_hint(mode, self.button_mapping, ecodes, self.keyboard_mapping)
+        if kind == "choose-category":
+            return hints.category_choice_hint(mode, self.button_mapping, ecodes, self.keyboard_mapping)
+        own = self.screen.hint(mode)
+        if own is not None:
+            return own
         return hints.picker_hint(mode, self.button_mapping, ecodes, self.keyboard_mapping)
 
     def add_hint(self, kind):
@@ -300,8 +308,11 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         hint.get_style_context().add_class("hint")
         hint.set_xalign(0.5)
         hint.set_justify(Gtk.Justification.CENTER)
-        hint.set_line_wrap(True)
-        hint.set_max_width_chars(110)
+        if kind in window_rules.MODES:          # quebrada, a dica aumenta a altura mínima da janela, que ali muda de tamanho
+            hint.set_ellipsize(Pango.EllipsizeMode.END)
+        else:
+            hint.set_line_wrap(True)
+            hint.set_max_width_chars(110)
         self.hint_label = hint
         self.hint_kind = kind
         self.root.pack_end(hint, False, False, 0)
@@ -314,6 +325,7 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
             return
         if self.hint_label is not None and self.hint_kind:
             self.hint_label.set_text(self.hint_text_for(self.hint_kind))
+        self.update_tab_keys()
         self.apply_tooltips(mode)
         if self.confirm_glyph_label is not None:
             self.confirm_glyph_label.set_text(hints.confirm_glyph(mode, self.button_mapping, ecodes, self.keyboard_mapping))
@@ -338,10 +350,12 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         if self.mouse_button is not None:
             self.mouse_button.set_tooltip_text(self.mouse_button_tooltip())
             self.mouse_button.set_has_tooltip(show)
+        self.show_tab_tooltips()
         if not show:
             app_identity.set_tooltips_enabled(Gtk, False)      # esconde a que já esteja visível
 
     def show(self):
+        PLAYER.configure(self.config)
         self.window.show_all()
         self.start_bluetooth_watch()
         self.revealer.set_reveal_child(True)
@@ -353,11 +367,13 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         self.start_focus_acquisition()
         self.start_gamepads()
         if self.autostart and self.reader.active:
-            GLib.timeout_add(180, self.autostart_app_for_connected_device)
+            GLib.timeout_add(180, self.autostart_app_for_connected_device)      # o som sai lá: só o do aplicativo, se abrir
+        else:
+            PLAYER.play(launcher_event(opening=True, other="settings" if self.from_settings else ""))
 
     def autostart_app_for_connected_device(self):
         """Launch an app flagged for one of the explicitly selected devices."""
-        if self.closed or not self.device_fingerprint or self.mode != "picker":
+        if self.closed or not self.device_fingerprint or self.mode not in TAB_MODES:
             return GLib.SOURCE_REMOVE
         if self.config.get("any_controller", True):
             selected_ids = {self.device_fingerprint}      # qualquer controle vale (0.11.0)
@@ -368,13 +384,12 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
             }
         index = autostart_application_index(self.apps, self.device_fingerprint, selected_ids)
         if index is not None:
-            self.selection = index
-            self.current_app = self.apps[index]
-            LOG.info("Automatic start of %s for controller %s", self.current_app.get("name"), self.device_fingerprint)
-            if processes.is_application_running(self.current_app):
-                self.activate_running_app(self.current_app)
-            else:
-                self.launch()
+            # Sem mexer na seleção: ele pode ser de outra categoria, e o Launcher continua aberto se não iniciar.
+            app = self.apps[index]
+            LOG.info("Automatic start of %s for controller %s", app.get("name"), self.device_fingerprint)
+            self.open_or_activate(app, self.launch, anywhere=True)
+        else:
+            PLAYER.play(launcher_event(opening=True))
         return GLib.SOURCE_REMOVE
 
     def hide_pointer_from_controller(self):
@@ -389,7 +404,8 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
             self.pointer.show()
         return False
 
-    def close(self):
+    def close(self, to=""):
+        """`to`: o que entra no lugar do Launcher ("app", "settings" ou "mouse"), que já tem o próprio som."""
         started = time.monotonic()
         if self.closed:
             LOG.debug("CLOSE launcher-dialog ignored: already closed")
@@ -397,11 +413,15 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         LOG.info("CLOSE launcher-dialog begin mode=%s device=%s grabbed=%s", self.mode,
                  self.device_path, self.device_grabbed)
         self.closed = True
+        PLAYER.play(launcher_event(opening=False, other=to))
+        self.screen.hidden()
         app_identity.set_tooltips_enabled(Gtk, True)      # o monitor segue vivo: não deixar desligado
         self._release_keyboard()
         self._focus_source = timers.cancel(getattr(self, "_focus_source", None))
         self.running_float_source = timers.cancel(self.running_float_source)
+        self.stop_hold()
         self.stop_bluetooth_watch()
+        self.stop_windows_view()
         self.screen_transition_source = timers.cancel(self.screen_transition_source)
         LOG.debug("CLOSE stage=stop-scheduled-callbacks elapsed_ms=%.2f", (time.monotonic()-started)*1000)
         if self.reader is not None:
@@ -426,10 +446,12 @@ class ControllerDialog(AppEditorMixin, BluetoothMixin, ConfirmationMixin, FocusM
         if self.closed or not self.current_app:
             return GLib.SOURCE_REMOVE
         app = self.current_app
+        self.cancel_app_request()       # o que ainda se procurava dá lugar a este
         try:
             app_actions.launch(app)
+            PLAYER.play("app_open")
             self.leave_mouse_mode()
-            self.close()
+            self.close(to="app")
         except (OSError, ValueError) as exc:
             LOG.exception("Failed to start the configured application")
             message = _("Could not launch {name}: {error}").format(name=app.get("name", _("the application")),

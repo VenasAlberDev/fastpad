@@ -47,6 +47,7 @@ os.environ.update(
     XDG_DATA_HOME=str(_SESSION_HOME / ".local" / "share"),
     XDG_STATE_HOME=str(_SESSION_HOME / ".local" / "state"),
     XDG_CACHE_HOME=str(_SESSION_HOME / ".cache"),
+    CANBERRA_DRIVER="null",        # nenhum teste faz som: a libcanberra não abre a saída de áudio
     FASTPAD_LOCAL_DEFAULTS="",     # dev/local-defaults.json de quem desenvolve não vale em teste
 )
 for _name in ("DISPLAY", "WAYLAND_DISPLAY"):

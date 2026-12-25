@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from system.sounds import PLAYER
+
 from ..gtk import GLib, Gtk, Pango
 from .component import Component, contains, on_focus_moved
 
@@ -45,7 +47,8 @@ class Table(Component, Gtk.TreeView):
         self.set_enable_search(search)
         for column in columns:
             self.append_column(self._check_column(column) if column.check else self._text_column(column, row_padding))
-        self.connect("row-activated", lambda _table, path, _column: on_confirm(path.get_indices()[0]))
+        self._check_index = next((column.index for column in columns if column.check), None)
+        self.connect("row-activated", lambda _table, path, _column: self._confirm_row(path.get_indices()[0]))
         self.connect("focus-out-event", self._on_focus_out)
         on_focus_moved(self, self._mark_row_in_use)
 
@@ -63,7 +66,7 @@ class Table(Component, Gtk.TreeView):
 
     def _check_column(self, column):
         renderer = Gtk.CellRendererToggle()
-        renderer.connect("toggled", lambda _renderer, path: self.on_confirm(int(path)))
+        renderer.connect("toggled", lambda _renderer, path: self._confirm_row(int(path)))
         links = {"active": column.index}
         if column.visible_index is not None:
             links["visible"] = column.visible_index
@@ -81,6 +84,17 @@ class Table(Component, Gtk.TreeView):
         view.set_sizing(Gtk.TreeViewColumnSizing.FIXED)
         view.set_fixed_width(self.EXPANDING_MIN_WIDTH if column.width is None else column.width)
         return view
+
+    def _confirm_row(self, index):
+        def checked():
+            model = self.get_model()
+            return bool(model[index][self._check_index]) if self._check_index is not None and index < len(model) else None
+        before = checked()
+        requested = PLAYER.requested
+        self.on_confirm(index)
+        if PLAYER.requested == requested:
+            now = checked()
+            PLAYER.play("select" if now == before else "check_on" if now else "check_off")
 
     def confirm(self):
         """Sem linha escolhida, só escolhe a primeira."""

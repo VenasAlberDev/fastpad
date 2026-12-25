@@ -181,6 +181,12 @@ def pump_until(predicate, timeout_ms: int = 3000, step_ms: int = 20) -> bool:
 
 
 
+def wait_app(dialog):
+    """O Launcher procura o aplicativo aberto, ou o traz para a frente, numa thread: espera a resposta, se há pedido."""
+    if dialog.app_request is not None:
+        assert pump_until(lambda: dialog.app_request is None), "sem resposta"
+
+
 def shown(window) -> bool:
     """A janela está na tela: mapeada e visível no X."""
     gdk_window = window.get_window()

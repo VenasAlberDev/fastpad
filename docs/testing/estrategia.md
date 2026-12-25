@@ -56,7 +56,8 @@ importante por um unitário artificial só para ganhar tempo.
 - compila as traduções de `po/` numa pasta da sessão e fixa `LANGUAGE=pt_BR`: as telas são conferidas como o desenvolvedor as
   vê. Teste da tela em inglês abre um processo com `LANGUAGE=en` (`tests/support/language_support.py`).
 
-Telas só no Xvfb, por `tests/support/gui_support.py`. Teste com controle virtual (`uinput`) só com `GAMEPAD_TEST_UINPUT=1`.
+Telas só no Xvfb, por `tests/support/gui_support.py`; quem depende do gerenciador de janelas sobe um ali (Muffin ou Metacity), por
+`window_support.py`. Teste com controle virtual (`uinput`) só com `GAMEPAD_TEST_UINPUT=1`.
 Os padrões pessoais de `dev/local-defaults.json` não valem nos testes.
 
 ## Pastas: a pasta diz o tipo
@@ -85,20 +86,20 @@ contaminação.
 | Perfil | Roda | Quando |
 |---|---|---|
 | `--affected` | os sem tela ligados, pelos imports, ao que mudou no git; os de tela das áreas tocadas | ao desenvolver uma `feature/…`, a cada edição e commit (`--no-gui` para regra sem tela: segundos) |
-| `--profile task` | todos os sem tela; os de tela das áreas tocadas | uma vez, antes de juntar uma `feature/…` ao desenvolvimento (com `--since REF`, para contar os commits dela) |
-| `full` (padrão) | tudo | só ao preparar uma versão nova (`tools/tests-validate.sh`) |
+| `--profile task` | todos os sem tela; os de tela das áreas tocadas | quando uma mudança ampla numa `feature/…` pede mais que o `--affected` (com `--since REF`, para contar os commits dela) |
+| `full` (padrão) | tudo | antes de juntar uma `feature/…` ao desenvolvimento e ao preparar uma versão nova (`tools/tests-validate.sh`) |
 
 - O relatório termina com "Execução completa" ou "Execução parcial" e diz o que ficou de fora: diga sempre qual perfil rodou.
 - A seleção amplia na dúvida: mudança na infraestrutura dos testes, arquivo sem área ou que nenhum teste cita roda a suíte
   completa; mudança num documento público roda só o teste dos dois idiomas e dos links
   (`tests/system/test_public_docs_languages.py`), e no resto de `docs/` não roda nada.
-- Fora da preparação de uma versão, uma seleção ampliada para a suíte completa não se roda: passe os arquivos ou pastas de
-  teste ligados à mudança. O que ficou de fora é conferido ao preparar a versão.
+- Fora desses dois momentos, uma seleção ampliada para a suíte completa não se roda: passe os arquivos ou pastas de
+  teste ligados à mudança. O que ficou de fora é conferido antes de juntar a feature.
 - `--dry-run` mostra a seleção sem rodar; `--changed ARQ...` troca o git por uma lista.
 - Arquivos e pastas de `tests/` passados ao `run-tests.py` são a seleção: só eles rodam, cada arquivo de tela no seu
   processo (`python3 tools/run-limited.py python3 tools/run-tests.py ARQ_OU_PASTA...`). Não se combinam com
   `--profile`/`--affected`; um teste avulso (`ARQ::teste`) é recusado: passe o arquivo e filtre com `-- -k nome`.
-- `tools/tests-validate.sh` é a validação de fechamento: sintaxe, suíte completa, e o `.deb` e o ZIP montados em pasta
+- `tools/tests-validate.sh` é a validação do merge e do fechamento: sintaxe, suíte completa, e o `.deb` e o ZIP montados em pasta
   temporária.
 
 ## CPU limitada
@@ -106,7 +107,8 @@ contaminação.
 Os testes rodam com a CPU livre menos 10%: o desenvolvedor usa o computador (às vezes joga) enquanto eles rodam.
 `tools/run-limited.py` mede a cada 2 s o que os outros programas usam e ajusta o limite, imposto pelo systemd a todos os
 processos do comando. Com menos de 12% da máquina livre ele recusa começar, porque os testes que medem tempo falhariam à
-toa: avise e espere. Rode a suíte e tudo o que for pesado por ele.
+toa: avise e espere. Se a CPU faltar no meio, o `run-tests.py` repete sozinhos, no fim, os processos que falharam com
+menos de 12%: vale o segundo resultado, e o relatório os lista em "Repetidos por falta de CPU". Rode a suíte e tudo o que for pesado por ele.
 
 ## Esperas
 

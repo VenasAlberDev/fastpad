@@ -1,9 +1,11 @@
 """Programas chamados pelo FastPad: o gerenciador de arquivos, o teclado virtual do sistema e os comandos do usuário."""
 from __future__ import annotations
 
+import errno
 import os
 import shlex
 import shutil
+import stat
 import subprocess
 
 VIRTUAL_KEYBOARDS = ("onboard", "florence", "matchbox-keyboard", "wvkbd-mobintl", "squeekboard")
@@ -19,8 +21,19 @@ def run_command(command):
     """Roda o comando ou script do usuário, sem shell, e espera ele terminar. Levanta OSError ou ValueError se não der
     para iniciar; devolve o código de saída."""
     arguments = [os.path.expanduser(part) for part in shlex.split(command)]
-    return subprocess.Popen(arguments, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            start_new_session=True, cwd=os.path.expanduser("~")).wait()
+    options = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+               "start_new_session": True, "cwd": os.path.expanduser("~")}
+    try:
+        return subprocess.Popen(arguments, **options).wait()
+    except OSError as exc:
+        if exc.errno != errno.ENOEXEC:
+            raise
+        return subprocess.Popen(["/bin/sh", *arguments], **options).wait()      # script sem a linha #!, como num terminal
+
+
+def allow_running(path):
+    """Marca o arquivo como executável para o dono. Levanta OSError se não puder."""
+    os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
 
 
 def start_virtual_keyboard():

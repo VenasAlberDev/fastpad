@@ -13,7 +13,7 @@ from ui.gtk import Gdk, GLib
 
 # Nas capturas, no lugar da função ("home", "confirm"...): o atalho de um aplicativo, a combinação do modo mouse e as
 # teclas que um botão aperta nele.
-APP_ACTION, MOUSE_COMBO, MOUSE_KEYS = "app", "mouse-combo", "mouse-keys"
+APP_ACTION, MOUSE_COMBO, MOUSE_KEYS, MOUSE_RULE_COMBO = "app", "mouse-combo", "mouse-keys", "mouse-rule-combo"
 NO_SHORTCUT = _("NONE")
 
 

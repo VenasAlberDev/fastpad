@@ -21,8 +21,8 @@ def image_suffixes():
     return {"." + extension.lower() for kind in GdkPixbuf.Pixbuf.get_formats() for extension in kind.get_extensions()}
 
 
-def read_folder(folder):
-    """(subpastas, imagens) visíveis da pasta, em ordem alfabética. Levanta OSError se não puder ler."""
+def read_folder(folder, every_file=False):
+    """(subpastas, imagens ou, com `every_file`, todos os arquivos) visíveis da pasta, em ordem alfabética. Levanta OSError se não puder ler."""
     suffixes, folders, images = image_suffixes(), [], []
     with os.scandir(folder) as entries:
         for entry in sorted(entries, key=lambda item: item.name.casefold()):
@@ -30,7 +30,7 @@ def read_folder(folder):
                 continue
             if entry.is_dir():
                 folders.append(Path(entry.path))
-            elif Path(entry.name).suffix.lower() in suffixes:
+            elif every_file or Path(entry.name).suffix.lower() in suffixes:
                 images.append(Path(entry.path))
     return folders, images
 

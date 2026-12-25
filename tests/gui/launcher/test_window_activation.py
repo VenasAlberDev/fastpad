@@ -121,11 +121,14 @@ class Activation(unittest.TestCase):
     """`activate_running_app` do Launcher usa a janela achada pela classe e não relança o comando."""
 
     def make_fake(self):
-        calls = types.SimpleNamespace(closed=0, reactivated=[])
+        calls = types.SimpleNamespace(closed=[], reactivated=[])
         fake = types.SimpleNamespace(
-            close=lambda: setattr(calls, "closed", calls.closed + 1),
+            close=lambda to="": calls.closed.append(to),
             leave_mouse_mode=lambda: None,
+            in_background=lambda work, then: then(work()),
+            app_request=None, mode="picker", closed=False, _focus_source=None,
         )
+        fake.cancel_app_request = lambda **options: launcher_window.ControllerDialog.cancel_app_request(fake, **options)
         return fake, calls
 
     def test_steam_ativa_a_janela_da_classe_sem_relancar(self):
@@ -149,7 +152,7 @@ class Activation(unittest.TestCase):
         self.assertEqual(activated, ["111"])
         self.assertEqual(launched, [], "não deve relançar o comando quando achou a janela")
         self.assertEqual(calls.reactivated, ["111"])
-        self.assertEqual(calls.closed, 1)
+        self.assertEqual(calls.closed, ["app"])
 
     def test_janela_que_recusa_tenta_a_proxima(self):
         fake, calls = self.make_fake()

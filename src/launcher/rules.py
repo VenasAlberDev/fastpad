@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import math
 import shlex
+from dataclasses import dataclass
 
 from i18n import _
 from input import app_shortcuts
 from input.gamepad import normalize_pad_combo
 from input.mouse import toggle_combo
+from launcher.window_rules import MODES as WINDOW_MODES
 from config.schema import (
     DEFAULT_BUTTON_MAPPING, app_autostart_devices, normalize_button_mapping,
 )
@@ -15,6 +17,7 @@ from config.schema import (
 # Códigos evdev (linux/input-event-codes.h) que os controles comuns usam para o botão HOME.
 BTN_MODE = 316
 KEY_HOMEPAGE = 172
+TAB_MODES = ("picker", "programs", "windows")               # as abas: o menu rápido, todos os aplicativos e janelas
 PROFILE_KEYS = ("button_mappings", "mouse_profiles")        # o que a configuração guarda por controle
 
 
@@ -31,30 +34,42 @@ def stick_direction(axis, value, x, y, pushed):
     return "" if direction == "up" and leaning_left else direction
 
 
+def window_stick_direction(mode, axis, value, x, y):
+    """O mesmo nas telas de janelas, onde não há canto a alcançar na diagonal: cada empurrão vale por um eixo só.
+
+    A lista só anda na vertical; nas ações, vale o eixo mais empurrado.
+    """
+    if mode == "windows":
+        counts = axis == "vertical"
+    else:
+        counts = abs(x) > abs(y) if axis == "horizontal" else abs(y) >= abs(x)
+    return direction_name(axis, value) if counts else ""
+
+
 def direction_name(axis, value):
     """Nome da direção de um eixo ("horizontal" ou "vertical"), como o teclado a chama."""
     names = ("left", "right") if axis == "horizontal" else ("up", "down")
     return names[value > 0]
 
 
-def navigation_step(mode, focus, direction):
+def navigation_step(mode, focus, direction, content=True):
     """O que uma direção faz no Launcher, igual para o controle e o teclado.
 
-    -1 ou 1 anda entre os itens, que ficam lado a lado; acima deles fica o botão do Bluetooth ("bluetooth") e, acima
-    dele, a engrenagem ("settings"); no canto oposto, à esquerda, o do modo mouse ("mouse"); "apps" volta aos
-    aplicativos; 0 não faz nada.
+    -1 ou 1 anda entre os itens, que ficam lado a lado ("apps"). As abas e as categorias não recebem a seleção: trocam
+    por botões próprios (`launcher/tabs.py`). No alto, numa linha só, os botões do modo mouse ("mouse"), do Bluetooth ("bluetooth") e a
+    engrenagem ("settings"). `content`: há item a selecionar. 0 não faz nada.
     """
     if mode == "picker" and focus == "none":
         return 1                                    # depois do B, qualquer direção só restaura a seleção
-    if mode == "picker" and focus == "settings":
-        return {"down": "bluetooth", "left": "mouse"}.get(direction, 0)
-    if mode == "picker" and focus == "bluetooth":
-        return {"up": "settings", "down": "apps", "left": "mouse"}.get(direction, 0)
-    if mode == "picker" and focus == "mouse":
-        return {"right": "settings", "down": "apps"}.get(direction, 0)
-    if mode == "picker" and direction == "up":
-        return "bluetooth"
-    return {"left": -1, "right": 1}.get(direction, 0)
+    sideways = {"left": -1, "right": 1}.get(direction, 0)
+    if mode != "picker" or sideways and focus == "apps":
+        return sideways
+    if focus == "apps":
+        return "bluetooth" if direction == "up" else 0
+    if direction == "down":
+        return "apps" if content else 0
+    return {("bluetooth", "left"): "mouse", ("bluetooth", "right"): "settings", ("settings", "left"): "bluetooth",
+            ("mouse", "right"): "bluetooth"}.get((focus, direction), 0)
 
 
 def step_confirmation_selection(current, direction):
@@ -93,14 +108,18 @@ def controller_button_action(code: int, mode: str, mapping=None) -> str | None:
         return "confirm"
     if code == buttons["back"]:
         return "back"
-    if code == buttons["select"] and mode == "picker":
+    if code == buttons["select"] and mode in TAB_MODES:
         return "settings"
     if code == buttons["edit"] and mode == "picker":
         return "edit-app"
+    if code == buttons["edit"] and mode == "programs":
+        return "toggle-quick-menu"
     if code == buttons["close"] and mode == "confirm":
         return "toggle-confirm"
     if code == buttons["close"] and mode == "picker":
         return "close-app"
+    if mode == "windows" and code in (buttons["close"], buttons["edit"]):
+        return "close-window" if code == buttons["close"] else "window-actions"
     if code == buttons["start"]:
         return "start"
     return None
@@ -108,12 +127,16 @@ def controller_button_action(code: int, mode: str, mapping=None) -> str | None:
 
 def keyboard_key_action(key_action: str | None, mode: str) -> str | None:
     """O equivalente de `controller_button_action` para uma ação do mapa de teclas."""
-    if key_action in ("confirm", "back"):
+    if key_action in ("confirm", "back") or key_action == "settings" and mode in TAB_MODES:
         return key_action
+    if mode in WINDOW_MODES:
+        return {"close": "close-window", "edit": "window-actions"}.get(key_action) if mode == "windows" else None
     if key_action == "close":
-        return "toggle-confirm" if mode == "confirm" else "close-app"
+        return {"confirm": "toggle-confirm", "picker": "close-app"}.get(mode)
+    if mode == "programs":
+        return "toggle-quick-menu" if key_action == "edit" else None
     if mode == "picker":
-        return {"edit": "edit-app", "settings": "settings"}.get(key_action)
+        return "edit-app" if key_action == "edit" else None
     return None
 
 
@@ -123,12 +146,13 @@ def action_intent(action: str | None, mode: str, selection: int) -> str | None:
         return action
     if mode == "picker":
         return "open-selected"
+    if mode == "programs":
+        return "open-program"
+    if mode in WINDOW_MODES:
+        return "window-confirm"
+    if mode == "choose-category":
+        return "add-to-category"
     return "launch" if selection == 0 else "return-to-picker"
-
-
-def confirmation_settings_available(mode: str) -> bool:
-    """The settings shortcut/gear belongs to the app picker, never confirmation."""
-    return mode == "picker"
 
 
 def build_launch_argv(command: str, arguments: str = "") -> list[str]:
@@ -155,6 +179,34 @@ def launcher_window_size(screen_width, screen_height):
     width = max(640, min(900, int(screen_width) - 48))
     height = max(400, min(550, int(screen_height) - 48))
     return width, height
+
+
+@dataclass(frozen=True)
+class ViewSizes:
+    """Medidas das abas, em pixels. Na janela normal, de 900x550, tudo cabe sem aumentá-la."""
+    spacing: int = 12
+    tab_icon: int = 28
+    rail_cell: tuple = (128, 92)
+    rail_icon: int = 56
+    menu_rail_cell: tuple = (104, 58)       # no menu rápido, menor: os cartões ficam na altura em que estariam sem ela
+    menu_rail_icon: int = 28
+    card: int = 184
+    card_step: int = 236
+    card_icon: int = 78
+    card_area: int = 268
+    card_base_y: int = 39
+    row: int = 46
+    row_icon: int = 40
+    rows: int = 5
+    compact: bool = False
+
+
+def view_sizes(window_height) -> ViewSizes:
+    """Numa janela mais baixa que a normal (tela pequena), tudo encolhe, até caber nos 400 do mínimo."""
+    if window_height >= 550:
+        return ViewSizes()
+    return ViewSizes(spacing=6, tab_icon=22, rail_cell=(104, 62), rail_icon=34, menu_rail_cell=(88, 42), menu_rail_icon=20, card=132, card_step=170, card_icon=52,
+                     card_area=164, card_base_y=18, row=34, row_icon=28, rows=5, compact=True)
 
 
 def should_trigger_autolaunch(configured_ids, device_id, connected_ids):
@@ -190,14 +242,14 @@ def mouse_toggle_combo(config, home_codes=(BTN_MODE, KEY_HOMEPAGE)) -> tuple:
 def shortcuts_to_await(config, device_fingerprint="") -> tuple:
     """Conjuntos de botões cujas funções no modo mouse esperam para ver se o atalho se completa.
 
-    São os atalhos sem HOME (com ele segurado, os botões já não agem) e START com SELECT, do atalho global padrão, que
-    podem ser apertados antes do HOME.
+    São todos, também os que têm HOME: com ele segurado os botões já não agem, mas quem aperta os dois juntos às vezes
+    manda o outro antes (HOME + Y, ao desligar o modo, apertava Enter).
     """
     mapping = button_mapping_for_device(config, device_fingerprint)
-    homes = global_shortcut_home_codes(mapping)
     main = normalize_pad_combo(config.get("launcher_pad_combo")) or (mapping["start"], mapping["select"])
-    found = [main, *(app.get("shortcut_buttons") or () for app in config.get("applications") or () if isinstance(app, dict))]
-    return tuple(frozenset(combo) for combo in found if combo and not homes & set(combo))
+    toggle = mouse_toggle_combo(config, global_shortcut_home_codes(mapping))
+    found = [main, toggle, *(app.get("shortcut_buttons") or () for app in config.get("applications") or () if isinstance(app, dict))]
+    return tuple(frozenset(combo) for combo in found if combo)
 
 
 def drop_stale_pressed(pressed, held_now, just_pressed):

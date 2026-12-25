@@ -4,10 +4,11 @@ Aplicadas a todo o `src/`, cujos módulos são importados direto (`from input.ga
 verificador é provado contra uma árvore sintética com violações conhecidas.
 
 Camadas (pelo caminho dentro de `src/`):
-1. regras puras (`input/`, `config/schema.py`, `launcher/rules.py`, `devices/bluetooth/rules.py`): sem `gi`,
-   `evdev`, `pyudev`, `dbus`, `subprocess`, `fcntl` e sem tocar arquivos;
-2. integração com o sistema (`devices/`, `system/`, `config/store.py`): sem `gi`;
-3. interface (`ui/`): sem `subprocess` e sem gravar arquivos;
+1. regras puras (`input/`, `config/schema.py`, `devices/bluetooth/rules.py` e, em `launcher/`, os de `LAYERS`): sem
+   `gi`, `evdev`, `pyudev`, `dbus`, `subprocess`, `fcntl` e sem tocar arquivos;
+2. integração com o sistema (`devices/`, `system/`, `config/store.py`, `launcher/app_actions.py`): sem `gi`;
+3. interface (`ui/`): sem `subprocess` e sem gravar arquivos; acima dela, só o serviço (`launcher/monitor.py`);
+   nenhuma camada importa uma de cima, e todo módulo de `launcher/` tem camada;
 4. pontos de entrada (`monitor_main.py`, `config_main.py`): nenhum módulo os importa;
 5. `ui/launcher` não importa `ui/config` e vice-versa; `ui/components` não importa nenhum dos dois;
 6. só `ui/components` cria ou herda os itens de tela do GTK (`COMPONENT_WIDGETS`): as telas usam os componentes;
@@ -44,14 +45,23 @@ def module_name(path: Path, package_dir: Path) -> str:
     return ".".join(parts)
 
 
-def layer(module: str) -> str | None:
-    if _top(module) == "input" or module in ("config.schema", "launcher.rules", "devices.bluetooth.rules"):
-        return "pure"
-    if _top(module) in ("devices", "system") or module == "config.store":
-        return "system"
-    if _top(module) == "ui":
-        return "ui"
-    return None
+# De baixo para cima. Vale o caminho mais específico; módulo novo de `launcher/` entra aqui.
+ORDER = ("pure", "system", "ui", "service")
+LAYERS = {
+    "input": "pure", "config.schema": "pure", "devices.bluetooth.rules": "pure",
+    "launcher.rules": "pure", "launcher.window_rules": "pure", "launcher.tabs": "pure", "launcher.categories": "pure",
+    "launcher.catalog": "pure", "launcher.process_identity": "pure", "launcher.errors": "pure",
+    "devices": "system", "system": "system", "config.store": "system", "launcher.app_actions": "system",
+    "ui": "ui",
+    "launcher.monitor": "service",
+}
+
+
+def layer(name: str) -> str | None:
+    """A camada de um módulo, ou de algo importado de dentro dele (`config.store.STORE`)."""
+    parts = name.split(".")
+    return next((LAYERS[prefix] for size in range(len(parts), 0, -1)
+                 if (prefix := ".".join(parts[:size])) in LAYERS), None)
 
 
 def imported_modules(tree: ast.AST, module: str, is_package: bool) -> set[str]:
@@ -143,6 +153,13 @@ def violations(package_dir: Path) -> list[str]:
                 problems.append(f"{module}: regra pura importa {name}")
             for call in _file_calls(tree, FILE_READ_WRITE, write_only=False):
                 problems.append(f"{module}: regra pura toca arquivo ({call})")
+        if kind is None and module.startswith("launcher."):
+            problems.append(f"{module}: módulo de launcher/ sem camada em LAYERS")
+        if kind is not None:
+            above = ORDER[ORDER.index(kind) + 1:]
+            higher = {name for name in imports if layer(name) in above}
+            for name in sorted(name for name in higher if not any(name.startswith(each + ".") for each in higher)):
+                problems.append(f"{module}: {kind} importa {name}, de uma camada acima")
         if kind == "system" and "gi" in tops:
             problems.append(f"{module}: integração com o sistema importa gi")
         if kind == "ui":
@@ -192,7 +209,10 @@ def test_verificador_aceita_um_pacote_que_segue_as_regras(tmp_path):
         "config/schema.py": "import json\n",
         "devices/bluetooth/rules.py": "from dataclasses import dataclass\n",
         "config/store.py": "import fcntl\nfrom pathlib import Path\nPath('x').write_text('y')\n",
-        "devices/reader.py": "import evdev, pyudev, subprocess\n",
+        "devices/reader.py": "import evdev, pyudev, subprocess\nfrom devices.bluetooth import rules\n",
+        "launcher/catalog.py": "from launcher.rules import x\nfrom input import latch\n",
+        "launcher/app_actions.py": "import subprocess\nfrom system import power\nfrom launcher import catalog\n",
+        "launcher/monitor.py": "from ui.launcher.window import x\nfrom launcher import app_actions\n",
         "ui/gtk.py": "import gi\ngi.require_version('Gtk', '3.0')\nfrom gi.repository import Gdk, Gtk\n",
         "ui/common/style.py": "from ..gtk import Gtk\nfrom gi.repository import GdkX11, Gio\n",
         "ui/components/button.py": "from ..common import style\nclass Button(Gtk.Button): pass\n",
@@ -219,6 +239,14 @@ def test_verificador_acusa_cada_regra_quebrada(tmp_path):
                             "Gtk.CheckButton.new_with_label('x')\nEntry()\n",
         "ui/config/loose.py": "import gi\ngi.require_version('Gtk', '3.0')\nfrom gi.repository import Gdk\n",
         "monitor_main.py": "",
+        "launcher/novo.py": "",
+        "launcher/catalog.py": "import subprocess\nfrom system.processes import x\n",
+        "launcher/tabs.py": "open('x')\n",
+        "launcher/categories.py": "from config import store\n",
+        "launcher/app_actions.py": "from gi.repository import Gio\nfrom launcher import monitor\n",
+        "input/up.py": "from ui.common import theme\n",
+        "devices/up.py": "import launcher.monitor\n",
+        "ui/common/up.py": "from launcher.monitor import x\n",
     })
     found = "\n".join(violations(package_dir))
     for expected in (
@@ -242,6 +270,16 @@ def test_verificador_acusa_cada_regra_quebrada(tmp_path):
         "ui.components.button: ui.components importa ui.config",
         "ui.components.button: ui.components importa ui.launcher",
         "ui.launcher.window: importa o ponto de entrada monitor_main",
+        "launcher.novo: módulo de launcher/ sem camada em LAYERS",
+        "launcher.catalog: regra pura importa subprocess",
+        "launcher.catalog: pure importa system.processes, de uma camada acima",
+        "launcher.tabs: regra pura toca arquivo (open(..., 'r')",
+        "launcher.categories: pure importa config.store, de uma camada acima",
+        "launcher.app_actions: integração com o sistema importa gi",
+        "launcher.app_actions: system importa launcher.monitor, de uma camada acima",
+        "input.up: pure importa ui.common, de uma camada acima",
+        "devices.up: system importa launcher.monitor, de uma camada acima",
+        "ui.common.up: ui importa launcher.monitor, de uma camada acima",
         "ui.config.raw: usa Gtk.Dialog na linha 2, e não o componente",
         "ui.config.raw: usa Gtk.Button na linha 3, e não o componente",
         "ui.config.raw: usa Gtk.CheckButton na linha 4, e não o componente",

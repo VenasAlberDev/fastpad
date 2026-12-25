@@ -255,7 +255,8 @@ def test_uninstall_manual_nao_apaga_arquivo_alheio_na_pasta_do_app(tmp_path):
 # --- critério -----------------------------------------------------------------------------------------
 
 def shell_scripts() -> list[Path]:
-    found = [p for p in ROOT.rglob("*.sh") if ".git" not in p.parts]
+    found = [p for p in ROOT.rglob("*.sh") if ".git" not in p.parts
+             and ROOT / "dev/worktrees" not in p.parents]
     found += [ROOT / "debian/DEBIAN" / n for n in ("preinst", "postinst", "prerm", "postrm", "config")
               if (ROOT / "debian/DEBIAN" / n).exists()]
     return found

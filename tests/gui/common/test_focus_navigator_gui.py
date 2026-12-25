@@ -21,6 +21,7 @@ from spatial_support import complaint, in_rows, reachable, scattered  # noqa: E4
 from ui.common.focus_navigator import FocusNavigator, read_layout  # noqa: E402
 from ui.config import devices_section, icon_picker  # noqa: E402
 from ui.config import window as cg  # noqa: E402
+from ui.config.file_picker import FilePicker  # noqa: E402
 from ui.config.onscreen_keyboard import OnScreenKeyboard  # noqa: E402
 from ui.gtk import Gdk, Gtk  # noqa: E402
 
@@ -137,7 +138,7 @@ class Telas(unittest.TestCase):
 
     def setUp(self):
         devices_section.scan_connected_gamepads = lambda: []
-        gui_support.write_config(HOME, sample_config())
+        gui_support.write_config(HOME, {**sample_config(), "launcher_tabs": [{"id": "g", "name": "Jogos"}]})
         self.e = cg.Editor()
         self.addCleanup(self.e.win.destroy)
         self.e.win.resize(1040, 760)
@@ -196,11 +197,23 @@ class Telas(unittest.TestCase):
     def test_modo_mouse(self):
         dialog = self.use(self.e.build_mouse_buttons())
         self.assertGreater(len(self.assert_all_reachable(dialog)), len(dialog.rows))
-        for action in (None, Action("keys", (29, 46)), Action("command", "a.sh")):
+        for action in (None, Action("keys", (28,)), Action("keys", (29, 49)), Action("command", "a.sh")):
             self.assert_all_reachable(self.use(self.e.build_mouse_action(dialog, 304, action)))
+        self.assert_all_reachable(self.use(FilePicker(dialog, "Script", Path.home())))
+        for rule in (None, dialog.rules[0]):
+            opened = self.use(self.e.build_mouse_rule(dialog, rule))
+            self.assertGreater(len(self.assert_all_reachable(opened)), len(opened.rows) + 2)
 
     def test_configurar_iniciador(self):
         self.assert_all_reachable(self.use(self.e.build_app_dialog(("App", "app", ""), {})))
+
+    def test_categorias_do_menu_rapido(self):
+        dialog = self.use(self.e.build_category_dialog("Jogos", "alarm"))
+        items = self.assert_all_reachable(dialog)
+        for item in (dialog.name_field, *dialog.icon_buttons.values(), *dialog.buttons):
+            self.assertIn(item, items)
+        opened = self.use(self.e.build_app_dialog(("App", "app", ""), {}))
+        self.assertIn(opened.app_dialog_parts["category"], self.assert_all_reachable(opened))
 
     def test_buscar_launchers(self):
         found = [{"name": name, "command": name.lower(), "arguments": ""} for name in ("Steam", "Lutris")]
@@ -243,8 +256,11 @@ class Telas(unittest.TestCase):
     def names(self):
         e = self.e
         return {"ajuda": e.help_button, "apps": e.view, **{f"app{n}": b for n, b in enumerate(e.action_buttons)}, "inicial": e.default_combo,
+                **{f"olho{n}": row.eye for n, row in enumerate(e.category_table.rows)}, "editar": e.category_table.rows[1].edit,
+                "tirar": e.category_table.rows[1].remove, "mais": e.category_table.add_button,
                 **{f"opção{n}": b for n, b in enumerate(e.behavior_widgets)}, "logs": e.open_logs_button,
                 "idioma": e.language_combo,
+                "tocar": e.sounds_enabled, "volume": e.sounds_volume,
                 "controles": e.device_view, "remover": e.remove_device_button, "bluetooth": e.bluetooth_button,
                 "funcoes": e.mouse_buttons_button, "combinacao": e.mouse_combo_button, "ponteiro": e.mouse_pointer_speed,
                 "rolagem": e.mouse_scroll_speed, "remapear": e.remap_button,
@@ -254,17 +270,24 @@ class Telas(unittest.TestCase):
     # entrou depois: até a beta.9 só o mouse a alcançava.
     MAP = """
         ajuda              ""                 apps               ""        ""
-        app0               apps               idioma             ""        app1
-        app1               apps               idioma             app0      app2
-        app2               apps               idioma             app1      inicial
-        inicial            apps               idioma             app2      ""
-        idioma             app0               opção0             ""        ""
+        app0               apps               olho0              ""        app1
+        app1               apps               olho0              app0      app2
+        app2               apps               olho0              app1      inicial
+        inicial            apps               olho0              app2      ""
+        olho0              app0               olho1              ""        ""
+        olho1              olho0              mais               ""        editar
+        editar             olho0              mais               olho1     tirar
+        tirar              olho0              mais               editar    ""
+        mais               olho1              idioma             ""        ""
+        idioma             mais               opção0             ""        ""
         opção0             idioma             opção1             ""        ""
         opção1             opção0             opção2             ""        ""
         opção2             opção1             opção3             ""        ""
         opção3             opção2             logs               ""        ""
-        logs               opção3             controles          ""        ""
-        controles          logs               remover            remover   remover
+        logs               opção3             tocar              ""        ""
+        tocar              logs               volume             ""        ""
+        volume             tocar              controles          ""        ""
+        controles          volume             remover            remover   remover
         remover            controles          funcoes            ""        bluetooth
         bluetooth          controles          funcoes            remover   ""
         funcoes            bluetooth          combinacao         ""        ""
@@ -320,10 +343,12 @@ class Telas(unittest.TestCase):
 
     def test_voltar_refaz_o_caminho(self):
         e, names = self.e, self.names()
-        e._focus(names["inicial"])
-        for direction, expected in (("down", "idioma"), ("down", "opção0"), ("up", "idioma"), ("up", "inicial")):
-            e.navigate_focus(direction)
-            self.assertIs(gui_support.focused_in(e.win, [names[expected]]), names[expected])
+        for start, steps in (("inicial", (("down", "olho0"), ("up", "inicial"))),
+                             ("mais", (("down", "idioma"), ("down", "opção0"), ("up", "idioma"), ("up", "mais")))):
+            e._focus(names[start])
+            for direction, expected in steps:
+                e.navigate_focus(direction)
+                self.assertIs(gui_support.focused_in(e.win, [names[expected]]), names[expected])
 
     def test_tabela_anda_por_dentro_antes_de_sair(self):
         e = self.e

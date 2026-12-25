@@ -26,6 +26,7 @@ try:
     import paths
     from config.store import ConfigStore, migrate_legacy_folder
     from system import instance, open_screen
+    from system.sounds import PLAYER
 except Exception as exc:
     print(_("ERROR: the settings window modules were not loaded: {error}").format(error=exc), file=sys.stderr)
     raise SystemExit(1)
@@ -101,6 +102,7 @@ def main():
     finally:
         if editor is None or not editor.restart_for_language:
             instance.close_config_window_lock()
+            PLAYER.drain()          # a trava já foi solta; o processo só espera o último som
     if editor.restart_for_language:
         # A trava passa ao processo novo pelo exec: solta, o atalho global abriria o Launcher enquanto ele carrega.
         LOG.info("Reopening the settings window in the new language")

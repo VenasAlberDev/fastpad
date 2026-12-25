@@ -26,7 +26,7 @@ class AppShortcut(unittest.TestCase):
         dialog.window.is_active = lambda: True
         self.started, self.raised, self.acted = [], [], []
         for name, seen in (("launch", self.started), ("bring_to_front", self.raised)):
-            patch = mock.patch.object(app_actions, name, lambda app, seen=seen: seen.append(app["name"]) or True)
+            patch = mock.patch.object(app_actions, name, lambda app, seen=seen, **_options: seen.append(app["name"]) or True)
             patch.start()
             self.addCleanup(patch.stop)
         dialog.activate_picker_selection = lambda *_a: self.acted.append("confirmar")

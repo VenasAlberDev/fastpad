@@ -6,6 +6,12 @@ Pedido do desenvolvedor em 2026-12-22: refazer **todas** as legendas (hints). No
 mesmo os botões do controle, com as cores deles no controle de Xbox: A verde, B vermelho, X azul e Y amarelo. O
 desenvolvedor acha que serão precisos SVGs. **Anotação, não plano aprovado.**
 
+Reforçado em 2026-12-23, ao testar a tela "Janelas": as legendas são bem ruins desde o começo, e faz tempo que precisam ser
+refeitas.
+
+Acrescentado em 2026-12-25, **não urgente**: já que as legendas serão refeitas, criar mais dois esquemas de controle e ter os três: Xbox,
+PlayStation e Nintendo.
+
 ## Onde há legenda hoje
 
 - `src/ui/hints.py`: os textos do Launcher (lista e confirmação), do teclado virtual, da Ajuda e das dicas.

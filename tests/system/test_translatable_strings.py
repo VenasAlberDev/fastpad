@@ -30,6 +30,7 @@ NOT_TEXT = {
 }
 # Por arquivo (caminho dentro de src/): texto que não se traduz, e por quê.
 NOT_TRANSLATED = {
+    "config/schema.py": {"Launchers"},           # nome gravado da categoria que a migração do formato 15 cria; o usuário o edita
     "config/store.py": {"not a JSON object",                        # vai só para o log
                         # vão só para o log: devolvidos por migrate_legacy_folder, que roda antes de o log existir
                         "Data folder copied from ", "Could not copy the data folder "},
@@ -61,6 +62,15 @@ NOT_TRANSLATED = {
         "Applications", "AppImages",                                   # pastas procuradas no disco
         "flatpak run ",                                                # comando
     },
+    "launcher/catalog.py": {                                           # categorias do freedesktop.org e do menu do Mint
+        "Utility", "Development", "Education", "Science", "Game", "Graphics", "Network", "AudioVideo", "Audio", "Video",
+        "Office", "Settings", "System", "Other", "Accessories", "Games", "Internet", "Multimedia", "Preferences",
+        "Administration",
+    },
+    "ui/common/installed_programs.py": {"Icon", "Path", "Terminal"},           # chaves do arquivo .desktop
+    "input/mouse.py": {"YouTube"},                                     # nome próprio, procurado no título da janela
+    "system/x11_focus.py": {"libxcb is not installed", "could not reach the X11 display",      # só para o log
+                            "the X11 server did not answer", "window reader already closed"},
     "system/mouse_emitter.py": {"Xtst",                                # nome da biblioteca
                                 "FastPad scroll wheel",               # nome do dispositivo no kernel
                                 "mouse emitter already closed"},       # erro de programação, não chega à tela

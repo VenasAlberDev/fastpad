@@ -22,6 +22,8 @@ the gamepad, or keyboard and mouse. Written in Python and GTK 3 for Linux on X11
 
 - **Application picker:** starts an application, brings an already open one to the front and closes it (including what it
   started, such as a game opened by a launcher).
+- **Tabs in the picker:** the quick menu, with categories you create; all the installed applications; and the open windows, to go to
+  one, close it or place it.
 - **Open on connect:** when a controller is connected, shows the picker or starts an application right away, for any
   controller or only for chosen ones.
 - **Global shortcut:** HOME + SELECT + START on the controller (can be changed) and a keyboard key or combination.
@@ -33,12 +35,13 @@ the gamepad, or keyboard and mouse. Written in Python and GTK 3 for Linux on X11
 - **Mouse mode:** the controller moves the pointer, clicks and scrolls in any program, and each button's function can be chosen.
 - **Settings** that can be navigated with the controller itself, with an on-screen keyboard and hints that follow the input
   mode.
+- Short navigation **sounds**, with six sets to choose from, volume and an option to turn them off.
 - English and Portuguese, following the system language or the one chosen in the settings.
 
 ## Requirements
 
 Linux with an X11 graphical session, Python 3.10 or newer, GTK 3, `python3-gi`, `python3-evdev`, `python3-pyudev`,
-`python3-cairo`, `python3-gi-cairo`, `python3-dbus`, `libxtst6`, systemd and udev (`bluez` to manage Bluetooth devices). On systems
+`python3-cairo`, `python3-gi-cairo`, `python3-dbus`, `libxtst6`, systemd and udev (`bluez` to manage Bluetooth devices and `libcanberra` for the sounds). On systems
 with APT, the installer takes care of the dependencies.
 
 ## Install and update
@@ -87,3 +90,13 @@ Documentation for working on the code starts at [docs/README.en.md](https://gith
 
 [GPL-3.0-only](https://github.com/VenasAlberDev/fastpad/blob/main/LICENSE): you may use, study, modify and redistribute it under the terms of the GNU General Public License,
 version 3. No warranty.
+
+## Credits
+
+FastPad's interface sounds were made from the work of two authors, with changes:
+
+- **Noah Kühne**, *Menu Sounds V2*, under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
+- **Kenney** ([kenney.nl](https://kenney.nl)), *Interface Sounds*, under
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+The origin of each sound and what changed in it are in [CREDITS.md](https://github.com/VenasAlberDev/fastpad/blob/main/src/resources/sounds/CREDITS.md).

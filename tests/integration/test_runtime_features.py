@@ -32,6 +32,7 @@ def _card_offsets_over_time(running, selection, seconds=4.0, step=0.01):
 
     clock = [0.0]
     dialog = SimpleNamespace(
+        card_indices=(0, 1, 2), focus_target="apps", card_entrance=None,
         closed=False, mode="picker", card_animation_state=None, card_positions={}, card_lift_transitions={},
         card_canvas=SimpleNamespace(get_allocated_width=lambda: 900, move=lambda *_a: None),
         card_viewport_width=900, card_base_y=39, card_width=200, card_step=220,
@@ -40,6 +41,8 @@ def _card_offsets_over_time(running, selection, seconds=4.0, step=0.01):
         CLOSED_FLASH_SECONDS_MS=600, running_monitor_last=float("inf"), refresh_running_apps=lambda: None,
         _card_target_x=lambda index, selection: index * 220,
     )
+    for name in ("_resting_offset", "_floating_offset"):
+        setattr(dialog, name, getattr(launcher_window.ControllerDialog, name).__get__(dialog))
     module = sys.modules[launcher_window.ControllerDialog.animate_running_cards.__module__]
     real_time, real_glib = module.time, module.GLib
     module.time = SimpleNamespace(monotonic=lambda: clock[0])

@@ -37,8 +37,10 @@ from system.instance import (
     RESTARTED_FOR_LANGUAGE, acquire_prompt_lock, config_window_is_open, release_prompt_lock, replace_current_process,
 )
 from system.mouse_emitter import XTestEmitter
+from system.x11_focus import WindowReader
 from system.open_apps import OpenAppsTracker
 from system.open_screen import lock_in_use, request_toggle
+from system.sounds import PLAYER
 from ui.gtk import Gio, GLib, Gtk
 from ui.launcher.mouse_notice import show_mouse_notice
 from ui.launcher.window import ControllerDialog
@@ -221,13 +223,15 @@ class ControllerLauncher:
         self.stop_mouse_mode()          # como ao abrir pelo Launcher: um jogo precisa do controle
         prompt = self.active_prompt
         if prompt is not None and not prompt.closed:
-            prompt.close()
+            prompt.close(to="app")
 
         def run():      # procurar processos e janelas demora: fora da thread da interface
             try:
-                app_actions.open_or_bring_to_front(app)
+                PLAYER.configure(STORE.load())
+                PLAYER.play({True: "app_open", False: "error"}.get(app_actions.open_or_bring_to_front(app)))
             except Exception:
                 LOG.exception("The shortcut could not open %s", app["name"])
+                PLAYER.play("error")
         threading.Thread(target=run, name="app-shortcut", daemon=True).start()
         return GLib.SOURCE_REMOVE
 
@@ -258,10 +262,20 @@ class ControllerLauncher:
             device, driver, make_emitter=XTestEmitter, run_action=self.run_mouse_action, home_codes=home_codes,
             load_settings=lambda: self.mouse_settings(fingerprint),
             on_wanted=lambda wanted: self.publish_mouse_mode(devnode, wanted),
-            notify=lambda event, detail: GLib.idle_add(show_mouse_notice, event, detail),
-            is_blocked=self.fastpad_screen_open)
+            notify=self.mouse_notice,
+            is_blocked=self.fastpad_screen_open, make_window_reader=WindowReader)
         self.mouse_sessions[devnode] = session
         return session
+
+    @staticmethod
+    def mouse_notice(event, detail):
+        """O aviso na tela, da thread do controle. "off" só vem da combinação: aí o som sai aqui. Pelo botão, é o Launcher
+        que o toca; ao abrir um aplicativo, o som é o dele. O modo que não ligou, ou parou por erro, soa como erro."""
+        GLib.idle_add(show_mouse_notice, event, detail)
+        sound = {"off": "mouse_off", "busy": "error", "failed": "error"}.get(event)
+        if sound is not None:
+            PLAYER.configure(STORE.load())
+            PLAYER.play(sound)
 
     @staticmethod
     def mouse_settings(fingerprint):
@@ -296,9 +310,13 @@ class ControllerLauncher:
                 LOG.warning("Mouse mode of %s did not stop in time", devnode)
 
     def publish_mouse_mode(self, devnode, wanted):
-        """O Launcher mostra este estado. Ao desligar um controle, não apaga o de outro que já assumiu."""
+        """O Launcher mostra este estado. Ao desligar um controle, não apaga o de outro que já assumiu.
+
+        O som sai aqui, e não no aviso: o modo que só volta, ao fechar uma tela, não foi ligado pela pessoa."""
         if wanted:
             mouse_mode.publish(devnode)
+            PLAYER.configure(STORE.load())
+            PLAYER.play("mouse_on")
         elif mouse_mode.active_device() == devnode:
             mouse_mode.publish("")
 
@@ -492,7 +510,7 @@ class ControllerLauncher:
     def _check_open_apps(self, devnode, properties, fingerprint, apps):
         """Fora do laço principal: a consulta lê /proc e pode chamar `flatpak ps`."""
         try:
-            running = self.open_apps.running(apps)
+            running = self.open_apps.running(app_actions.with_launched(apps, self.open_apps.is_open))
         except Exception:
             LOG.exception("Could not check the open applications; the Launcher opens anyway")
             running = ""
@@ -739,7 +757,8 @@ class ControllerLauncher:
             ).format(error=exc)) from exc
         threading.Thread(
             target=self.open_apps.watch, name="open-apps-watch", daemon=True,
-            args=(lambda: STORE.load().get("applications", []), self.open_apps_stop),
+            args=(lambda: app_actions.with_launched(STORE.load().get("applications", []), self.open_apps.is_open),
+                  self.open_apps_stop),
         ).start()
         self.watch_mouse_requests()
         GLib.idle_add(self.scan_existing_gamepads)

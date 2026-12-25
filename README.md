@@ -22,6 +22,8 @@ gamepad, ou teclado e mouse. Feito em Python e GTK 3 para Linux com X11.
 
 - **Seletor de aplicativos:** abre um aplicativo, traz para a frente o que já está aberto e fecha (inclusive o que ele abriu,
   como um jogo aberto por um launcher).
+- **Abas no seletor:** o menu rápido, com categorias criadas por você; todos os aplicativos instalados; e as janelas abertas, para ir a
+  uma, fechá-la ou posicioná-la.
 - **Abertura ao conectar:** ao conectar um controle, mostra o seletor ou já inicia um aplicativo, para qualquer controle ou só
   para os escolhidos.
 - **Atalho global:** HOME + SELECT + START no controle (pode ser trocado) e uma tecla ou combinação do teclado.
@@ -32,12 +34,13 @@ gamepad, ou teclado e mouse. Feito em Python e GTK 3 para Linux com X11.
   usar o mouse, com leitura de bateria.
 - **Modo mouse:** o controle move o ponteiro, clica e rola em qualquer programa, com a função de cada botão à escolha.
 - **Configurações** navegáveis pelo próprio controle, com teclado na tela e legendas que acompanham o modo de entrada.
+- **Sons** curtos na navegação, com volume e opção de desligar.
 - Português e inglês, conforme o idioma do sistema ou o escolhido nas configurações.
 
 ## Requisitos
 
 Linux com sessão gráfica X11, Python 3.10 ou mais novo, GTK 3, `python3-gi`, `python3-evdev`, `python3-pyudev`,
-`python3-cairo`, `python3-gi-cairo`, `python3-dbus`, `libxtst6`, systemd e udev (`bluez` para gerenciar dispositivos Bluetooth). Em
+`python3-cairo`, `python3-gi-cairo`, `python3-dbus`, `libxtst6`, systemd e udev (`bluez` para gerenciar dispositivos Bluetooth e `libcanberra` para os sons). Em
 sistemas com APT, o instalador resolve as dependências.
 
 ## Instalar e atualizar
@@ -85,3 +88,13 @@ A documentação para quem mexe no código começa em [docs/README.md](docs/READ
 
 [GPL-3.0-only](LICENSE): você pode usar, estudar, modificar e redistribuir, sob os termos da GNU General Public License,
 versão 3. Sem garantia.
+
+## Créditos
+
+Os sons da interface do FastPad foram feitos a partir do trabalho de dois autores, com modificações:
+
+- **Noah Kühne**, *Menu Sounds V2*, sob a licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Kenney** ([kenney.nl](https://kenney.nl)), *Interface Sounds*, sob a
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+A origem de cada som e o que mudou nele estão em [CREDITS.md](src/resources/sounds/CREDITS.md).

@@ -52,10 +52,13 @@ def test_configuracao_real_da_0132_so_perde_os_campos_obsoletos():
     expected["config_version"] = schema.CONFIG_VERSION
     expected["language"] = "system"
     expected.update({"mouse_pad_combo": [], "mouse_pointer_speed": 100, "mouse_scroll_speed": 100, "mouse_profiles": {},
-                     "mouse_actions": mouse.actions_to_json(mouse.DEFAULT_ACTIONS)})
+                     "mouse_actions": mouse.actions_to_json(mouse.DEFAULT_ACTIONS),
+                         "mouse_rules": mouse.rules_to_json(mouse.DEFAULT_RULES)})
+    expected.update({"sounds_enabled": True, "sounds_volume": 85})
     expected["applications"] = [
         {**{key: value for key, value in app.items() if key != "autostart_device"},
-         "shortcut_keys": [], "shortcut_buttons": []} for app in raw["applications"]]
+         "shortcut_keys": [], "shortcut_buttons": [], "tab": ""} for app in raw["applications"]]
+    expected["launcher_tabs"] = expected["hidden_categories"] = []
     assert data == expected
     assert global_hotkey_codes(data) == {148, 425}
     assert schema.normalize(data) == data
@@ -139,6 +142,22 @@ def test_chave_desconhecida_e_preservada():
     assert schema.normalize({"applications": [APP], "futura": {"x": 1}})["futura"] == {"x": 1}
 
 
+def test_campo_desconhecido_de_um_aplicativo_sobrevive_a_gravacao(path):
+    """A categoria (`tab`) sumia ao gravar qualquer opção numa versão que ainda não a conhecia."""
+    write(path, {"applications": [{**APP, "futuro": {"x": [1]}, "autostart_device": "serial:VELHO"}]})
+    ConfigStore(path).update(lambda data: data.update(confirm_before_launch=False))
+    app = json.loads(path.read_text(encoding="utf-8"))["applications"][0]
+    assert app["futuro"] == {"x": [1]}
+    assert "autostart_device" not in app, "o campo antigo, já convertido, não volta"
+
+
+def test_sons_ausentes_ganham_o_padrao_e_os_invalidos_sao_corrigidos():
+    old = schema.normalize({"config_version": 14, "applications": [APP]})
+    assert (old["sounds_enabled"], old["sounds_volume"]) == (True, 85)
+    data = schema.normalize({"sounds_enabled": False, "sounds_volume": 900})
+    assert (data["sounds_enabled"], data["sounds_volume"]) == (False, 100)
+
+
 def test_modo_mouse_mapa_vazio_fica_vazio_e_valor_invalido_volta_ao_padrao():
     data = schema.normalize({"applications": [APP], "mouse_actions": {}, "mouse_pointer_speed": "x",
                              "mouse_scroll_speed": 9999, "mouse_pad_combo": [310, 311], "mouse_profiles": {
@@ -147,7 +166,8 @@ def test_modo_mouse_mapa_vazio_fica_vazio_e_valor_invalido_volta_ao_padrao():
     assert data["mouse_actions"] == {}, "o usuário limpou todos os botões"
     assert (data["mouse_pointer_speed"], data["mouse_scroll_speed"]) == (100, mouse.MAX_SPEED)
     assert data["mouse_pad_combo"] == [], "sem o HOME, a combinação dispararia as funções dos botões"
-    assert data["mouse_profiles"] == {"pad": {"304": {"kind": "command", "value": "~/a.sh"}}}
+    assert data["mouse_profiles"] == {"pad": {"304": {"kind": "command", "value": "~/a.sh"},
+                                              "316": {"kind": "button", "value": 1}}}, "o HOME pode ter função desde o formato 16"
     assert schema.normalize(data) == data
 
 
@@ -162,7 +182,7 @@ def test_formato_13_ganha_o_idioma_do_sistema_e_nao_perde_nada():
     old.pop("language")
     data = schema.normalize(old)
     assert data == {**old, "config_version": schema.CONFIG_VERSION, "language": "system"}
-    assert schema.CONFIG_VERSION == 14
+    assert schema.CONFIG_VERSION == 16
 
 
 @pytest.mark.parametrize("value, expected", [

@@ -85,6 +85,14 @@ msgid "[WARNING] python3-dbus is not installed: the Bluetooth window will not wo
 msgstr "[AVISO] python3-dbus não está instalado: a janela Bluetooth não vai funcionar."
 
 #: src/diagnostics.py
+msgid "[OK] libcanberra available (sounds)."
+msgstr "[OK] libcanberra disponível (sons)."
+
+#: src/diagnostics.py
+msgid "[WARNING] libcanberra is not installed: FastPad will work without sounds."
+msgstr "[AVISO] libcanberra não está instalada: o FastPad funcionará sem sons."
+
+#: src/diagnostics.py
 msgid "[OK] udev/netlink access initialized."
 msgstr "[OK] Acesso ao udev/netlink inicializado."
 
@@ -285,6 +293,58 @@ msgstr "TECLA {code}"
 #, python-brace-format
 msgid "This key is already used by “{action}” inside the Launcher."
 msgstr "Essa tecla já está em uso por “{action}” dentro do Launcher."
+
+#: src/launcher/catalog.py
+msgid "Others"
+msgstr "Outros"
+
+#: src/launcher/catalog.py src/ui/launcher/screen.py
+msgid "All applications"
+msgstr "Todos os aplicativos"
+
+#: src/launcher/catalog.py
+msgid "Accessories"
+msgstr "Acessórios"
+
+#: src/launcher/catalog.py
+msgid "Development"
+msgstr "Desenvolvimento"
+
+#: src/launcher/catalog.py
+msgid "Education"
+msgstr "Educativo"
+
+#: src/launcher/catalog.py
+msgid "Games"
+msgstr "Jogos"
+
+#: src/launcher/catalog.py
+msgid "Graphics"
+msgstr "Gráficos"
+
+#: src/launcher/catalog.py
+msgid "Internet"
+msgstr "Internet"
+
+#: src/launcher/catalog.py
+msgid "Multimedia"
+msgstr "Multimídia"
+
+#: src/launcher/catalog.py
+msgid "Office"
+msgstr "Escritório"
+
+#: src/launcher/catalog.py
+msgid "Preferences"
+msgstr "Preferências"
+
+#: src/launcher/catalog.py
+msgid "Administration"
+msgstr "Administração"
+
+#: src/launcher/categories.py src/ui/config/categories_section.py
+msgid "All"
+msgstr "Todos"
 
 #: src/launcher/monitor.py
 #, python-brace-format
@@ -723,7 +783,7 @@ msgstr "Buscar"
 msgid "Searches for nearby Bluetooth devices in pairing mode"
 msgstr "Procura dispositivos Bluetooth por perto em modo de pareamento"
 
-#: src/ui/common/bluetooth_dialog.py
+#: src/ui/common/bluetooth_dialog.py src/ui/config/category_table.py
 msgid "Show"
 msgstr "Mostrar"
 
@@ -731,7 +791,7 @@ msgstr "Mostrar"
 msgid "Device"
 msgstr "Dispositivo"
 
-#: src/ui/common/bluetooth_dialog.py
+#: src/ui/common/bluetooth_dialog.py src/ui/config/file_picker.py
 msgid "Type"
 msgstr "Tipo"
 
@@ -856,7 +916,7 @@ msgstr "Esquecer “{name}”?"
 msgid "The device will be removed from the Bluetooth adapter and will need to be paired again to reconnect."
 msgstr "O dispositivo será removido do adaptador Bluetooth e precisará ser pareado de novo para reconectar."
 
-#: src/ui/common/bluetooth_dialog.py src/ui/config/app_dialog.py src/ui/config/apps_section.py src/ui/config/devices_section.py src/ui/config/icon_picker.py src/ui/config/launcher_search.py src/ui/config/mouse_section.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/capture.py src/ui/config/remap/dialog.py
+#: src/ui/common/bluetooth_dialog.py src/ui/config/app_dialog.py src/ui/config/apps_section.py src/ui/config/categories_section.py src/ui/config/devices_section.py src/ui/config/file_picker.py src/ui/config/icon_picker.py src/ui/config/launcher_search.py src/ui/config/mouse_section.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/capture.py src/ui/config/remap/dialog.py
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -941,7 +1001,7 @@ msgstr "Maximizar / restaurar"
 msgid "OK"
 msgstr "OK"
 
-#: src/ui/components/shortcut_field.py src/ui/config/apps_section.py src/ui/config/devices_section.py
+#: src/ui/components/shortcut_field.py src/ui/config/apps_section.py src/ui/config/categories_section.py src/ui/config/category_table.py src/ui/config/devices_section.py src/ui/config/mouse_section.py src/ui/config/navigation.py
 msgid "Remove"
 msgstr "Remover"
 
@@ -957,7 +1017,7 @@ msgstr "Botões e ações"
 msgid "Close app"
 msgstr "Fechar app"
 
-#: src/ui/config/actions_section.py src/ui/config/apps_section.py
+#: src/ui/config/actions_section.py src/ui/config/apps_section.py src/ui/config/category_table.py src/ui/config/navigation.py
 msgid "Edit"
 msgstr "Editar"
 
@@ -986,7 +1046,7 @@ msgstr "Removido da lista"
 msgid "Configure launcher entry"
 msgstr "Configurar iniciador"
 
-#: src/ui/config/app_dialog.py src/ui/config/mouse_section.py src/ui/config/navigation.py src/ui/config/remap/dialog.py
+#: src/ui/config/app_dialog.py src/ui/config/categories_section.py src/ui/config/mouse_section.py src/ui/config/navigation.py src/ui/config/remap/dialog.py
 msgid "Save"
 msgstr "Salvar"
 
@@ -1009,6 +1069,10 @@ msgstr "Argumentos (opcional)"
 #: src/ui/config/app_dialog.py
 msgid "Application name"
 msgstr "Nome do aplicativo"
+
+#: src/ui/config/app_dialog.py
+msgid "Category"
+msgstr "Categoria"
 
 #: src/ui/config/app_dialog.py
 msgid "Behavior of this launcher entry"
@@ -1095,11 +1159,11 @@ msgstr "Atenção: {message}"
 msgid "Help"
 msgstr "Ajuda"
 
-#: src/ui/config/apps_section.py
+#: src/ui/config/apps_section.py src/ui/config/category_table.py
 msgid "Applications"
 msgstr "Aplicativos"
 
-#: src/ui/config/apps_section.py
+#: src/ui/config/apps_section.py src/ui/config/category_table.py src/ui/config/file_picker.py
 msgid "Name"
 msgstr "Nome"
 
@@ -1144,7 +1208,7 @@ msgstr "Remover “{name}” da lista de aplicativos?"
 msgid "The change is saved when you choose Open Launcher or Exit."
 msgstr "A mudança é gravada ao escolher Abrir Launcher ou Sair."
 
-#: src/ui/config/apps_section.py src/ui/config/devices_section.py
+#: src/ui/config/apps_section.py src/ui/config/categories_section.py src/ui/config/devices_section.py
 msgid "Removal canceled."
 msgstr "Remoção cancelada."
 
@@ -1201,6 +1265,86 @@ msgstr "Pasta de logs aberta: {folder}"
 #, python-brace-format
 msgid "Could not open the logs folder: {error}"
 msgstr "Não foi possível abrir a pasta de logs: {error}"
+
+#: src/ui/config/categories_section.py
+msgid "Quick menu categories"
+msgstr "Categorias do menu rápido"
+
+#: src/ui/config/categories_section.py
+msgid "No category"
+msgstr "Sem categoria"
+
+#: src/ui/config/categories_section.py
+#, python-brace-format
+msgid "“{name}” comes with FastPad: it can only be hidden."
+msgstr "“{name}” já vem com o FastPad: só pode ser ocultada."
+
+#: src/ui/config/categories_section.py
+#, python-brace-format
+msgid "“{name}” appears in the Launcher."
+msgstr "“{name}” aparece no Launcher."
+
+#: src/ui/config/categories_section.py
+#, python-brace-format
+msgid "“{name}” is hidden in the Launcher."
+msgstr "“{name}” está oculta no Launcher."
+
+#: src/ui/config/categories_section.py
+msgid "Category added. Edit an application to put it there."
+msgstr "Categoria adicionada. Edite um aplicativo para colocá-lo nela."
+
+#: src/ui/config/categories_section.py
+msgid "Category updated."
+msgstr "Categoria atualizada."
+
+#: src/ui/config/categories_section.py
+#, python-brace-format
+msgid "Remove the category “{name}”?"
+msgstr "Remover a categoria “{name}”?"
+
+#: src/ui/config/categories_section.py
+msgid "Its applications stay in the quick menu, in “All”."
+msgstr "Os aplicativos dela continuam no menu rápido, em “Todos”."
+
+#: src/ui/config/categories_section.py
+msgid "Category removed. Use Open Launcher or Exit to save."
+msgstr "Categoria removida. Use Abrir Launcher ou Sair para salvar."
+
+#: src/ui/config/categories_section.py
+msgid "Configure category"
+msgstr "Configurar categoria"
+
+#: src/ui/config/categories_section.py
+msgid "Category name"
+msgstr "Nome da categoria"
+
+#: src/ui/config/categories_section.py
+msgid "Games, Videos..."
+msgstr "Jogos, Vídeos..."
+
+#: src/ui/config/categories_section.py
+msgid "Icon (the first one is the initial of the name)"
+msgstr "Ícone (o primeiro é a inicial do nome)"
+
+#: src/ui/config/categories_section.py
+msgid "Fill in the category name."
+msgstr "Preencha o nome da categoria."
+
+#: src/ui/config/category_table.py
+msgid "Hide"
+msgstr "Ocultar"
+
+#: src/ui/config/category_table.py
+msgid "Move up"
+msgstr "Subir"
+
+#: src/ui/config/category_table.py
+msgid "Move down"
+msgstr "Descer"
+
+#: src/ui/config/category_table.py
+msgid "Add category"
+msgstr "Adicionar categoria"
 
 #: src/ui/config/devices_section.py
 msgid "Open"
@@ -1265,6 +1409,27 @@ msgstr "Controles conhecidos"
 msgid "Open the Launcher when these devices are connected"
 msgstr "Abrir Launcher quando este(s) dispositivo(s) forem conectados"
 
+#: src/ui/config/file_picker.py src/ui/config/icon_picker.py
+#, python-brace-format
+msgid "Could not open {folder}: {error}"
+msgstr "Não foi possível abrir {folder}: {error}"
+
+#: src/ui/config/file_picker.py src/ui/config/icon_picker.py
+msgid "Parent folder"
+msgstr "Pasta acima"
+
+#: src/ui/config/file_picker.py
+msgid "Folder"
+msgstr "Pasta"
+
+#: src/ui/config/file_picker.py
+msgid "File"
+msgstr "Arquivo"
+
+#: src/ui/config/file_picker.py
+msgid "(no file in this folder)"
+msgstr "(nenhum arquivo nesta pasta)"
+
 #: src/ui/config/help_dialog.py
 msgid "FastPad Help"
 msgstr "Ajuda do FastPad"
@@ -1284,15 +1449,6 @@ msgstr "Programas instalados"
 #: src/ui/config/icon_picker.py
 msgid "Browse file..."
 msgstr "Procurar arquivo..."
-
-#: src/ui/config/icon_picker.py
-#, python-brace-format
-msgid "Could not open {folder}: {error}"
-msgstr "Não foi possível abrir {folder}: {error}"
-
-#: src/ui/config/icon_picker.py
-msgid "Parent folder"
-msgstr "Pasta acima"
 
 #: src/ui/config/icon_picker.py
 msgid "(no image in this folder)"
@@ -1386,6 +1542,78 @@ msgid "Previous window (Alt+Shift+Tab)"
 msgstr "Janela anterior (Alt+Shift+Tab)"
 
 #: src/ui/config/mouse_section.py
+msgid "Play or pause"
+msgstr "Tocar ou pausar"
+
+#: src/ui/config/mouse_section.py
+msgid "Next track"
+msgstr "Próxima faixa"
+
+#: src/ui/config/mouse_section.py
+msgid "Previous track"
+msgstr "Faixa anterior"
+
+#: src/ui/config/mouse_section.py
+msgid "Mute or unmute"
+msgstr "Ligar ou desligar o som"
+
+#: src/ui/config/mouse_section.py
+msgid "Volume up"
+msgstr "Aumentar o volume"
+
+#: src/ui/config/mouse_section.py
+msgid "Volume down"
+msgstr "Diminuir o volume"
+
+#: src/ui/config/mouse_section.py
+msgid "Normal function"
+msgstr "Função normal"
+
+#: src/ui/config/mouse_section.py
+msgid "Enter"
+msgstr "Enter"
+
+#: src/ui/config/mouse_section.py
+msgid "Erase (Backspace)"
+msgstr "Apagar (Backspace)"
+
+#: src/ui/config/mouse_section.py
+msgid "Delete key"
+msgstr "Tecla Delete"
+
+#: src/ui/config/mouse_section.py
+msgid "Esc"
+msgstr "Esc"
+
+#: src/ui/config/mouse_section.py
+msgid "Tab"
+msgstr "Tab"
+
+#: src/ui/config/mouse_section.py
+msgid "Space bar"
+msgstr "Espaço"
+
+#: src/ui/config/mouse_section.py
+msgid "Copy (Ctrl+C)"
+msgstr "Copiar (Ctrl+C)"
+
+#: src/ui/config/mouse_section.py
+msgid "Paste (Ctrl+V)"
+msgstr "Colar (Ctrl+V)"
+
+#: src/ui/config/mouse_section.py
+msgid "Cut (Ctrl+X)"
+msgstr "Recortar (Ctrl+X)"
+
+#: src/ui/config/mouse_section.py
+msgid "Select all (Ctrl+A)"
+msgstr "Selecionar tudo (Ctrl+A)"
+
+#: src/ui/config/mouse_section.py
+msgid "Undo (Ctrl+Z)"
+msgstr "Desfazer (Ctrl+Z)"
+
+#: src/ui/config/mouse_section.py
 msgid "Button functions"
 msgstr "Funções dos botões"
 
@@ -1448,41 +1676,160 @@ msgid "Function of {button}"
 msgstr "Função de {button}"
 
 #: src/ui/config/mouse_section.py
-msgid "Key combination"
-msgstr "Combinação de teclas"
-
-#: src/ui/config/mouse_section.py
-msgid "Command or script"
-msgstr "Comando ou script"
-
-#: src/ui/config/mouse_section.py
-msgid "Command or path of the script"
-msgstr "Comando ou caminho do script"
+msgid "Mouse, window or media"
+msgstr "Mouse, janela ou mídia"
 
 #: src/ui/config/mouse_section.py
 msgid "Keys"
 msgstr "Teclas"
 
 #: src/ui/config/mouse_section.py
-msgid "Command, run without a terminal"
-msgstr "Comando, executado sem terminal"
+msgid "Script or command"
+msgstr "Script ou comando"
+
+#: src/ui/config/mouse_section.py
+msgid "Another combination"
+msgstr "Outra combinação"
 
 #: src/ui/config/mouse_section.py
 msgid "Choose the keys"
 msgstr "Escolher as teclas"
 
 #: src/ui/config/mouse_section.py
+msgid "Choose file..."
+msgstr "Escolher arquivo..."
+
+#: src/ui/config/mouse_section.py
+msgid "No file chosen"
+msgstr "Nenhum arquivo escolhido"
+
+#: src/ui/config/mouse_section.py
+msgid "Type of function"
+msgstr "Tipo de função"
+
+#: src/ui/config/mouse_section.py
+msgid "Function"
+msgstr "Função"
+
+#: src/ui/config/mouse_section.py
+msgid "File or command, run without a terminal"
+msgstr "Arquivo ou comando, executado sem terminal"
+
+#: src/ui/config/mouse_section.py
+msgid "Press the keys"
+msgstr "Apertar as teclas"
+
+#: src/ui/config/mouse_section.py
 msgid "Choose the keys this button presses."
 msgstr "Escolha as teclas que este botão aperta."
 
 #: src/ui/config/mouse_section.py
-msgid "Type the command this button runs."
-msgstr "Digite o comando que este botão executa."
+msgid "Choose the file or type the command this button runs."
+msgstr "Escolha o arquivo ou digite o comando que este botão executa."
+
+#: src/ui/config/mouse_section.py
+msgid "Choose script"
+msgstr "Escolher script"
+
+#: src/ui/config/mouse_section.py
+#, python-brace-format
+msgid "Allow “{name}” to run?"
+msgstr "Permitir que “{name}” seja executado?"
+
+#: src/ui/config/mouse_section.py
+msgid "This file is not marked as executable, and the button could not run it."
+msgstr "Este arquivo não está marcado como executável, e o botão não conseguiria executá-lo."
+
+#: src/ui/config/mouse_section.py
+msgid "Allow"
+msgstr "Permitir"
+
+#: src/ui/config/mouse_section.py
+#, python-brace-format
+msgid "Could not allow the file to run: {error}"
+msgstr "Não foi possível permitir a execução do arquivo: {error}"
+
+#: src/ui/config/mouse_section.py
+msgid "Program"
+msgstr "Programa"
+
+#: src/ui/config/mouse_section.py
+msgid "Window title"
+msgstr "Título da janela"
+
+#: src/ui/config/mouse_section.py
+msgid "Functions"
+msgstr "Funções"
+
+#: src/ui/config/mouse_section.py
+msgid "Programs with their own functions, with any controller"
+msgstr "Programas com funções próprias, com qualquer controle"
+
+#: src/ui/config/mouse_section.py
+msgid "Add program"
+msgstr "Adicionar programa"
+
+#: src/ui/config/mouse_section.py
+msgid "Any"
+msgstr "Qualquer"
+
+#: src/ui/config/mouse_section.py
+msgid "Program with its own functions"
+msgstr "Programa com funções próprias"
+
+#: src/ui/config/mouse_section.py
+msgid "Choose the program"
+msgstr "Escolha o programa"
+
+#: src/ui/config/mouse_section.py
+msgid "No program open"
+msgstr "Nenhum programa aberto"
+
+#: src/ui/config/mouse_section.py
+msgid "Any window of the program"
+msgstr "Qualquer janela do programa"
+
+#: src/ui/config/mouse_section.py
+msgid "Program (open windows)"
+msgstr "Programa (janelas abertas)"
+
+#: src/ui/config/mouse_section.py
+msgid "Only when the window title contains (for example, the name of a site)"
+msgstr "Só quando o título da janela tiver (por exemplo, o nome de um site)"
+
+#: src/ui/config/mouse_section.py
+msgid "Add button combination"
+msgstr "Adicionar combinação de botões"
+
+#: src/ui/config/mouse_section.py
+msgid "Hold the first button and press the other on the controller"
+msgstr "Segure o primeiro botão e aperte o outro no controle"
+
+#: src/ui/config/mouse_section.py
+msgid "Choose the program. It needs to be open to appear in the list."
+msgstr "Escolha o programa. Ele precisa estar aberto para aparecer na lista."
+
+#: src/ui/config/mouse_section.py
+msgid "Choose the function of at least one button."
+msgstr "Escolha a função de pelo menos um botão."
+
+#: src/ui/config/mouse_section.py
+msgid "There is already an entry for this program with the same title."
+msgstr "Já existe uma entrada deste programa com o mesmo título."
+
+#: src/ui/config/mouse_section.py
+msgid "Use two to four buttons, without HOME. Release everything and try again."
+msgstr "Use de dois a quatro botões, sem o HOME. Solte tudo e tente de novo."
 
 #: src/ui/config/navigation.py
 #, python-brace-format
 msgid "Could not open the controller {path}: {error}"
 msgstr "Não foi possível abrir o controle {path}: {error}"
+
+#: src/ui/config/navigation.py
+#, python-brace-format
+msgid "{key}: {action}"
+msgstr "{key}: {action}"
 
 #: src/ui/config/navigation.py
 #, python-brace-format
@@ -1635,6 +1982,18 @@ msgstr "Mapeamentos salvos (teclado e controle)."
 msgid "Mappings saved (keyboard and default controller mapping)."
 msgstr "Mapeamentos salvos (teclado e mapeamento padrão do controle)."
 
+#: src/ui/config/sounds_section.py
+msgid "Sounds"
+msgstr "Sons"
+
+#: src/ui/config/sounds_section.py
+msgid "Play sounds"
+msgstr "Tocar sons"
+
+#: src/ui/config/sounds_section.py
+msgid "Volume"
+msgstr "Volume"
+
 #: src/ui/config/window.py
 msgid "Exit"
 msgstr "Sair"
@@ -1686,6 +2045,26 @@ msgstr "{left} / {right}: escolher · {confirm} ou clique: abrir · {edit}: Edit
 
 #: src/ui/hints.py
 #, python-brace-format
+msgid "← / →: category · ↑ / ↓: application · {confirm}: open · {edit}: add to or remove from the quick menu · {back}: back"
+msgstr "← / →: categoria · ↑ / ↓: aplicativo · {confirm}: abrir · {edit}: pôr no menu rápido ou tirar · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{left} / {right}: category · {up} / {down}: application · {confirm} or click: open · {edit}: add to or remove from the quick menu · {back}: back"
+msgstr "{left} / {right}: categoria · {up} / {down}: aplicativo · {confirm} ou clique: abrir · {edit}: pôr ou tirar do menu rápido · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "← / →: choose · {confirm}: add · {back}: back"
+msgstr "← / →: escolher · {confirm}: adicionar · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{left} / {right}: choose · {confirm} or click: add · {back}: back"
+msgstr "{left} / {right}: escolher · {confirm} ou clique: adicionar · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
 msgid "← / →: switch between the options · {confirm}: confirm · {close}: don't ask again · {back}: back"
 msgstr "← / →: alternar entre as opções · {confirm}: confirmar · {close}: não perguntar novamente · {back}: voltar"
 
@@ -1693,6 +2072,40 @@ msgstr "← / →: alternar entre as opções · {confirm}: confirmar · {close}
 #, python-brace-format
 msgid "{left} / {right}: switch · {confirm}: confirm · {close}: don't ask again · {back}: back"
 msgstr "{left} / {right}: alternar · {confirm}: confirmar · {close}: não perguntar novamente · {back}: voltar"
+
+#: src/ui/hints.py
+msgid "Arrows"
+msgstr "Setas"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "↑ / ↓: choose · {confirm}: go to it · {close}: close it · {edit}: position and size · {back}: back"
+msgstr "↑ / ↓: escolher · {confirm}: ir para ela · {close}: fechar · {edit}: posição e tamanho · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "Arrows: choose · {confirm}: apply · {back}: back"
+msgstr "Direções: escolher · {confirm}: aplicar · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "Left stick or D-pad: move · right stick: resize · {confirm}: keep · {back}: undo"
+msgstr "Analógico esquerdo ou direcional: mover · analógico direito: redimensionar · {confirm}: manter · {back}: desfazer"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{up} / {down}: choose · {confirm} or click: go to it · {close}: close it · {edit}: position and size · {back}: back"
+msgstr "{up} / {down}: escolher · {confirm} ou clique: ir para ela · {close}: fechar · {edit}: posição e tamanho · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{directions}: choose · {confirm} or click: apply · {back}: back"
+msgstr "{directions}: escolher · {confirm} ou clique: aplicar · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{directions}: move · Shift + {directions}: resize · {confirm}: keep · {back}: undo"
+msgstr "{directions}: mover · Shift + {directions}: redimensionar · {confirm}: manter · {back}: desfazer"
 
 #: src/ui/hints.py
 #, python-brace-format
@@ -1713,6 +2126,15 @@ msgstr "Use o direcional ou analógico para navegar. Confirmar: {confirm}; volta
 #, python-brace-format
 msgid "Use the arrow keys or Tab to navigate and the mouse to click. {confirm} or Space: activate the selected item; {back}: save and return to the Launcher. In the Launcher: {edit} edits, {close} closes the application and {settings} opens the settings. The global shortcut uses {start} + {select} + {home} on the controller (or the NitroSense key on the keyboard). The keys and the buttons can be changed in Remap."
 msgstr "Use as setas ou Tab para navegar e o mouse para clicar. {confirm} ou Espaço: ativar o item selecionado; {back}: salvar e voltar ao Launcher. No Launcher: {edit} edita, {close} fecha o aplicativo e {settings} abre as configurações. O atalho global usa {start} + {select} + {home} no controle (ou a tecla NitroSense no teclado). As teclas e os botões podem ser alterados em Remapear."
+
+#: src/ui/launcher/categories.py
+#, python-brace-format
+msgid "Add {name} to the quick menu"
+msgstr "Adicionar {name} ao menu rápido"
+
+#: src/ui/launcher/categories.py
+msgid "In which category?"
+msgstr "Em qual categoria?"
 
 #: src/ui/launcher/confirmation.py
 msgid "application"
@@ -1764,14 +2186,6 @@ msgstr "O modo mouse não ligou: outro programa está com o controle"
 msgid "Mouse mode stopped: {reason}"
 msgstr "O modo mouse parou: {reason}"
 
-#: src/ui/launcher/picker.py
-msgid "Controller connected"
-msgstr "Controle conectado"
-
-#: src/ui/launcher/picker.py
-msgid "What do you want to open?"
-msgstr "O que deseja abrir?"
-
 #: src/ui/launcher/picker.py src/ui/launcher/window.py
 msgid "Application"
 msgstr "Aplicativo"
@@ -1780,6 +2194,14 @@ msgstr "Aplicativo"
 #, python-brace-format
 msgid "Open {name}"
 msgstr "Abrir {name}"
+
+#: src/ui/launcher/picker.py
+msgid ""
+"No application in this category.\n"
+"Add one from All applications, or edit an application to choose its category."
+msgstr ""
+"Nenhum aplicativo nesta categoria.\n"
+"Adicione um em Todos os aplicativos, ou edite um aplicativo para escolher a categoria dele."
 
 #: src/ui/launcher/picker.py
 msgid ""
@@ -1797,6 +2219,52 @@ msgstr "Encerrado"
 msgid "Closing app..."
 msgstr "Fechando app..."
 
+#: src/ui/launcher/programs.py
+#, python-brace-format
+msgid "{name} is already in the quick menu. Press {button} again to remove it."
+msgstr "{name} já está no menu rápido. Aperte {button} de novo para retirá-lo."
+
+#: src/ui/launcher/programs.py
+#, python-brace-format
+msgid "Could not save. {name} was not added."
+msgstr "Não foi possível salvar. {name} não foi adicionado."
+
+#: src/ui/launcher/programs.py
+#, python-brace-format
+msgid "{name} was added to the quick menu."
+msgstr "{name} foi adicionado ao menu rápido."
+
+#: src/ui/launcher/programs.py
+#, python-brace-format
+msgid "{name} was added to the quick menu, in {category}."
+msgstr "{name} foi adicionado ao menu rápido, em {category}."
+
+#: src/ui/launcher/programs.py
+#, python-brace-format
+msgid "Could not save. {name} was not removed."
+msgstr "Não foi possível salvar. {name} não foi retirado."
+
+#: src/ui/launcher/programs.py
+#, python-brace-format
+msgid "{name} was removed from the quick menu."
+msgstr "{name} foi retirado do menu rápido."
+
+#: src/ui/launcher/programs_view.py
+msgid "In the quick menu"
+msgstr "No menu rápido"
+
+#: src/ui/launcher/programs_view.py
+msgid "No installed application was found."
+msgstr "Nenhum aplicativo instalado foi encontrado."
+
+#: src/ui/launcher/screen.py
+msgid "Quick menu"
+msgstr "Menu rápido"
+
+#: src/ui/launcher/screen.py
+msgid "Windows"
+msgstr "Janelas"
+
 #: src/ui/launcher/window.py
 #, python-brace-format
 msgid "Could not launch {name}: {error}"
@@ -1805,3 +2273,105 @@ msgstr "Não foi possível iniciar {name}: {error}"
 #: src/ui/launcher/window.py
 msgid "the application"
 msgstr "o aplicativo"
+
+#: src/ui/launcher/windows_view.py
+msgid "Maximize window"
+msgstr "Maximizar janela"
+
+#: src/ui/launcher/windows_view.py
+msgid "Restore size"
+msgstr "Restaurar tamanho"
+
+#: src/ui/launcher/windows_view.py
+msgid "Full screen"
+msgstr "Tela cheia"
+
+#: src/ui/launcher/windows_view.py
+msgid "Leave full screen"
+msgstr "Sair da tela cheia"
+
+#: src/ui/launcher/windows_view.py
+msgid "Minimize window"
+msgstr "Minimizar janela"
+
+#: src/ui/launcher/windows_view.py
+msgid "Move and resize"
+msgstr "Mover e redimensionar"
+
+#: src/ui/launcher/windows_view.py
+msgid "Top left corner"
+msgstr "Canto superior esquerdo"
+
+#: src/ui/launcher/windows_view.py
+msgid "Top half"
+msgstr "Metade de cima"
+
+#: src/ui/launcher/windows_view.py
+msgid "Top right corner"
+msgstr "Canto superior direito"
+
+#: src/ui/launcher/windows_view.py
+msgid "Left half"
+msgstr "Metade esquerda"
+
+#: src/ui/launcher/windows_view.py
+msgid "Center"
+msgstr "Centro"
+
+#: src/ui/launcher/windows_view.py
+msgid "Right half"
+msgstr "Metade direita"
+
+#: src/ui/launcher/windows_view.py
+msgid "Bottom left corner"
+msgstr "Canto inferior esquerdo"
+
+#: src/ui/launcher/windows_view.py
+msgid "Bottom half"
+msgstr "Metade de baixo"
+
+#: src/ui/launcher/windows_view.py
+msgid "Bottom right corner"
+msgstr "Canto inferior direito"
+
+#: src/ui/launcher/windows_view.py
+#, python-brace-format
+msgid "Workspace {number}"
+msgstr "Área de trabalho {number}"
+
+#: src/ui/launcher/windows_view.py
+msgid "Minimized"
+msgstr "Minimizada"
+
+#: src/ui/launcher/windows_view.py
+msgid "In full screen"
+msgstr "Em tela cheia"
+
+#: src/ui/launcher/windows_view.py
+msgid "Maximized"
+msgstr "Maximizada"
+
+#: src/ui/launcher/windows_view.py
+msgid "No open windows"
+msgstr "Nenhuma janela aberta"
+
+#: src/ui/launcher/windows_view.py
+#, python-brace-format
+msgid "Did not close: it may be asking something. Press {confirm} to go to it."
+msgstr "Não fechou: talvez esteja perguntando algo. Aperte {confirm} para ir até ela."
+
+#: src/ui/launcher/windows_view.py
+msgid "Closing…"
+msgstr "Fechando…"
+
+#: src/ui/launcher/windows_view.py
+msgid "Minimized in another workspace. Confirm to go to it."
+msgstr "Minimizada em outra área de trabalho. Confirme para ir até ela."
+
+#: src/ui/launcher/windows_view.py
+msgid "This window does not accept changes."
+msgstr "Esta janela não aceita mudanças."
+
+#: src/ui/launcher/windows_view.py
+msgid "What to do with this window?"
+msgstr "O que fazer com esta janela?"

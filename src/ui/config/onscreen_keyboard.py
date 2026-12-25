@@ -4,6 +4,7 @@ from __future__ import annotations
 from devices.identity import ecodes
 from i18n import _
 from system import user_tools
+from system.sounds import PLAYER
 from ui import hints
 from ui.components.button import Button
 from ui.components.dialog import Dialog
@@ -57,6 +58,7 @@ class OnScreenKeyboard(Dialog):
         buttons = []
         for key in keys:
             button = Button(key, lambda button: self.press_key(button.get_label()), size=(42, 38))
+            button.sound = "click"          # digitar é o clique, também com o botão A
             line.pack_start(button, True, True, 0)
             buttons.append(button)
         area.pack_start(line, True, True, 0)
@@ -67,6 +69,7 @@ class OnScreenKeyboard(Dialog):
         if name == "start":
             self.response(Gtk.ResponseType.OK)
         elif name in self.BUTTONS:
+            PLAYER.play("click")
             self.press_key(self.BUTTONS[name])
         else:
             return False

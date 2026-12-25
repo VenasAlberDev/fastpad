@@ -15,8 +15,9 @@ class FakePad:
     """Abre como `evdev.InputDevice(path)`; `press`, `move` e `hat` fazem o papel do usuário."""
     name = "Controle falso"
 
-    def __init__(self, path=PATH, axes=AXES):
+    def __init__(self, path=PATH, axes=AXES, keys=(304, 305, 307, 308, 314, 315)):
         self.path = path
+        self.keys = list(keys)
         self.values = {code: 0 for code in axes}
         self.calls = []                       # "grab", "ungrab" e "close", na ordem
         self.closed = False
@@ -31,7 +32,7 @@ class FakePad:
         return AbsInfo(self.values[code], -32768, 32767, 0, 0, 0)
 
     def capabilities(self, **_kwargs):
-        return {ecodes.EV_KEY: [304, 305, 307, 308, 314, 315]}
+        return {ecodes.EV_KEY: self.keys, ecodes.EV_ABS: [(code, self.absinfo(code)) for code in self.values]}
 
     def read(self):
         with self._lock:
@@ -84,12 +85,12 @@ class FakePad:
     hat = move
 
 
-def make_reader(deliver=lambda _item: None, pad=None):
+def make_reader(deliver=lambda _item: None, pad=None, **options):
     """Leitor de verdade sobre um controle falso, sem iniciar a thread. Devolve (leitor, controle)."""
     from devices.gamepad_reader import GamepadReader
     pad = pad or FakePad()
     with mock.patch("evdev.InputDevice", lambda _path: pad):
-        return GamepadReader(pad.path, deliver), pad
+        return GamepadReader(pad.path, deliver, **options), pad
 
 
 def translate(*events):

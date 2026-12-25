@@ -2,6 +2,7 @@
 """Roda um comando usando só a CPU livre menos 10% (o desenvolvedor usa o computador enquanto os testes rodam).
 
 A cada 2 s mede quanto os outros programas usam e refaz o limite, imposto pelo systemd a todos os processos do comando.
+Cada limite vai também para o arquivo de `LIMITS_VARIABLE`, por onde o tools/run-tests.py sabe quando faltou CPU.
 Uso: python3 tools/run-limited.py python3 tools/run-tests.py -j 4
 """
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -16,6 +18,7 @@ RESERVE = 10            # % da máquina que fica sempre livre
 MINIMUM_TO_START = 12   # % da máquina: com menos, os testes que medem tempo falhariam à toa
 FLOOR = 2               # % da máquina: o limite nunca é zero, para o comando poder terminar
 INTERVAL = 2.0
+LIMITS_VARIABLE = "FASTPAD_CPU_LIMITS"     # arquivo com uma linha por medida: "<time.monotonic()> <% permitido>"
 
 
 def allowance(free: float) -> float:
@@ -51,6 +54,11 @@ def quota(percent: float) -> str:
     return f"CPUQuota={max(FLOOR, percent) * (os.cpu_count() or 1):.0f}%"
 
 
+def note_limit(limits: Path, allowed: float) -> None:
+    with limits.open("a", encoding="utf-8") as notes:
+        notes.write(f"{time.monotonic():.3f} {allowed:.1f}\n")
+
+
 def main(command: list[str]) -> int:
     if not command:
         print(__doc__)
@@ -59,10 +67,16 @@ def main(command: list[str]) -> int:
     if allowed < MINIMUM_TO_START:
         print(f"CPU ocupada: sobrariam {allowed:.0f}% para o comando. Nada foi executado.", file=sys.stderr)
         return 75
+    with tempfile.TemporaryDirectory(prefix="fastpad-cpu-") as folder:
+        return run(command, allowed, Path(folder) / "limits")
+
+
+def run(command: list[str], allowed: float, limits: Path) -> int:
+    note_limit(limits, allowed)
     unit = f"fastpad-limited-{os.getpid()}.scope"
     lowest = highest = allowed
     process = subprocess.Popen(["systemd-run", "--user", "--scope", "--quiet", f"--unit={unit}", "-p", quota(allowed),
-                                "nice", "-n", "19", *command])
+                                "nice", "-n", "19", *command], env={**os.environ, LIMITS_VARIABLE: str(limits)})
     group = None
     while process.poll() is None:
         if group is None:
@@ -76,6 +90,7 @@ def main(command: list[str]) -> int:
         if not group.exists():      # acabou no meio da medida: o uso dele pareceria dos outros
             break
         allowed = allowance(free)
+        note_limit(limits, allowed)
         lowest, highest = min(lowest, allowed), max(highest, allowed)
         subprocess.run(["systemctl", "--user", "set-property", "--runtime", unit, quota(allowed)], capture_output=True)
     print(f"Limite de CPU durante a execução: de {lowest:.0f}% a {highest:.0f}% da máquina.")

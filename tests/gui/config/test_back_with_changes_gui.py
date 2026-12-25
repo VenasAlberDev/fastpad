@@ -55,6 +55,28 @@ class BackWithChanges(unittest.TestCase):
     def set_shortcut(dialog):
         dialog.app_dialog_parts["shortcuts"]["buttons"] = [316, 304]
 
+    def test_programa_removido_conta_como_mudanca_dos_botoes(self):
+        parent = self.editor.build_mouse_buttons()
+        self.addCleanup(parent.destroy)
+        self.assertFalse(parent.unsaved())
+        self.editor._set_mouse_rules(parent, [])
+        self.assertTrue(parent.unsaved())
+
+    def edit_rule(self, change, *answers):
+        parent = self.editor.build_mouse_buttons()
+        self.addCleanup(parent.destroy)
+        self.drive(change, *answers)
+        self.editor.edit_mouse_rule(parent, 0)
+        return parent.rules[0].title
+
+    def test_programa_sem_mudanca_fecha_sem_perguntar(self):
+        self.assertEqual(self.edit_rule(lambda _dialog: None), "YouTube")
+        self.assertEqual(self.questions, 0)
+
+    def test_programa_com_mudanca_pergunta(self):
+        self.assertEqual(self.edit_rule(lambda dialog: dialog.title_field.set_text("Vimeo"), SAVE), "Vimeo")
+        self.assertEqual(self.questions, 1)
+
     def test_sem_mudanca_fecha_sem_perguntar(self):
         self.assertIsNone(self.edit_app(lambda _dialog: None))
         self.assertEqual(self.questions, 0)

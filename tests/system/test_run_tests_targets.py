@@ -7,6 +7,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("run_tests", ROOT / "tools/run-tests.py")
 run_tests = importlib.util.module_from_spec(spec)
@@ -103,6 +105,42 @@ def test_processo_que_trava_e_encerrado_com_os_filhos_e_conta_como_falha(tmp_pat
     assert gone, "o processo aberto pelo teste preso continua vivo"
     problem = run_tests.job_problem(True, code, {"tests": 0}, Counter(), filtered=False)
     assert problem.startswith("travou")
+
+
+@pytest.mark.parametrize("limit, again, code, runs, said", [
+    (5, 0, 0, 2, "falhou (código 1) com 5% da CPU; sozinho, passou"),
+    (5, 1, 1, 2, "falhou (código 1) com 5% da CPU; sozinho, falhou de novo"),
+    (50, 0, 1, 1, None),
+    (None, 0, 1, 1, None),
+])
+def test_so_o_que_falhou_com_pouca_cpu_roda_de_novo_e_o_relatorio_diz(monkeypatch, tmp_path, capsys, limit, again, code,
+                                                                     runs, said):
+    codes, ran = [1, again], []
+
+    def fake(targets, junit, _extra):
+        result = codes[len(ran)]
+        ran.append(targets)
+        junit.write_text(f'<testsuite tests="3" failures="{result}" errors="0" skipped="0"/>', encoding="utf-8")
+        return result, "", 1.0
+    monkeypatch.setattr(run_tests, "run_pytest", fake)
+    monkeypatch.delenv("FASTPAD_CPU_LIMITS", raising=False)
+    if limit is not None:
+        (tmp_path / "limits").write_text(f"0.000 {limit}\n", encoding="utf-8")
+        monkeypatch.setenv("FASTPAD_CPU_LIMITS", str(tmp_path / "limits"))
+    monkeypatch.setattr(sys, "argv", ["run-tests.py", str(ROOT / "tests/system/test_version.py")])
+    assert run_tests.main() == code
+    output = capsys.readouterr().out
+    assert len(ran) == runs
+    assert f"Coletados: 3  aprovados: {3 - code}  falhas: {code}" in output, "o segundo resultado substitui o primeiro"
+    assert (said in output) if said else ("Repetidos" not in output)
+
+
+def test_o_menor_limite_e_o_do_periodo_do_processo(monkeypatch, tmp_path):
+    (tmp_path / "limits").write_text("0 3\n10 60\n20 40\n30 2\n", encoding="utf-8")
+    monkeypatch.setenv("FASTPAD_CPU_LIMITS", str(tmp_path / "limits"))
+    assert run_tests.lowest_limit(12, 25) == 40, "nem o de antes nem o de depois contam"
+    assert run_tests.lowest_limit(12, 15) == 60, "sem medida no meio, vale a que estava em vigor"
+    assert run_tests.lowest_limit(5, 31) == 2
 
 
 def test_motivo_do_skip_sai_do_junit(tmp_path):

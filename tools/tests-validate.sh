@@ -15,7 +15,7 @@ export PYTHONDONTWRITEBYTECODE=1
 python3 -m compileall -q "$ROOT/src" "$ROOT/tests" "$ROOT/tools"
 
 # sh -n em todo script de shell do repositório e nos scripts do pacote Debian.
-find "$ROOT" -path "$ROOT/.git" -prune -o -type f \( -name '*.sh' \
+find "$ROOT" \( -path "$ROOT/.git" -o -path "$ROOT/dev/worktrees" \) -prune -o -type f \( -name '*.sh' \
     -o -path "$ROOT/debian/DEBIAN/preinst" -o -path "$ROOT/debian/DEBIAN/postinst" \
     -o -path "$ROOT/debian/DEBIAN/prerm" -o -path "$ROOT/debian/DEBIAN/postrm" \
     -o -path "$ROOT/debian/DEBIAN/config" \) \

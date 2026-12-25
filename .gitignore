@@ -8,5 +8,6 @@ __pycache__/
 *.zip
 /dev/local-defaults.json
 /dev/private-patterns.txt
+/dev/worktrees/
 miscellaneous/*
 !miscellaneous/README.md

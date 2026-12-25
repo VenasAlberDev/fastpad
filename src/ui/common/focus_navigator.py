@@ -158,5 +158,9 @@ class FocusNavigator:
         origin, came, _here = self.trail[-1]
         if spatial.OPPOSITE[direction] != came or origin not in items:
             return None
+        (area, there), (here_area, place) = items[origin], items[here]
+        if area == here_area and (there.center_y < place.center_y) != (direction == "up"):
+            self.trail = []         # a linha mudou de lugar (tabela de categorias): voltar iria para o outro lado
+            return None
         self.trail.pop()
         return origin

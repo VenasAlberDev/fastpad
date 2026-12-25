@@ -20,7 +20,7 @@ def rect_in(widget, ancestor):
 
 class InitialOptionRow(unittest.TestCase):
     def setUp(self):
-        gui_support.write_config(HOME, sample_config())
+        gui_support.write_config(HOME, {**sample_config(), "launcher_tabs": [{"id": "g", "name": "Jogos"}]})
         self.editor = cg.Editor()
         gui_support.pump(500)
 
@@ -78,11 +78,11 @@ class InitialOptionRow(unittest.TestCase):
         gui_support.pump(50)
         e.navigate_focus("down")
         gui_support.pump(50)
-        self.assertIs(gui_support.focused_in(e.win, [e.language_combo]), e.language_combo, "primeira linha de Comportamento")
+        self.assertIs(e.win.get_focus(), e.category_table.rows[0].eye, "a tabela das categorias")
         e.navigate_focus("up")
         gui_support.pump(50)
         row = [*e.action_buttons, e.default_combo]
-        self.assertIsNotNone(gui_support.focused_in(e.win, row), "voltar de Comportamento deve cair na linha de opções")
+        self.assertIsNotNone(gui_support.focused_in(e.win, row), "voltar das categorias deve cair na linha de opções")
         e._focus(e.action_buttons[1])
         gui_support.pump(50)
         e.navigate_focus("up")

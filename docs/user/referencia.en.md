@@ -14,31 +14,83 @@ moving the mouse brings it back.
 
 ## Launcher
 
-The screen that appears when a controller connects or when the global shortcut is pressed. It shows the applications side
-by side, as cards, and, above them on the right, a gear and, under it, the Bluetooth button; on the left, the [mouse
-mode](#mouse-mode) one. The symbol of both is blue with the function on and faded gray with it off.
+The screen that appears when a controller connects or when the global shortcut is pressed. At the top, the bar with the three tabs:
+[Windows](#windows), **Quick menu** (your applications, as cards; the Launcher opens on it) and [All applications](#all-applications). To its right are the
+Bluetooth button and the gear; to its left, the [mouse mode](#mouse-mode) one. The Bluetooth and mouse mode symbols are blue with the
+function on and faded gray with it off.
 
 | Action | Controller (default) | Keyboard (default) | Effect |
 |---|---|---|---|
 | Choose | D-pad or analog stick, left and right | ← → (Tab also moves right) | moves between the applications |
-| Go to Bluetooth and the gear | up | ↑ | selects Bluetooth and, again, the gear; down goes back one at a time |
-| Go to mouse mode | left, from Bluetooth or the gear | ← | selects the mouse mode button; right goes to the gear, down goes back to the applications. With the button disabled, left goes back to the applications |
+| Switch tabs | LB and RB | Page Up and Page Down | goes to the previous or the next one and stops at the ends; each tab remembers where you were |
+| Change the category | LT and RT (L2 and R2) | Home and End | with some category created (see below): goes to the previous or the next one and stops at the ends, wherever the selection is |
+| Go to the corner buttons | up, from the top of the tab | ↑ | selects Bluetooth; right leads to the gear and left to mouse mode (unless it is disabled); down goes back |
 | Confirm | A | Enter (or Space) | opens the chosen application; if it is already open, brings it to the front. On the gear, opens the settings; on Bluetooth, the [Bluetooth](#bluetooth) window, without closing the Launcher; on mouse mode, turns it on (and closes the Launcher) or off |
 | Launch | START | — | the same as Confirm |
-| Back | B | Esc | closes the Launcher (on the confirmation, goes back to the list) |
+| Back | B | Esc | in the quick menu, closes the Launcher; in the other tabs, goes back to the quick menu; on the confirmation, goes back to the list |
 | Close application | X | X | closes the chosen application, if it is open (see "When closing an app…") |
 | Edit launcher entry | Y | Y | opens "Configure launcher entry" for the chosen application, without closing the Launcher |
-| Settings | SELECT | S | closes the Launcher and opens the settings |
+| Settings | SELECT | S | in any tab, closes the Launcher and opens the settings |
 | Global shortcut | HOME + SELECT + START | Nitro key | with the Launcher in focus, closes it; out of focus, brings it back into focus; with "Configure launcher entry" opened by Y, closes only that (without saving) and goes back to the Launcher |
 
 - Alt+F4 closes the Launcher. Alt+Tab releases the keyboard grab: the first Alt+Tab only releases it, the next one reaches
   the window manager.
 - Cards: an open application appears marked; on closing, the card shows "Closing app..." and then "Closed".
-- With no application configured, the Launcher says so; the gear (up) or SELECT open the settings.
+- **Tab bar and row of categories:** the selection does not enter them; clicking the icon also switches. If LB, RB, LT or RT is part of
+  a shortcut, the switch only happens when it is released without another button having been pressed; if it has another function in
+  Remap, that function applies.
+- **Categories:** with some created in [Quick menu categories](#quick-menu-categories), a row of icons appears above the cards. The
+  first is always "All", with every application. "Launchers", which comes from earlier versions, also has the ones that are in no other
+  category. The Launcher opens in "Launchers"; if it does not exist or the Initial Option is in another one, in "All". Each category
+  remembers the chosen card while the Launcher is open. The ones hidden in the settings do not appear. Own shortcuts and
+  automatic launch apply in any category and tab.
+- With no application configured, the Launcher says so; the gear or SELECT open the settings, and in All applications Y adds
+  the first one.
 
 **Confirmation** (only with "Show a confirmation before launching the application" on): "Open *name*?" with YES and NO.
 Left and right switch; Confirm chooses; X checks "Don't ask again", which turns off the general option
 (`confirm_before_launch`); Back goes back to the list.
+
+### All applications
+
+Shows the installed programs in the categories of the Mint menu: the categories in a row at the top and, below, the programs of
+the chosen one, in alphabetical order. The first one, "All applications", has them all; those in no category (Wine shortcuts,
+for example) are in "Others". Outside Cinnamon, the categories come from what each program declares.
+
+| Action | Controller (default) | Keyboard (default) | Effect |
+|---|---|---|---|
+| Change the category | left and right, or LT and RT | ← →, or Home and End | shows the programs of the category; each one remembers the program it was on |
+| Choose | up and down; holding the D-pad or the analog stick repeats | ↑ ↓ | moves between the programs; holding stops at the first one, and a new press up goes to the corner buttons |
+| Open | A or START | Enter (or Space) | opens the program, with the confirmation if it is on; if it is already open, brings it to the front |
+| Add to the quick menu | Y | Y | adds the program to the end of the application list (`applications`) and marks it with "In the quick menu". With more than one category in view, besides "All", it first asks which one; with a single one, it goes there |
+| Remove from the quick menu | Y twice | Y twice | on a program already marked: the first Y asks at the bottom and the second removes the card, with whatever name, icon and arguments it has. Changing program or waiting 5 seconds gives up |
+| Back | B | Esc | goes back to the quick menu |
+
+- "In the quick menu" marks a program that has a card with the same command or, with other arguments, a similar name
+  ("Steam Big Picture" is Steam). A card for something else opened by it, such as a website in Firefox, does not count.
+- The installed programs are read once, on the first visit to the tab.
+- With the mouse, clicking a category chooses it, clicking a program opens it, and the wheel moves through the list.
+- To change the name or the arguments: in the [settings](#applications) or with Y on the card.
+
+### Windows
+
+The windows shown on the taskbar, from every workspace, except FastPad's own; on entering the tab, from the most recently used to
+the oldest, with the minimized ones last. The list follows the ones that open and close.
+
+| Action | Controller (default) | Keyboard (default) | Effect |
+|---|---|---|---|
+| Choose | up and down | ↑ ↓ | moves along the list; above the first one, the corner buttons |
+| Go to it | A or START | Enter | closes the Launcher and goes to the window, even if minimized or in another workspace. Mouse mode stays as it was |
+| Close | X | X | the same as the X on the title bar, without confirmation. If it does not close within 3 seconds, the row says so: the program may be asking something |
+| Position and size | Y | Y | opens the window's actions |
+| Back | B | Esc | goes back to the quick menu; from the actions, to the list |
+
+**Actions**, inside the tab itself (LB and RB do not switch tabs in them) and only the ones the window accepts: maximize or restore, full screen, minimize, "Move and resize" and nine ready-made
+positions (halves, corners and center), on the monitor it is on. After the action, the list comes back, with the Launcher still
+open. A window minimized in another workspace has no actions: you need to go to it.
+
+**Move and resize** (only in the current workspace): the Launcher becomes a strip at the bottom. The left stick or the D-pad moves,
+the right stick resizes; on the keyboard, the arrows move and Shift + arrows resize. Confirm keeps; Back undoes.
 
 ## Settings
 
@@ -54,6 +106,9 @@ from them lands on the same row. With the focus on a row, X (or Delete) removes,
 becomes the chosen one; in Applications, Y edits. The buttons follow Remap. Right below the table in focus, a hint shows
 the shortcuts that apply to the row (a connected controller does not offer Remove). In the table, X never goes back to
 the Launcher; outside the tables, it still does.
+
+In **Quick menu categories**, the buttons are in the rows themselves: the four directions move between them and A presses the focused one.
+X and Y work from any button of the row, and the hint also says what A does.
 
 Back on the main window saves and opens the Launcher. At the bottom:
 
@@ -74,6 +129,20 @@ corner) shows the buttons and keys of each function.
 | Remove | takes the application off the list (saved on exiting or opening the Launcher) | |
 | Initial Option | the application selected when the Launcher opens | `default_application` (application name; default: the first) |
 
+### Quick menu categories
+
+Table with the categories, in the order of the Launcher's row, and how many applications each one has. It shows up to five rows and scrolls
+beyond that; with none created, only the **+** appears. "All" is fixed: it only has the eye. Each application is in "All"
+and in the one you choose; without a category, also in "Launchers", if you have not deleted it.
+
+| Button | Effect | In `config.json` |
+|---|---|---|
+| Eye | open, the category appears in the Launcher; closed, the row is faded and the category leaves the Launcher's row, but its applications are still in "All". With a single visible one, the row does not appear; with all hidden, the quick menu shows every application. "All" stays visible, even when hidden, if some application without a category is in no other one ("Launchers" deleted) | `hidden_categories` |
+| Sheet with a pencil (Edit) | opens "Configure category": the name and the icon (the first one in the grid is the initial of the name) | `launcher_tabs` |
+| Arrows | change the order; at the ends, the one that does nothing is greyed out | |
+| − (Remove) | asks first; its applications are left without a category | |
+| + (Add category) | opens "Configure category" for a new one; always in view, at the foot of the table | |
+
 ### Behavior
 
 | Option | Effect | Key | Default |
@@ -84,6 +153,16 @@ corner) shows the buttons and keys of each function.
 | When closing an app, also close the processes it opened | closing sends `SIGTERM` to the application and to everything it opened (a game opened by Heroic, for example); whatever has not exited within 2 s gets `SIGKILL`. Off, it closes only the application | `kill_child_processes` | on |
 | Enable debug logs | records detailed events in the logs | `debug_logging` | off |
 | Open logs folder (last row) | opens `~/.local/state/fastpad/` in the file manager | — | — |
+
+### Sounds
+
+Changes apply at once, with nothing to restart. If `libcanberra` is missing or there is no audio output, the program works
+silently.
+
+| Option | Effect | Key | Default |
+|---|---|---|---|
+| Play sounds | short sounds when moving through the options, scrolling the settings page (with the stick, the wheel or the touchpad), confirming, going back, and opening and closing windows and applications, in the Launcher and in the settings, and when mouse mode turns on or off | `sounds_enabled` | on |
+| Volume | from 10% to 100%, only for FastPad's sounds | `sounds_volume` | 85% |
 
 ### Known controllers
 
@@ -118,6 +197,7 @@ The editor of an application, opened by Add option, Edit or by Y in the Launcher
 |---|---|---|
 | Icon (left of the name) | opens "Select icon": "Automatic icon" (the program's), "Installed programs" or "Browse file..." | `icon` (empty = automatic) |
 | Display name | the name on the card | `name` |
+| Category (only with some created) | the category the card appears in, besides "All" | `tab` (category identifier; empty = no category: "Launchers", if it exists) |
 | Executable or command | what is run; it may have several words (`flatpak run org.example.App`). Run without a shell | `command` (required) |
 | Arguments (optional) | added to the command | `arguments` |
 | Keyboard shortcut / Controller shortcut | the application's own shortcut (see below). The field shows the one of the mode in use; "Remove" deletes only the one on the screen | `shortcut_keys` (key codes), `shortcut_buttons` (button codes) |
@@ -192,17 +272,34 @@ button is disabled without a controller or without the service running. A short 
 
 - **Left stick** moves the pointer; **right stick** scrolls the page.
 - **Initial functions:** RT, left click; LT, right click; ← and →, back and forward; L3, minimize the window; R3, close the
-  window (Alt+F4); RB and LB, next and previous window; SELECT, copy (Ctrl+C); START, paste (Ctrl+V). The other buttons
-  start with no function.
+  window (Alt+F4); RB and LB, next and previous window; SELECT, copy (Ctrl+C); START, paste (Ctrl+V); X, erase
+  (Backspace); B, undo (Ctrl+Z); Y, Enter; HOME, middle click. The other buttons start with no function.
 - **Switching windows** is the system's Alt+Tab: the list stays open while the button is held and for another 0.6 s, so that
   another press of RB or LB continues in it; then the chosen window comes to the front.
-- **Possible functions**, in **Button functions**: a mouse button (held while the controller's is, for dragging), minimize,
-  maximize or restore and close the focused window, next and previous window, a combination of up to four keys, or a command or script. The command
-  runs without a terminal or a shell, in the home folder, with the user's permissions. The choices apply to the controller in
-  use; without one, to every controller that has none of its own.
+- **Possible functions**, in **Button functions**, separated by type:
+  - **Mouse, window or media:** a mouse button (held while the controller's is, for dragging), minimize, maximize or restore and
+    close the focused window, next and previous window, play or pause, next track, previous track, mute or unmute, volume up and
+    down.
+  - **Keys:** Enter, Backspace, Delete, Esc, Tab, Space, copy, paste, cut, select all and undo, in a list; in **Another
+    combination**, up to four keys, pressed on a keyboard.
+  - **Script or command:** **Choose file...** opens the folders, with the controller too; if the file cannot be run, FastPad asks
+    before allowing it. The field below also takes a typed command. It runs without a terminal or a shell (a script without the
+    `#!` line, through `/bin/sh`), in the home folder, with the user's permissions.
+
+  The choices apply to the controller in use; without one, to every controller that has none of its own.
+- **Functions per program**, in the table at the bottom of **Button functions**, with each entry's program, title and functions;
+  confirming on a row opens it, to change or remove it. The buttons it does not change keep the normal function. The program is
+  chosen among the open windows. With a piece of the title filled in, the entry only applies to windows that have it (case does
+  not matter) and wins over the one for the program alone: that is how a site is recognized, as long as it puts its name in the
+  title. It applies to every controller.
+- **Button combination**, only in the entries per program: **Add button combination** captures it on the controller, two to four
+  buttons, without HOME. Hold the first ones and press the last. In that program, the held ones only perform their own function
+  when released alone. "Normal function" takes the combination away. One entry comes ready-made and can be removed: in Firefox,
+  with "YouTube" in the title, LB + A plays or pauses the video.
 - **The controller belongs to mouse mode only** while it is on: the focused game or program does not receive the buttons.
-  FastPad's shortcuts keep working, and with HOME held the buttons do not perform their functions. The buttons of a shortcut
-  without HOME, and SELECT and START, only perform theirs when released or after 0.4 s, to give time to complete the shortcut.
+  FastPad's shortcuts keep working, and with HOME held the buttons do not perform their functions. The buttons of a shortcut,
+  including the Y of HOME + Y, only perform theirs when released or after 0.4 s, to give time to complete the shortcut. HOME
+  only performs its own when released, if no other button was pressed along with it; so it cannot drag.
 - **An application shortcut already saved that clashes with the combination** (HOME + Y, for example) keeps opening the
   application; mouse mode is then turned on by the Launcher button or by another combination.
 - **With a FastPad screen open** the controller belongs to it: the mode is suspended and comes back when it closes, already
@@ -213,18 +310,23 @@ button is disabled without a controller or without the service running. A short 
 
 ## `config.json`
 
-`~/.config/fastpad/config.json`, format 14. Keys the program does not know are preserved.
+`~/.config/fastpad/config.json`, format 16. Keys the program does not know are preserved, including those inside
+each application.
 
 | Key | Type | Default | What it is |
 |---|---|---|---|
-| `config_version` | number | 14 | file format |
+| `config_version` | number | 16 | file format |
 | `applications` | list | empty | the applications (fields in "Configure launcher entry"; `disable_confirmation` is kept, with no effect) |
+| `launcher_tabs` | list of `{id, name, icon}` | empty | the quick menu categories, in order; `icon` is a theme name, without `-symbolic` (empty = the initial) |
+| `hidden_categories` | list of identifiers | empty | the categories hidden in the Launcher; `"*"` is "All" |
 | `default_application` | text | the first | Initial Option |
 | `any_controller` | yes/no | yes | Open the launcher with any controller |
 | `confirm_before_launch` | yes/no | yes | Show a confirmation |
 | `kill_child_processes` | yes/no | yes | also close the processes opened by the application |
 | `debug_logging` | yes/no | no | debug logs |
 | `language` | `system`, `pt_BR` or `en` | `system` | language of the screens; any other value means `system` |
+| `sounds_enabled` | yes/no | yes | play sounds |
+| `sounds_volume` | 10 to 100 | `85` | volume of the sounds, in % |
 | `autolaunch_devices` | list of `{id, name}` | empty | controllers checked in "Open" |
 | `button_mapping` | function → evdev code | A 304, B 305, X 307, Y 308, SELECT 314, START 315, HOME 316, D-pad 544–547 | default controller mapping |
 | `button_mappings` | identifier → mapping | empty | each controller's mapping |
@@ -237,6 +339,7 @@ button is disabled without a controller or without the service running. A short 
 | `mouse_pointer_speed`, `mouse_scroll_speed` | 25 to 300 | `100` | mouse mode speeds, in % of the normal one |
 | `mouse_actions` | button code → function | initial functions | what each button does in mouse mode; a missing button does nothing |
 | `mouse_profiles` | identifier → functions | empty | each controller's functions |
+| `mouse_rules` | list of `{program, title, actions}` | YouTube in Firefox | functions per program: window class, piece of the title (may be empty) and only the buttons that change; a combination is `"310+304"` |
 
 ## Files
 
@@ -262,7 +365,7 @@ same permissions; the old folder stays intact, as a backup, and can be deleted b
 
 | Option | Effect |
 |---|---|
-| `--check` | checks dependencies, GTK/GDK, udev, controllers and configuration, without opening a window |
+| `--check` | checks dependencies, GTK/GDK, the sound library, udev, controllers and configuration, without opening a window |
 | `--debug` | detailed events and error tracebacks in the log |
 | `--log-file FILE` | another log file |
 | `--open-launcher` | opens the Launcher now (exits with code 3 if one is already open) |
@@ -290,6 +393,9 @@ Service: `systemctl --user status fastpad.service`; service log: `journalctl --u
   them swapped. Workaround: Remap, per controller.
 - The Remap drawing is always that of an Xbox-layout controller; analog triggers and extra buttons are not
   distinguished.
+- **Programs that share the executable** (LibreOffice Writer and Calc, System Settings modules, Wine games) cannot be told apart
+  while running: in All applications they always open again; in the quick menu, with one open, the others also appear open. A
+  terminal program is not recognized as open either.
 - In a free controller combination, the first button still acts alone if it has a function on the screen (e.g. A in
   A + LB). Start with the button that has no function.
 - The buttons of the controller global shortcut also reach the open game: the service does not grab the controller.

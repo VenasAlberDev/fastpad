@@ -1,7 +1,7 @@
 """Seção "Aplicativos": tabela, ações e opção inicial."""
 from __future__ import annotations
 
-from config.schema import app_autostart_devices
+from config.schema import app_autostart_devices, unknown_application_fields
 from i18n import _
 from ui.common.dialogs import UI_GAP_S
 from ui.components.button import Button
@@ -22,7 +22,8 @@ class AppsSectionMixin:
         self.apps_section = Section(_("Applications"), corner=self.help_button)
         root.pack_start(self.apps_section, False, False, 0)
 
-        # a última coluna guarda os atalhos próprios: {"shortcut_keys": [...], "shortcut_buttons": [...]}
+        # a última coluna guarda o que não aparece na tabela: {"shortcut_keys": [...], "shortcut_buttons": [...], "tab": ""}
+        # e os campos que outra versão gravou
         self.store = Gtk.ListStore(str, str, str, str, bool, bool, str, object)
         for app in self.data.get("applications", []):
             self.store.append([
@@ -30,7 +31,7 @@ class AppsSectionMixin:
                 app.get("icon", ""), bool(app.get("autostart_on_connect", False)),
                 bool(app.get("disable_confirmation", False)),
                 "\n".join(app_autostart_devices(app)),     # um identificador por linha
-                self._shortcut_fields(app),
+                self._hidden_fields(app),
             ])
         self.view = Table(
             self.store, (Column(_("Name"), 0), Column(_("Executable"), 1, 190), Column(_("Arguments"), 2, 150)),
@@ -67,8 +68,9 @@ class AppsSectionMixin:
 
 
     @staticmethod
-    def _shortcut_fields(app):
-        return {key: list(app.get(key) or []) for key in ("shortcut_keys", "shortcut_buttons")}
+    def _hidden_fields(app):
+        return {**unknown_application_fields(app), **{key: list(app.get(key) or []) for key in ("shortcut_keys", "shortcut_buttons")},
+                "tab": str(app.get("tab") or "")}
 
     def _app_details(self, index):
         """O que o diálogo do iniciador precisa saber além de nome, comando e argumentos."""
@@ -92,6 +94,7 @@ class AppsSectionMixin:
                 active = index
         if len(self.store):
             self.default_combo.set_active(active if active >= 0 else 0)
+        self.refresh_category_counts()
 
     def _apply_app_dialog_values(self, index, result):
         if not result or not result["name"] or not result["command"]:
@@ -100,7 +103,8 @@ class AppsSectionMixin:
         stored_confirmation = False if index is None else self.store[index][5]
         row = [result["name"], result["command"], result["arguments"], result["icon"],
                bool(result["autostart_on_connect"]), stored_confirmation,
-               "\n".join(app_autostart_devices(result)), self._shortcut_fields(result)]
+               "\n".join(app_autostart_devices(result)),
+               {**({} if index is None else self.store[index][7]), **self._hidden_fields(result)}]
         if index is None:
             self.store.append(row)
         else:

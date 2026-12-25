@@ -1,7 +1,7 @@
 """Base dos componentes."""
 from __future__ import annotations
 
-from ..gtk import Gtk
+from ..gtk import Gdk, Gtk
 
 
 class Component:
@@ -28,6 +28,13 @@ class Component:
     def adjust(self, _direction):
         """Uma direção com o item em foco: True se ele a usou para mudar o próprio valor, e o foco então fica nele."""
         return False
+
+
+def clicked_by_mouse(widget):
+    """A pessoa está clicando neste item, e não o código mudando o valor dele: o GTK emite os mesmos sinais nos dois."""
+    event = Gtk.get_current_event()
+    return (event is not None and event.type in (Gdk.EventType.BUTTON_RELEASE, Gdk.EventType.TOUCH_END)
+            and Gtk.get_event_widget(event) is widget)
 
 
 def contains(widget, focus):

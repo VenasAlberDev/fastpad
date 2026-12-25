@@ -18,6 +18,7 @@ HOME = gui_support.bootstrap()
 from bluetooth_support import FakeBluetoothTransport, isolated_service  # noqa: E402
 from config_support import sample_config  # noqa: E402
 from devices.bluetooth.transport import TransportError  # noqa: E402
+from sound_support import record_sounds  # noqa: E402
 from ui.components.dialog import Dialog, MessageDialog  # noqa: E402
 from ui.config import devices_section  # noqa: E402
 from ui.config import window as cg  # noqa: E402
@@ -66,6 +67,42 @@ class BluetoothWindow(unittest.TestCase):
     @staticmethod
     def row_of(dialog, address):
         return next(index for index, row in enumerate(dialog.device_store) if row[4] == address)
+
+    def test_as_chaves_soam_como_as_outras_enquanto_o_servico_responde(self):
+        transport = FakeBluetoothTransport(devices=devices())
+        dialog = self.open(transport)
+        dialog.table.set_cursor(Gtk.TreePath.new_from_indices([self.row_of(dialog, PAD)]))
+        heard = record_sounds(self)
+        transport.defer_operations.update({"set_powered", "set_trusted"})
+        for switch in (dialog.auto_reconnect_switch, dialog.power_check):
+            for _ in range(2):
+                expected = "switch_off" if switch.get_active() else "switch_on"
+                switch.confirm()
+                self.assertEqual(heard(), [expected], switch.get_label())
+                while transport.pending_ops:
+                    transport.flush_next_pending()
+                gui_support.pump(50)
+                self.assertEqual(heard(), [], "a resposta do serviço não soa")
+
+    def test_a_falha_que_chega_depois_toca_erro_uma_vez(self):
+        transport = FakeBluetoothTransport(devices=devices())
+        dialog = self.open(transport)
+        heard = record_sounds(self)
+        transport.defer_operations.add("set_powered")
+        dialog.power_check.confirm()
+        self.assertEqual(heard(), ["switch_off"])
+        transport.flush_next_pending(error=TransportError("org.bluez.Error.Failed", "x"))
+        gui_support.pump(50)
+        self.assertEqual(heard(), ["error"])
+
+    def test_a_chave_que_falha_toca_erro(self):
+        transport = FakeBluetoothTransport(devices=devices())
+        dialog = self.open(transport)
+        heard = record_sounds(self)
+        transport.next_errors["set_powered"] = TransportError("org.bluez.Error.Failed", "x")
+        dialog.power_check.confirm()
+        self.assertEqual(heard(), ["error"])
+        self.assertTrue(dialog.power_check.get_active())
 
     def open_subdialog(self):
         windows = [w for w in Gtk.Window.list_toplevels()

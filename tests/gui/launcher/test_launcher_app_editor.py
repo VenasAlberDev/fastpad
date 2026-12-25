@@ -140,6 +140,20 @@ class ClosedLauncherDoesNotReappear(unittest.TestCase):
         self.assertEqual(rendered, [])
         self.assertFalse(dialog.app_editor_active)
 
+    def test_volta_quando_o_editor_solta_a_trava_sem_esperar_o_ultimo_som_dele(self):
+        dialog = make()
+        self.addCleanup(lambda: dialog.closed or dialog.close())
+        process = FakeProcess()
+        with mock.patch.object(launcher_window.app_identity, "set_tooltips_enabled"), \
+                mock.patch("system.instance.start", return_value=process), \
+                mock.patch("system.instance.config_window_is_open") as is_open:
+            dialog.edit_selected_app()
+            for held, expected in ((False, GLib.SOURCE_CONTINUE), (True, GLib.SOURCE_CONTINUE), (False, GLib.SOURCE_REMOVE)):
+                is_open.return_value = held         # ainda abrindo; aberto; fechado, com o processo tocando o som
+                self.assertEqual(dialog._poll_app_editor(), expected)
+        self.assertFalse(dialog.app_editor_active)
+        self.assertFalse(process.terminated or process.killed)
+
     def test_poll_normal_ainda_restaura_o_launcher(self):
         dialog = make()
         try:

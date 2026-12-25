@@ -16,6 +16,8 @@ tocadas; `--affected`, só os sem tela ligados ao que mudou e os de tela das ár
 Saída: resumo com coletados/aprovados/falhas/pulados/tempo, o que não rodou e por quê; código 0 só se tudo
 o que foi pedido rodou e passou. Arquivo de GUI pulado por falta de servidor X, ou processo sem nenhum teste
 coletado (sem filtro do pytest), conta como falha: nunca vira sucesso.
+Pelo tools/run-limited.py, o processo que falhou enquanto faltava CPU roda de novo no fim, sozinho: vale o segundo
+resultado, e o relatório diz quais foram.
 """
 from __future__ import annotations
 
@@ -178,6 +180,20 @@ def skip_reasons(junit: Path) -> Counter:
     return reasons
 
 
+LOW_CPU = 12            # % da máquina: com menos, os prazos dos testes vencem à toa (`MINIMUM_TO_START` do run-limited.py)
+
+
+def lowest_limit(started: float, ended: float) -> float | None:
+    """O menor limite de CPU entre os dois instantes (`time.monotonic()`), ou None sem o tools/run-limited.py."""
+    try:
+        lines = Path(os.environ["FASTPAD_CPU_LIMITS"]).read_text(encoding="utf-8").splitlines()
+    except (KeyError, OSError):
+        return None
+    limits = [(float(when), float(allowed)) for when, allowed in (line.split() for line in lines)]
+    before = [allowed for when, allowed in limits if when <= started][-1:]      # o que valia quando ele começou
+    return min([*before, *(allowed for when, allowed in limits if started < when <= ended)], default=None)
+
+
 NO_X_SERVER = "GUI:"     # início do motivo do skip quando falta o servidor X (tests/gui_support.py)
 
 
@@ -243,6 +259,8 @@ def main() -> int:
     start = time.monotonic()
     total = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0, "xfailed": 0}
     failed: list[tuple[str, str, str]] = []
+    starved: list[tuple[tuple[str, list[str], Path, bool], str, float]] = []        # a repetir: (processo, problema, limite)
+    repeated: list[str] = []
     skipped: Counter = Counter()
     filtered = bool(args.extra)    # com -m, -k etc., um processo sem teste coletado é esperado
     with tempfile.TemporaryDirectory(prefix="fastpad-run-tests-") as tmp:
@@ -255,23 +273,39 @@ def main() -> int:
             for target in all_gui_targets(gui_selected)[number - 1::parts]:
                 name = target.removeprefix("tests/")
                 jobs.append((name, [target], Path(tmp) / f"{len(jobs)}.xml", True))
-        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-            futures = {pool.submit(run_pytest, targets, junit, args.extra): (name, junit, gui)
-                       for name, targets, junit, gui in jobs}
-            for future in concurrent.futures.as_completed(futures):
-                name, junit, gui = futures[future]
-                code, output, seconds = future.result()
-                counts = junit_counts(junit)
-                reasons = skip_reasons(junit)
+
+        def finish(job, result, again=False) -> None:
+            """Conta o resultado de um processo, ou o deixa para repetir, se ele falhou com pouca CPU."""
+            (name, _targets, junit, gui), (code, output, seconds) = job, result
+            counts = junit_counts(junit)
+            reasons = skip_reasons(junit)
+            problem = job_problem(gui, code, counts, reasons, filtered)
+            ended = time.monotonic()
+            limit = lowest_limit(ended - seconds, ended)
+            repeat = bool(problem) and not again and not problem.startswith("não rodou") \
+                and limit is not None and limit < LOW_CPU
+            if repeat:
+                starved.append((job, problem, limit))
+            else:
                 for key in total:
                     total[key] += counts[key]
                 skipped.update(reasons)
-                problem = job_problem(gui, code, counts, reasons, filtered)
                 if problem:
                     failed.append((name, problem, output))
-                print(f"{'FALHOU' if problem else 'ok':>6}  {name}  "
-                      f"({counts['tests']} testes, {counts['skipped']} pulados, {seconds:.0f} s)"
-                      f"{'  ' + problem if problem else ''}", flush=True)
+            print(f"{'REPETE' if repeat else 'FALHOU' if problem else 'ok':>6}  {name}  "
+                  f"({counts['tests']} testes, {counts['skipped']} pulados, {seconds:.0f} s)"
+                  f"{'  ' + problem if problem else ''}{f' com {limit:.0f}% da CPU' if repeat else ''}", flush=True)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+            futures = {pool.submit(run_pytest, job[1], job[2], args.extra): job for job in jobs}
+            for future in concurrent.futures.as_completed(futures):
+                finish(futures[future], future.result())
+        for job, problem, limit in starved:
+            job[2].unlink(missing_ok=True)
+            finish(job, run_pytest(job[1], job[2], args.extra), again=True)
+            passed_now = all(name != job[0] for name, *_rest in failed)
+            repeated.append(f"  {job[0]}: {problem} com {limit:.0f}% da CPU; sozinho, "
+                            + ("passou" if passed_now else "falhou de novo"))
 
     elapsed = time.monotonic() - start
     for name, problem, output in failed:
@@ -281,6 +315,8 @@ def main() -> int:
           f"erros: {total['errors']}  pulados: {total['skipped']}  xfail: {total['xfailed']}  "
           f"processos: {len(jobs)}  "
           f"tempo: {elapsed:.1f} s")
+    if repeated:
+        print("Repetidos por falta de CPU:\n" + "\n".join(repeated))
     print(report_not_run(args, skipped, failed, filtered, selection))
     return 1 if failed else 0
 

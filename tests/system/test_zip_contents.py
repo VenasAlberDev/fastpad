@@ -76,7 +76,7 @@ def test_lista_de_executaveis_so_tem_arquivos_que_existem():
 def test_fora_do_git_usa_a_pasta_filtrada(tmp_path):
     """Code review: numa árvore extraída do ZIP (sem .git) o script quebrava."""
     tree = tmp_path / "extraido"
-    shutil.copytree(ROOT, tree, ignore=shutil.ignore_patterns(".git", ".claude", "imagens_claude",
+    shutil.copytree(ROOT, tree, ignore=shutil.ignore_patterns(".git", ".claude", "imagens_claude", "worktrees",
                                                               "__pycache__", "*.zip", "*.deb"))
     (tree / ".claude").mkdir()
     (tree / ".claude" / "settings.local.json").write_text("{}", encoding="utf-8")

@@ -23,6 +23,7 @@ from i18n import _
 from ui.common.dialogs import UI_GAP_M, UI_GAP_S, UI_GAP_XS
 from ui.components.button import Button
 from ui.components.component import on_focus_moved
+from system.sounds import PLAYER
 from ui.components.dialog import Dialog, MessageDialog, _present_now
 from ui.components.dropdown import Dropdown
 from ui.components.switch import Switch
@@ -382,6 +383,8 @@ class BluetoothDialog(Dialog):
         if snapshot.last_error is not None and snapshot.last_error != self._last_error_seen:
             self._last_error_seen = snapshot.last_error
             self.status_label.set_text(format_bluetooth_error(snapshot.last_error))
+            if self.get_mapped():           # um erro que já existia ao abrir a janela não é de uma ação da pessoa
+                PLAYER.play("error")
         elif snapshot.last_error is None:
             self._last_error_seen = None
             if not snapshot.available:

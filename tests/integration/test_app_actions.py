@@ -61,6 +61,13 @@ def test_bring_to_front_without_window_runs_the_command_again(started, no_window
     assert started[0][0][0] == "jogo"
 
 
+def test_bring_to_front_stops_when_no_longer_wanted(started, no_window, monkeypatch):
+    titles = []
+    monkeypatch.setattr(x11_windows, "activate_window_by_title", lambda name: titles.append(name))
+    assert app_actions.bring_to_front(APP, wanted=lambda: False) is False
+    assert (titles, started) == ([], [])
+
+
 def test_bring_to_front_reports_failure(no_window, monkeypatch):
     def fail(*_args, **_kwargs):
         raise OSError("não existe")

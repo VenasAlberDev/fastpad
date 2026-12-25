@@ -8,11 +8,17 @@ padrões; se você os remapeou, valem os seus.
 ## Primeiro uso
 
 1. Instale (ver o [README](../../README.md)). O serviço começa na hora, ou no próximo login.
-2. Abra as configurações pelo menu do sistema ("FastPad - Configurações") ou, no Launcher, pela engrenagem (para
-   cima) ou pelo SELECT.
+2. Abra as configurações pelo menu do sistema ("FastPad - Configurações") ou, no Launcher, pela engrenagem (no canto
+   direito) ou pelo SELECT.
 3. Adicione os aplicativos (abaixo) e escolha **Sair** ou **Abrir Launcher**: os dois gravam.
 
 ## Adicionar um aplicativo
+
+Pelo controle, no Launcher: vá com RB até **Todos os aplicativos**, escolha a categoria com esquerda e direita e o programa com cima
+e baixo, e aperte Y. Se o menu rápido tem mais de uma categoria além de "Todos", escolha em qual ele fica. Ele aparece como cartão ao voltar com B.
+Para tirá-lo, aperte Y nele de novo e confirme com outro Y.
+
+Nas configurações, para digitar o comando ou os argumentos:
 
 1. Em **Aplicativos**, **Adicionar opção**.
 2. Em "Configurar iniciador", preencha **Nome exibido** e **Executável ou comando** (ex.: `steam`, ou
@@ -32,8 +38,24 @@ aplicativo escolhido sem fechar o Launcher. **Opção Inicial** escolhe qual apl
    abertos por ele" ligada, um jogo aberto por ele também fecha.
 4. B fecha o Launcher.
 
+Para abrir um programa que não está entre os cartões, vá com RB até **Todos os aplicativos** e confirme com A.
+
 Para não ver a pergunta SIM/NÃO antes de abrir, desligue "Mostrar confirmação antes de iniciar o aplicativo" em
 **Comportamento**, ou aperte X na própria pergunta ("Não perguntar novamente").
+
+## Separar os aplicativos em categorias
+
+1. Nas configurações, em **Categorias do menu rápido**, use **Adicionar categoria**: dê um nome e escolha um ícone.
+2. Para pôr nela um aplicativo que já é cartão, aperte Y nele no Launcher e escolha a **Categoria**. Um programa novo, acrescentado
+   em Todos os aplicativos, pergunta na hora.
+3. No Launcher, troque de categoria com LT e RT (L2 e R2). "Todos" tem todos; "Launchers", se existir, os que não estão em outra.
+4. Para tirar uma categoria da fileira sem a apagar, feche o **olho** dela nas configurações.
+
+## Trocar de janela e organizar a tela
+
+1. No Launcher, vá com LB até **Janelas**.
+2. Escolha a janela. A vai para ela, X a fecha e Y abre as posições e os tamanhos.
+3. Para pôr duas lado a lado: Y na primeira, "Metade esquerda"; Y na segunda, "Metade direita".
 
 ## Quando o Launcher abre sozinho
 
@@ -92,6 +114,10 @@ A combinação, as velocidades e o que cada botão faz mudam em **Configuraçõe
 
 Em **Controles conhecidos**, selecione um controle **desconectado** e escolha **Remover**. O mapeamento de botões salvo para
 ele também sai. Se ele for conectado de novo, volta à lista.
+
+## Ajustar ou desligar os sons
+
+Na seção **Sons** das configurações, use **Tocar sons** para ligar e desligar e **Volume** para ajustar. A mudança vale na hora.
 
 ## Trocar o idioma
 

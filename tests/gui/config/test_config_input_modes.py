@@ -44,7 +44,7 @@ def pad(kind, code, value):
 
 class ConfigModes(unittest.TestCase):
     def setUp(self):
-        gui_support.write_config(HOME, BASE)
+        gui_support.write_config(HOME, {**BASE, "launcher_tabs": [{"id": "g", "name": "Jogos"}]})
         self.editors = []
 
     def tearDown(self):
@@ -121,7 +121,9 @@ class ConfigModes(unittest.TestCase):
         self.assertIs(press(Gdk.KEY_Right), second)
         self.assertIs(press(Gdk.KEY_Up), editor.view, "acima dos botões, a tabela de aplicativos")
         first.grab_focus()
-        self.assertIs(press(Gdk.KEY_Down), editor.language_combo, "abaixo, o idioma, primeira linha de Comportamento")
+        self.assertIs(press(Gdk.KEY_Down), editor.category_table.rows[0].eye, "abaixo, a tabela das categorias")
+        editor.category_table.add_button.grab_focus()
+        self.assertIs(press(Gdk.KEY_Down), editor.language_combo, "e, abaixo dela, o idioma")
 
     def test_tab_no_fim_da_linha_segue_para_a_proxima(self):
         """1.0.0 (Tab "não fez nada", beta.13 4.4): numa linha de um item só, como Idioma, o Tab ficava parado."""

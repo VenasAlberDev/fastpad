@@ -2,6 +2,29 @@
 
 [Português](CHANGELOG.md)
 
+## 1.2.0
+The Launcher gains tabs, categories, the list of installed programs and the list of open windows; the interface gains sounds; and mouse
+mode gains functions per program. The configuration format becomes 16, and the current one is converted automatically.
+- **Tabs in the Launcher:** Windows, Quick menu and All applications, switched with LB and RB (Page Up and Page Down on the keyboard). It
+  opens on the Quick menu, and B returns there from the others. Bluetooth and the gear are in the right corner, and mouse mode in the left.
+- **Categories in the quick menu:** created in the settings, with a name, an icon and an order, and switched with LT and RT. Each one can be
+  hidden without being deleted. If you create none, you keep the single list.
+- **All applications:** the installed programs, in the categories of the Mint menu. A opens one, or brings it to the front if it is already
+  open; Y adds it to the quick menu or removes it.
+- **Windows:** the open windows, from the most recent to the oldest. A goes to the window, X closes it and Y maximizes, minimizes, makes it
+  full screen, places it in halves, corners or the center, or moves and resizes it with the sticks.
+- **Sounds,** short ones, when navigating, confirming, going back, opening and closing, with a volume and an option to turn them off in the
+  **Sounds** section of the settings. The package now recommends `libcanberra`; without it, the program works silently.
+- **Mouse mode, functions per program or site:** a button, or a combination of buttons, can do something else in a program. One is included:
+  on YouTube, in Firefox, LB + A plays or pauses.
+- **Mouse mode, new functions:** play or pause, next and previous track, mute and volume; a list of common keys; and choosing a script with
+  the controller. X starts as Backspace, B as Ctrl+Z, Y as Enter and HOME as middle click.
+- **Fix:** turning mouse mode off with HOME + Y could send the Y to the focused program, and turning it off while it was still turning on did
+  not turn it off. Now the buttons of a shortcut only act when released or after 0.4 s.
+- **Fix:** Flatpak programs with options in the command did not show as open.
+- **Fix:** the Launcher stopped responding for moments while it checked whether the application was already open.
+- **Going back to 1.1.1** and saving there deletes the category of the applications. From 1.2.0 on, what a version does not know is preserved.
+
 ## 1.1.1
 Fixes from testing 1.1.0 with the controllers. The configuration format does not change.
 - **Going back with unsaved changes asks before closing:** B, X or Esc in the application editor, in Remap and in the mouse

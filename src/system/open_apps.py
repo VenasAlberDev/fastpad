@@ -37,6 +37,10 @@ class OpenAppsTracker:
         with self._lock:
             return self._update(apps)
 
+    def is_open(self, app):
+        """Se havia algum processo dele na última fotografia."""
+        return bool(self._members.get(_app_key(app)))
+
     def sample(self, apps):
         """Fotografia periódica. Sem processo novo não há o que aprender, então só lê a tabela (barato).
 

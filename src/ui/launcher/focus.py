@@ -188,6 +188,8 @@ class FocusMixin:
                   self.mode, self.device_path, self.device_grabbed)
         self.window_has_focus = False
         self.pad_shortcut.reset()
+        self.held_key = None
+        self.stop_hold()
         self._set_device_grabbed(False)
         LOG.debug("FOCUS launcher-dialog OUT end grabbed=%s elapsed_ms=%.2f",
                   self.device_grabbed, (time.monotonic()-started)*1000)

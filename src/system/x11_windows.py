@@ -8,6 +8,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from launcher.process_identity import flatpak_app_id
+
 LOG = logging.getLogger("fastpad")
 
 
@@ -45,11 +47,9 @@ def app_window_class_hints(app):
         return []
     base = Path(tokens[0]).name
     hints = [base] if base and base != "flatpak" else []
-    if base == "flatpak" and "run" in tokens:
-        try:
-            hints.append(tokens[tokens.index("run") + 1].rsplit(".", 1)[-1])
-        except (ValueError, IndexError):
-            pass
+    app_id = flatpak_app_id(tokens)
+    if app_id:
+        hints.append(app_id.rsplit(".", 1)[-1])
     return hints
 
 

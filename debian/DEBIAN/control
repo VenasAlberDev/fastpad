@@ -3,7 +3,7 @@ Section: games
 Priority: optional
 Architecture: all
 Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-3.0, python3-evdev, python3-pyudev, systemd, udev, procps, python3-cairo, python3-gi-cairo, python3-dbus, libxtst6
-Recommends: xdotool, wmctrl, x11-utils, onboard, bluez
+Recommends: xdotool, wmctrl, x11-utils, onboard, bluez, libcanberra0t64 | libcanberra0, gir1.2-cmenu-3.0
 Conflicts: gamepad-launcher
 Replaces: gamepad-launcher
 Maintainer: FastPad Project

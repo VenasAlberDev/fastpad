@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from i18n import _
+from system.sounds import PLAYER
 
 from ..common.dialogs import UI_GAP_L, UI_GAP_M, UI_GAP_S, title_bar, title_bar_button
 from ..common.widgets import version_label
@@ -45,6 +46,10 @@ class _FocusedRun:
     pelo controle aparece sem o foco do sistema: o GTK não marca o botão em foco (`:focus`), e só o mouse por cima
     mostra algum."""
 
+    def _sound_on(self, opening):
+        self.connect("map", lambda *_: PLAYER.play(opening))
+        self.connect("unmap", lambda *_: PLAYER.play("window_close"))
+
     def run(self):
         self.show()
         _present_now(self)
@@ -61,6 +66,7 @@ class Dialog(_FocusedRun, Gtk.Dialog):
 
     def __init__(self, parent, title, size, buttons, track=None, compact=False):
         super().__init__(title=title, transient_for=parent, modal=True)
+        self._sound_on("window_open")
         if track is not None:
             track(self)
         self.set_default_size(*size)
@@ -113,6 +119,7 @@ class MessageDialog(_FocusedRun, Gtk.MessageDialog):
 
     def __init__(self, parent, text, detail="", buttons=OK_ONLY, track=None, kind=Gtk.MessageType.WARNING):
         super().__init__(transient_for=parent, modal=True, message_type=kind, text=text)
+        self._sound_on("error" if kind == Gtk.MessageType.ERROR else "window_open")
         if detail:
             self.format_secondary_text(detail)
         if track is not None:

@@ -1,6 +1,8 @@
 """Lista suspensa."""
 from __future__ import annotations
 
+from system.sounds import PLAYER
+
 from ..gtk import Gtk, Pango
 from .button import Button
 from .component import Component
@@ -69,10 +71,12 @@ class Dropdown(Component, Gtk.MenuButton):
         window = self.get_toplevel()
         if self.is_popup_open():
             window.open_dropdown = self
+            PLAYER.play("select")
         elif getattr(window, "open_dropdown", None) is self:
             window.open_dropdown = None
 
     def close(self):
+        PLAYER.play("back")
         self.popover.popdown()
         self.grab_focus()
 
@@ -89,6 +93,7 @@ class Dropdown(Component, Gtk.MenuButton):
         index = len(self.items)
         value = str(text)
         button = Button(value, lambda _button: self.choose(index), style="dropdown-option", size=(-1, 42))
+        button.sound = None         # é um item da lista: soa ao ser escolhido
         button.set_halign(Gtk.Align.FILL)
         label_widget = button.get_child()
         if isinstance(label_widget, Gtk.Label):
@@ -117,9 +122,10 @@ class Dropdown(Component, Gtk.MenuButton):
     def choose(self, index):
         """O item escolhido pela pessoa: como `set_active`, e avisa `on_select` se mudou."""
         previous = self.active_index
-        self.set_active(index)
-        if self.on_select is not None and self.active_index != previous:
-            self.on_select(self.active_index)
+        with PLAYER.otherwise("select"):
+            self.set_active(index)
+            if self.on_select is not None and self.active_index != previous:
+                self.on_select(self.active_index)
 
     def get_active(self):
         return self.active_index

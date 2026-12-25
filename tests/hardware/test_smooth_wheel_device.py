@@ -2,9 +2,10 @@
 captura antes de rolar, para nenhuma janela do usuário rolar junto."""
 import os
 import select
+from pathlib import Path
 
 import pytest
-from evdev import InputDevice, ecodes
+from evdev import InputDevice, _uinput, ecodes
 
 import gui_support
 
@@ -17,10 +18,19 @@ pytestmark = pytest.mark.skipif(
     reason="opt-in: GAMEPAD_TEST_UINPUT=1, com acesso a /dev/uinput")
 
 
+def readable_node(wheel):
+    """O dispositivo da roda, quando este usuário já pode lê-lo. O udev o entrega ao grupo `input` uns 300 ms depois de
+    criado, e o evdev desiste aos 100 ms (`UInput.device` fica None)."""
+    folder = Path("/sys/devices/virtual/input") / _uinput.get_sysname(wheel._device.fd)
+    node = f"/dev/input/{next(folder.glob('event*')).name}"
+    assert gui_support.wait_for(lambda: os.access(node, os.R_OK | os.W_OK)), f"sem leitura de {node}: rode com o grupo input"
+    return node
+
+
 def test_o_kernel_entrega_a_rolagem_fina():
     wheel = mouse_emitter.SmoothWheel()
     try:
-        reader = InputDevice(wheel._device.device.path)
+        reader = InputDevice(readable_node(wheel))
         reader.grab()
         for _ in range(100):
             wheel.scroll(0.0, 0.02)

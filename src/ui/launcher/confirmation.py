@@ -7,6 +7,7 @@ from evdev import ecodes
 
 from config.store import STORE
 from i18n import _
+from system.sounds import PLAYER
 from ui import hints
 from ui.components.button import Button
 from ui.components.check_option import CheckOption
@@ -17,6 +18,7 @@ LOG = logging.getLogger("fastpad")
 
 class ConfirmationMixin:
     def render_confirmation(self):
+        self.cancel_app_request()       # escolheu este: o que ainda se procurava não abre por cima da pergunta
         self._transition_view(self._build_confirmation)
 
     def _build_confirmation(self):
@@ -31,8 +33,8 @@ class ConfirmationMixin:
         choices.set_valign(Gtk.Align.CENTER)
         choices.set_hexpand(False)
         choices.set_vexpand(False)
-        self.yes_button = Button(on_click=self.launch, style="choice", size=(230, 124), focusable=False)
-        self.no_button = Button(on_click=self.back_to_picker, style="choice", size=(230, 124), focusable=False)
+        self.yes_button = Button(on_click=lambda _button: self.launch(), style="choice", size=(230, 124), focusable=False)
+        self.no_button = Button(on_click=lambda _button: self.back_to_picker(sound=None), style="choice", size=(230, 124), focusable=False)
         for button, title in (
             (self.yes_button, _("YES")),
             (self.no_button, _("NO")),
@@ -96,6 +98,7 @@ class ConfirmationMixin:
             STORE.update(lambda data: data.update(confirm_before_launch=enabled), base=shown)
         except OSError:
             LOG.exception("Could not save the option; it lasts only until the Launcher closes")
+            PLAYER.play("error")
         LOG.info(
             "Confirmation before starting: %s",
             "on" if self.config["confirm_before_launch"] else "off",
@@ -105,8 +108,10 @@ class ConfirmationMixin:
         if self.confirm_checkbox is not None:
             self.confirm_checkbox.confirm()
 
-    def back_to_picker(self, *_args):
+    def back_to_picker(self, sound="back"):
+        """`sound`: o de voltar; None pelo botão NÃO, que já tem o de apertar."""
         if self.closed:
             return GLib.SOURCE_REMOVE
+        PLAYER.play(sound)
         self.render_picker()
         return GLib.SOURCE_REMOVE

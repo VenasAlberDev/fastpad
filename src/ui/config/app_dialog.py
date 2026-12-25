@@ -14,6 +14,7 @@ from ui.common.installed_programs import read_installed_programs
 from ui.components.button import Button
 from ui.components.check_option import CheckOption
 from ui.components.dialog import Dialog, MessageDialog
+from ui.components.dropdown import Dropdown
 from ui.components.table import Column, Table
 from ui.components.text_field import TextField
 from ui.config.icon_picker import IconPicker
@@ -193,6 +194,15 @@ class AppDialogMixin:
                 box.pack_start(group, False, False, 0)
             fields.append(entry)
 
+        category_choice = self.build_category_choice(details)
+        if category_choice.items:
+            group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=UI_GAP_XS)
+            group.set_valign(Gtk.Align.CENTER)
+            group.pack_start(Gtk.Label(label=_("Category"), xalign=0), False, False, 0)
+            group.pack_start(category_choice, False, False, 0)
+            group.set_hexpand(False)            # o rótulo da lista se expande: o espaço é do nome
+            icon_row.pack_end(group, False, False, 0)
+
         self._update_icon_preview(icon_image, icon_path[0], fields[0].get_text(), fields[1].get_text())
         def refresh_auto_icon(_entry):
             if not icon_path[0] or not Path(icon_path[0]).is_file():
@@ -253,12 +263,26 @@ class AppDialogMixin:
             "fields": fields, "icon_path": icon_path, "autostart": autostart, "device_label": device_label,
             "device_view": device_view, "device_store": device_store, "device_scroll": device_view.scroller,
             "selected_devices": selected_devices,
-            "shortcuts": shortcut_draft,
-            "widgets": [icon_button, *fields, device_view, autostart, *shortcut_widgets, cancel_button, save_button],
+            "shortcuts": shortcut_draft, "category": category_choice,
+            "widgets": [icon_button, *fields, *([category_choice] if category_choice.items else ()), device_view, autostart,
+                        *shortcut_widgets, cancel_button, save_button],
         }
         # O ícone ocupa as duas linhas, à esquerda; do comando, para cima leva ao nome.
         dialog.navigation_links = {(fields[1], "up"): fields[0]}
         return dialog
+
+    def build_category_choice(self, details):
+        """A categoria do menu rápido em que o aplicativo aparece. Sem itens quando nenhuma foi criada."""
+        choice = Dropdown()
+        choice.set_size_request(190, 48)
+        categories = self.category_choices()
+        for _identifier, title in categories:
+            choice.append_text(title)
+        if categories:
+            identifiers = [identifier for identifier, _title in categories]
+            chosen = details.get("tab")
+            choice.set_active(identifiers.index(chosen) if chosen in identifiers else 0)
+        return choice
 
     def app_dialog(self, values=None, details=None, direct=False, unsaved=False):
         """Mostra o editor e devolve o que salvar, ou None. `unsaved`: `values` e `details` já são mudança por gravar."""
@@ -272,8 +296,11 @@ class AppDialogMixin:
             # 0.11.1: aberto a partir do Launcher (outro processo, "keep above"): a janela nasce atrás.
             dialog.set_keep_above(True)
 
+        categories = self.category_choices()
+
         def current():
             devices = parts["selected_devices"]()
+            chosen = parts["category"].get_active()
             name, command, arguments = (entry.get_text().strip() for entry in fields)
             return {
                 "name": name, "command": command, "arguments": arguments, "icon": icon_path[0],
@@ -281,6 +308,7 @@ class AppDialogMixin:
                 "autostart_on_connect": parts["autostart"].get_active() or bool(devices),
                 "autostart_devices": devices,
                 "shortcut_keys": parts["shortcuts"]["keys"], "shortcut_buttons": parts["shortcuts"]["buttons"],
+                "tab": categories[chosen][0] if chosen >= 0 else "",
             }
         self.watch_unsaved(dialog, current, unsaved)
         dialog.show_all()

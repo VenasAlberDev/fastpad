@@ -6,6 +6,7 @@
 @define-color app_text_control #e5e7eb;
 @define-color app_text_soft #d1d5db;
 @define-color app_text_hint #9ca3af;
+@define-color app_tab_bar #222833;
 @define-color app_control_hover #303640;
 @define-color app_control_border #64748b;
 @define-color app_choice_background #555b66;
@@ -66,7 +67,7 @@ button.choice.selected.no:backdrop {
     color: @app_text_strong; background-color: @app_choice_no; background-image: none;
     border: 0; box-shadow: none; text-shadow: none;
 }
-/* Botões do canto (engrenagem e Bluetooth): o mesmo contorno; o tamanho é o de ui/launcher/corner_button.py. */
+/* Botões do canto (modo mouse, Bluetooth e engrenagem): o mesmo contorno; o tamanho é o de ui/launcher/corner_button.py. */
 button.corner-button,
 button.corner-button:hover,
 button.corner-button:active,
@@ -80,6 +81,21 @@ button.corner-button:backdrop {
 button.corner-button:hover { background-color: @app_control_hover; }
 button.corner-button.focused { background-color: #3b4655; border-color: @app_text_soft; }
 button.settings-button { font-size: 30px; font-weight: 700; }
+/* Barra de abas: fundo próprio, que a separa da janela; a atual tem outro fundo e um traço embaixo. */
+.tab-bar { background-color: @app_tab_bar; border-radius: 12px; padding: 3px 6px; }
+button.tab-button, button.tab-button:hover, button.tab-button:active, button.tab-button:focus, button.tab-button:backdrop {
+    min-width: 0; min-height: 0; padding: 0;
+    color: @app_text_hint; background-color: transparent; background-image: none;
+    border: 0; border-bottom: 3px solid transparent; border-radius: 8px;
+    box-shadow: none; text-shadow: none; -gtk-icon-shadow: none;
+}
+button.tab-button:hover { background-color: @app_control_hover; }
+button.tab-button.current, button.tab-button.current:hover, button.tab-button.current:backdrop {
+    color: @app_text_strong; background-color: #3b4655; border-bottom-color: #3b9eff;
+}
+.tab-letter { font-size: 16px; font-weight: 800; }
+.rail-letter { font-size: 28px; font-weight: 800; }
+.small .rail-letter { font-size: 18px; }
 /* Botões com estado (Bluetooth e modo mouse): o símbolo segue a cor do texto. Ligado, azul; desligado, cinza desbotado. */
 button.bluetooth-button, button.bluetooth-button:hover, button.bluetooth-button:backdrop,
 button.mouse-button, button.mouse-button:hover, button.mouse-button:backdrop {
@@ -92,6 +108,22 @@ button.mouse-button.on, button.mouse-button.on:hover, button.mouse-button.on:bac
 }
 button.bluetooth-button.on.focused, button.mouse-button.on.focused { color: #7cc0ff; }
 button.mouse-button:disabled { color: #5b6472; opacity: 0.45; }
+/* Tela "Janelas": as linhas da lista e os botões de ação. */
+button.window-row, button.window-row:hover, button.window-row:active, button.window-row:backdrop,
+button.window-action, button.window-action:hover, button.window-action:active, button.window-action:backdrop {
+    padding: 8px 14px; border: 2px solid transparent; border-radius: 11px; color: @app_text_control;
+    background-color: #232830; background-image: none; box-shadow: none; text-shadow: none;
+    transition: none;       /* o Mint-Y anima o botão sob o ponteiro: o destaque dele atrasava */
+}
+button.window-row:hover, button.window-action:hover { background-color: @app_control_hover; }
+button.window-row.selected, button.window-row.selected:hover, button.window-row.selected:backdrop,
+button.window-action.selected, button.window-action.selected:hover, button.window-action.selected:backdrop {
+    color: @app_text_strong; background-color: #3b4655; border-color: @app_text_soft;
+}
+button.window-action { font-size: 16px; font-weight: 700; padding: 4px; }
+.window-title { font-size: 16px; font-weight: 700; color: @app_text_strong; }
+.window-detail { font-size: 13px; color: @app_text_hint; }
+button.window-row.warned .window-detail { color: #fbbf24; }
 button:focus { outline: none; box-shadow: none; }
 /* Avisos: o mesmo botão do configurador (`button` em config.css). */
 messagedialog button {
@@ -131,6 +163,37 @@ button.app-card:focus, button.app-card:backdrop {
     box-shadow: 0 7px 14px rgba(0,0,0,0.44), inset 0 1px 0 rgba(255,255,255,0.12);
     text-shadow: none;
 }
+button.app-card.compact, button.app-card.compact:hover, button.app-card.compact:active,
+button.app-card.compact:focus, button.app-card.compact:backdrop { min-width: 0; min-height: 0; padding: 4px; }
+
+/* A fileira de categorias (ui/launcher/category_rail.py) e a lista de Todos os aplicativos (programs_view.py). */
+button.category-cell, button.category-cell:hover, button.category-cell:active,
+button.category-cell:focus, button.category-cell:backdrop {
+    min-width: 0; min-height: 0; padding: 1px 4px; border: 2px solid transparent; border-radius: 12px; opacity: 0.45;
+    transition: none;       /* o Mint-Y anima o botão sob o ponteiro: o destaque dele atrasava */
+    color: @app_text_control; background-color: transparent; background-image: none;
+    box-shadow: none; text-shadow: none; font-size: 12px;
+}
+button.category-cell:hover { opacity: 0.8; }
+button.category-cell.selected, button.category-cell.selected:hover, button.category-cell.selected:backdrop {
+    opacity: 1; color: @app_text_strong; font-weight: 800;
+}
+.category-rail.focused button.category-cell.selected { background-color: #3b4655; border-color: @app_text_soft; }
+button.program-row, button.program-row:hover, button.program-row:active,
+button.program-row:focus, button.program-row:backdrop {
+    min-width: 0; min-height: 0; padding: 1px 14px; border: 2px solid transparent; border-radius: 10px;
+    transition: none;
+    color: @app_text_control; background-color: transparent; background-image: none;
+    box-shadow: none; text-shadow: none; font-size: 15px;
+}
+button.program-row:hover { background-color: #232932; }
+button.program-row.selected, button.program-row.selected:hover, button.program-row.selected:backdrop {
+    color: @app_text_strong; background-color: #3b4655; border-color: @app_text_soft; font-weight: 700;
+}
+/* A seleção está nos botões do canto: a linha escolhida fica só marcada. */
+.away button.program-row.selected, .away button.window-row.selected { background-color: #262c36; border-color: transparent; }
+.program-mark { font-size: 11px; color: #7cc0ff; font-weight: 400; }
+.program-status { font-size: 13px; color: @app_text_soft; }
 
 /* Aviso do modo mouse: uma faixa que some sozinha, sobre qualquer programa. */
 window.mouse-notice-window { background-color: transparent; }

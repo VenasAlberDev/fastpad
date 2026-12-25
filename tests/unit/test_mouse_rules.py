@@ -3,11 +3,14 @@ import math
 
 import pytest
 
+from config.schema import normalize
 from input.buttons import BUTTON_NAMES
 from input.mouse import (
-    BACK, DEFAULT_ACTIONS, FORWARD, LEFT_CLICK, LT, POINTER_SPEED, RB, RIGHT_CLICK, RT, SELECT, START, WHEEL_DOWN, WHEEL_RIGHT, WHEEL_SPEED,
+    BACK, DEFAULT_ACTIONS, FORWARD, LB, LEFT_CLICK, LT, MIDDLE_CLICK, POINTER_SPEED, RB, RIGHT_CLICK, RT, SELECT, START, WHEEL_DOWN, WHEEL_RIGHT, WHEEL_SPEED,
     WHEEL_UP, Action, MouseEngine, MouseSettings, WheelClicks, WheelUnits, actions_from_json, actions_to_json,
-    normalize_combo, pad_layout, settings_for,
+    DEFAULT_RULES, NOTHING, PLAY_PAUSE, Rule, normalize_combo, normalize_rule_combo, pad_layout, rule_for, rules_from_json,
+    rules_to_json,
+    settings_for,
 )
 
 X, Y, Z, RX, RY, RZ, GAS, BRAKE, HAT_X = 0, 1, 2, 3, 4, 5, 9, 10, 16
@@ -131,6 +134,85 @@ def test_cada_controle_tem_o_seu_mapa_e_o_geral_vale_para_os_outros():
     assert settings_for(config, "pad").actions == {}
 
 
+def test_regra_com_titulo_vence_a_so_de_programa():
+    general, video = Rule("Firefox", "", {A: NOTHING}), Rule("firefox", "youtube", {A: PLAY_PAUSE})
+    rules = (general, video)
+    assert rule_for(rules, "firefox", "Música - YouTube — Mozilla Firefox") is video
+    assert rule_for(rules, "firefox", "Notícias — Mozilla Firefox") is general
+    assert rule_for((video,), "firefox", "Notícias") is None and rule_for(rules, "Code", "YouTube") is None
+
+
+def test_regras_gravadas_voltam_iguais_e_as_iniciais_podem_ser_removidas():
+    rules = (Rule("firefox", "YouTube", {(LB, A): PLAY_PAUSE, L3: NOTHING}), Rule("Code", "", {R3: Action("command", "x")}))
+    assert rules_from_json(rules_to_json(rules)) == rules
+    assert rules_from_json(None) == DEFAULT_RULES and rules_from_json([]) == ()
+    assert rules_from_json([3, {"title": "sem programa"}, {"program": " vlc ", "title": 1, "actions": {"304": "?"}}]) \
+        == (Rule("vlc", "", {}),)
+    assert settings_for({}).rules == DEFAULT_RULES
+
+
+def test_botao_segue_a_regra_da_janela_em_foco():
+    window, reads = [("firefox", "Vídeo - YouTube")], []
+
+    def focused():
+        reads.append(1)
+        return window[0]
+    click = Action("button", LEFT_CLICK)
+    rules = (Rule("firefox", "YouTube", {A: PLAY_PAUSE, L3: NOTHING}),)
+    made = engine(settings=MouseSettings({A: click, L3: click, R3: click}, rules=rules), focused_window=focused)
+    assert made.key(R3, True) == [(click, True)] and made.key(R3, False) and not reads, "nenhuma regra muda o R3"
+    assert made.key(L3, True) == [] and made.key(L3, False) == [], "na regra, o botão não faz nada"
+    assert made.key(A, True) == [(PLAY_PAUSE, True)]
+    window[0] = ("Code", "")
+    assert made.key(A, False) == [(PLAY_PAUSE, False)], "soltar desfaz o que foi apertado"
+    assert made.key(A, True) == [(click, True)]
+    window[0] = ("firefox", "Vídeo - YouTube")
+    assert made.key(A, False) == [(click, False)]
+    window[0] = None
+    assert made.key(A, True) == [(click, True)], "sem saber a janela, a função normal"
+
+
+def test_combinacao_de_botoes_numa_regra():
+    window = [("firefox", "Vídeo - YouTube")]
+    click, back = Action("button", LEFT_CLICK), DEFAULT_ACTIONS[LB]
+    made = engine(settings=MouseSettings({**DEFAULT_ACTIONS, A: click}, rules=DEFAULT_RULES),
+                  focused_window=lambda: window[0])
+    assert made.key(LB, True) == [] and made.tick(1.0) == made.tick(9.0) == [], "segurar o LB não troca de janela"
+    for _ in range(2):
+        assert made.key(A, True) == [(PLAY_PAUSE, True)] and made.key(A, False) == [(PLAY_PAUSE, False)]
+    assert made.key(LB, False) == []
+    assert made.key(LB, True) == [] and made.key(LB, False) == [(back, True), (back, False)], "sozinho, age ao soltar"
+    assert made.key(A, True) == [(click, True)], "A sozinho não espera"
+    assert made.key(LB, True) == [] and made.key(A, False) == [(click, False)], "na ordem inversa não é a combinação"
+    made.key(LB, False)
+    window[0] = ("Code", "")
+    assert made.key(LB, True) == [(back, True)] and made.key(A, True) == [(click, True)]
+
+
+def test_botao_de_fora_da_combinacao_nao_dispara_o_segurado():
+    made = engine(settings=MouseSettings(rules=DEFAULT_RULES), focused_window=lambda: ("firefox", "Vídeo - YouTube"))
+    assert made.key(LB, True) == []
+    assert made.key(KEY_Y, True) == [(DEFAULT_ACTIONS[KEY_Y], True)], "só o Y age"
+    assert made.key(KEY_Y, False) == [(DEFAULT_ACTIONS[KEY_Y], False)]
+    assert made.key(A, True) == [(PLAY_PAUSE, True)] and made.key(A, False), "a combinação ainda vale"
+    assert made.key(LB, False) == [], "não foi solto sozinho"
+    assert made.key(LB, True) == [] and made.key(LB, False) == [(DEFAULT_ACTIONS[LB], True), (DEFAULT_ACTIONS[LB], False)]
+
+
+def test_botao_fora_da_combinacao_e_o_segurado_solto_depois():
+    made = engine(settings=MouseSettings(rules=DEFAULT_RULES), focused_window=lambda: ("firefox", "Vídeo - YouTube"))
+    made.key(LB, True)
+    made.key(KEY_Y, True)
+    made.key(KEY_Y, False)
+    assert made.key(LB, False) == [], "foi usado com outro botão: não troca de janela"
+
+
+def test_combinacao_invalida_numa_regra_e_ignorada():
+    play = {"kind": "keys", "value": [164]}
+    raw = [{"program": "vlc", "actions": {key: play for key in ("310+", "310+310", "310+316", "a+b", "310+304")}}]
+    assert rules_from_json(raw)[0].actions == {(LB, A): PLAY_PAUSE}
+
+
 def test_combinacao_precisa_do_home():
     assert normalize_combo([310, 311]) == [] and normalize_combo([HOME]) == []
     assert normalize_combo([HOME, 311]) == [HOME, 311] and normalize_combo([172, KEY_Y]) == [172, KEY_Y]
@@ -182,7 +264,9 @@ def test_mapa_inicial_pedido():
         "RT": ("button", LEFT_CLICK), "LT": ("button", RIGHT_CLICK), "←": ("button", BACK), "→": ("button", FORWARD),
         "R3": ("keys", (56, 62)), "L3": ("system", "minimize"),
         "RB": ("system", "next_window"), "LB": ("system", "previous_window"),
-        "SELECT": ("keys", (29, 46)), "START": ("keys", (29, 47))}
+        "SELECT": ("keys", (29, 46)), "START": ("keys", (29, 47)),
+        "X": ("keys", (14,)), "B": ("keys", (29, 44)),
+        "Y": ("keys", (28,)), "HOME": ("button", MIDDLE_CLICK)}
 
 
 def test_segurar_repeticao_e_soltar():
@@ -197,6 +281,42 @@ def test_direcional_por_eixo_troca_de_lado_sem_deixar_botao_preso():
     assert made.axis(HAT_X, -1) == [(Action("button", BACK), True)]
     assert made.axis(HAT_X, 1) == [(Action("button", BACK), False), (Action("button", FORWARD), True)]
     assert made.axis(HAT_X, 0) == [(Action("button", FORWARD), False)]
+
+
+def test_home_sozinho_age_ao_ser_solto():
+    made = engine(home_codes=(HOME, 172))
+    middle = Action("button", MIDDLE_CLICK)
+    for homes in ((HOME,), (172,), (HOME, 172)):        # há controle que manda os dois códigos no mesmo aperto
+        assert [made.key(code, True) for code in homes] == [[]] * len(homes) and made.tick(1.0) == made.tick(9.0) == []
+        assert sum((made.key(code, False) for code in homes), []) == [(middle, True), (middle, False)]
+
+
+def test_home_com_outro_botao_nao_age():
+    for first, second in ((HOME, A), (A, HOME), (HOME, KEY_Y), (KEY_Y, HOME)):
+        for order in ((first, second), (second, first)):
+            made = awaiting((HOME, KEY_Y))
+            made.key(first, True)
+            made.key(second, True)
+            assert [made.key(code, False) for code in order] == [[], []]
+    made = engine()
+    made.key(HOME, True)
+    made.axis(RZ, 255)
+    assert made.axis(RZ, 0) == [] and made.key(HOME, False) == [], "o gatilho também conta"
+
+
+def test_home_pode_ficar_sem_funcao_e_nao_entra_em_combinacao_de_regra():
+    made = engine(settings=MouseSettings({}))
+    assert made.key(HOME, True) == made.key(HOME, False) == []
+    assert normalize_rule_combo([HOME, A]) == ()
+
+
+def test_mapa_do_formato_15_recebe_o_home_e_quem_o_tira_depois_fica_sem():
+    custom = {"304": {"kind": "button", "value": 1}}
+    data = normalize({"config_version": 15, "mouse_rules": [], "mouse_actions": custom, "mouse_profiles": {"p": custom, "vazio": {}}})
+    for actions in (data["mouse_actions"], data["mouse_profiles"]["p"]):
+        assert actions_from_json(actions) == {A: Action("button", 1), HOME: Action("button", MIDDLE_CLICK)}
+    assert data["mouse_profiles"]["vazio"] == {}
+    assert normalize({**data, "mouse_actions": custom})["mouse_actions"] == custom
 
 
 def test_home_segurado_suspende_as_acoes():
@@ -272,3 +392,16 @@ def test_outro_botao_nao_passa_na_frente_do_que_espera():
     made = awaiting((SELECT, START))
     made.key(SELECT, True)
     assert made.key(RB, True) == [(DEFAULT_ACTIONS[SELECT], True), (DEFAULT_ACTIONS[RB], True)]
+
+
+def test_quem_vem_da_110_sem_personalizar_recebe_x_b_e_y():
+    old = {code: action for code, action in actions_to_json(DEFAULT_ACTIONS).items() if code not in ("305", "307", "308", "316")}
+    custom = {**old, "304": {"kind": "button", "value": 1}}
+    base = {"applications": [], "mouse_actions": old, "mouse_profiles": {"igual": old, "outro": custom, "vazio": {}}}
+    data = normalize(base)
+    assert actions_from_json(data["mouse_actions"]) == DEFAULT_ACTIONS
+    assert actions_from_json(data["mouse_profiles"]["igual"]) == DEFAULT_ACTIONS
+    middle = {"316": {"kind": "button", "value": MIDDLE_CLICK}}
+    assert data["mouse_profiles"]["outro"] == {**custom, **middle} and data["mouse_profiles"]["vazio"] == {}
+    cleared = {**data, "mouse_actions": old}
+    assert normalize(cleared)["mouse_actions"] == old, "tirar X, B e Y depois disso é escolha do usuário"

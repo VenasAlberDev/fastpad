@@ -26,6 +26,35 @@ def test_com_a_maquina_ocupada_nada_e_executado(monkeypatch):
     assert run_limited.main(["true"]) == 75
 
 
+def test_o_comando_recebe_os_limites_de_cada_medida(monkeypatch, tmp_path):
+    """É por eles que o run-tests.py sabe que uma falha aconteceu com pouca CPU."""
+    seen, free = [], iter((80.0, 15.0))
+
+    class Process:
+        polls = 0
+
+        def __init__(self, _command, env):
+            self.limits = Path(env[run_limited.LIMITS_VARIABLE])
+
+        def poll(self):
+            self.polls += 1
+            if self.polls < 2:
+                return None
+            seen.extend(float(line.split()[1]) for line in self.limits.read_text().splitlines())
+            return 0
+
+        def wait(self):
+            return 0
+    group = tmp_path / "grupo"
+    group.mkdir()
+    shown = type("Shown", (), {"stdout": f"/../../..{group}"})
+    monkeypatch.setattr(run_limited, "measure_free", lambda _group=None: next(free))
+    monkeypatch.setattr(run_limited.subprocess, "Popen", Process)
+    monkeypatch.setattr(run_limited.subprocess, "run", lambda *_a, **_k: shown)
+    assert run_limited.main(["true"]) == 0
+    assert seen == [70.0, 5.0]
+
+
 def test_devolve_a_falha_do_comando_que_acaba_no_meio_da_medida(monkeypatch, tmp_path):
     """Uma suíte que falhou saía com 0: o comando acaba quase sempre durante a medida."""
     class Process:
