@@ -216,16 +216,34 @@ def close_application_processes(app, kill_children=True, grace=2.0):
     terminated = bool(_signal_pids(pids, signal.SIGTERM)) or terminated
     if kill_children and (family or pids):
         # Modo agressivo: quem não sair em `grace` segundos (app ou filho) leva SIGKILL.
-        watched = {**family, **{pid: process_table().get(pid, (0, 0, None))[2] for pid in pids}}
-        deadline = time.monotonic() + max(0.0, float(grace))
-        survivors = []
-        while True:
-            table = process_table()
-            survivors = [pid for pid, start in watched.items() if pid in table and table[pid][2] == start]
-            if not survivors or time.monotonic() >= deadline:
-                break
-            time.sleep(0.1)
-        if survivors:
-            LOG.info("Forcing %s to end (SIGKILL)", sorted(survivors))
-            _signal_pids(survivors, signal.SIGKILL)
+        _force_survivors({**family, **{pid: process_table().get(pid, (0, 0, None))[2] for pid in pids}}, grace)
     return terminated
+
+
+def _alive(watched, table):
+    """Os de `watched` ({pid: starttime}) que ainda são os mesmos processos."""
+    return [pid for pid, start in watched.items() if pid in table and table[pid][2] == start]
+
+
+def _force_survivors(watched, grace):
+    deadline = time.monotonic() + max(0.0, float(grace))
+    while True:
+        survivors = _alive(watched, process_table())
+        if not survivors or time.monotonic() >= deadline:
+            break
+        time.sleep(0.1)
+    if survivors:
+        LOG.info("Forcing %s to end (SIGKILL)", sorted(survivors))
+        _signal_pids(survivors, signal.SIGKILL)
+
+
+def end_processes(watched, grace=2.0):
+    """Encerra à força os processos de `watched` ({pid: starttime}): SIGTERM e, para quem não sair em `grace` s, SIGKILL.
+
+    Um número já reaproveitado por outro processo, o FastPad e o que está acima dele nunca são tocados. Espera: fora da thread da tela."""
+    table = process_table()
+    protected = protected_process_ids(table)
+    watched = {pid: watched[pid] for pid in _alive(watched, table) if pid not in protected}
+    LOG.info("Ending %s", sorted(watched))
+    _signal_pids(sorted(watched, reverse=True), signal.SIGTERM)
+    _force_survivors(watched, grace)

@@ -29,7 +29,7 @@ def _executable_name(command):
 
 
 class AppIconFinder:
-    """`read_programs()` devolve (nome, executável, ícone ou None) de cada programa instalado."""
+    """`read_programs()` devolve (nome, executável, ícone ou None, *identificadores) de cada programa instalado."""
 
     def __init__(self, read_programs):
         self._read_programs = read_programs
@@ -46,12 +46,25 @@ class AppIconFinder:
             self._found[key] = self._search(*key)
         return self._found[key]
 
+    def name_of(self, *candidates):
+        """O nome do programa instalado que cada candidato, na ordem, identifica: pelos identificadores, pelo nome ou pelo executável.
+
+        O executável só vale se for de um programa só: os do LibreOffice têm todos o mesmo."""
+        for wanted in filter(None, map(_token, candidates)):
+            for matches in (lambda program: wanted in program[4], lambda program: program[0] == wanted,
+                            lambda program: _token(program[1]) == wanted):
+                names = {program[3] for program in self._installed() if matches(program)}
+                if len(names) == 1:
+                    return names.pop()
+        return None
+
     def _installed(self):
         if self._programs is None:
             self._programs = []
             try:
-                for name, executable, icon in self._read_programs():
-                    self._programs.append((_token(name), _executable_name(executable), icon))
+                for name, executable, icon, *identifiers in self._read_programs():
+                    self._programs.append((_token(name), _executable_name(executable), icon, str(name),
+                                           {_token(each) for each in identifiers} - {""}))
             except Exception:
                 LOG.debug("Failed to read the .desktop metadata", exc_info=True)
         return self._programs
@@ -59,7 +72,7 @@ class AppIconFinder:
     def _search(self, name, command):
         executable, name_token = _executable_name(command), _token(name)
         best_score, best_icon = 0, None
-        for program_token, program_executable, icon in self._installed():
+        for program_token, program_executable, icon, _name, _identifiers in self._installed():
             score = 0
             if executable and program_executable == executable:
                 score += 100

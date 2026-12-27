@@ -91,6 +91,12 @@ class PadShortcut:
 CENTRE_SEEN_SECONDS = 0.015
 
 
+def leading_axis(code, values) -> bool:
+    """O eixo `code` é o que o analógico dele mais empurra? A diagonal não anda nos dois. `values`: {eixo: posição}."""
+    other = {0: 1, 1: 0, 3: 4, 4: 3}.get(code)          # ABS_X e ABS_Y; ABS_RX e ABS_RY
+    return abs(values.get(code, 0.0)) >= abs(values.get(other, 0.0))
+
+
 class AxisLatch:
     """Convert an absolute joystick axis into deliberate -1/0/+1 transitions.
 

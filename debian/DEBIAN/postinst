@@ -11,6 +11,9 @@ case "${1:-}" in
             udevadm control --reload-rules || true
             udevadm trigger --subsystem-match=input --action=change || true
         fi
+        # A tela de login, pronta e desligada (ou como já estava). Sem ela, o resto do programa funciona.
+        /bin/sh /usr/lib/fastpad/resources/setup/setup.sh prepare-login >/dev/null 2>&1 || \
+            echo "FastPad: $(msg "WARNING: the login screen could not be prepared." "AVISO: não foi possível preparar a tela de login.")" >&2
         if [ -x /usr/lib/fastpad/package-session-hook.sh ]; then
             /usr/lib/fastpad/package-session-hook.sh start
         else

@@ -1,6 +1,6 @@
 """Janela "Buscar launchers": mostra os launchers instalados; só entra na lista o que for marcado.
 
-Sem botão na tela desde a 1.0.0-beta.8; a função fica guardada até ter um novo lugar (docs/features/buscar-launchers.md).
+Sem botão na tela desde a 1.0.0-beta.8; a função fica guardada até ter um novo lugar (docs/features/find-launchers.md).
 """
 from __future__ import annotations
 

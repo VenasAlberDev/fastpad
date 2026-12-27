@@ -6,7 +6,7 @@
   tela das áreas tocadas.
 
 Na dúvida, amplia: arquivo sem área, a infraestrutura dos testes ou um arquivo que nenhum teste cita levam à suíte
-completa. Mudança num documento público (`PUBLIC_DOCS`) roda o teste dos dois idiomas e dos links; o resto de `docs/`
+completa. Mudança num documento em uso (`LIVE_DOCS`) roda o teste dos links (e o das contas dos problemas, nas pastas dele); o resto de `docs/`
 (ou um `.md` que nenhum teste cita) não roda nada.
 A área de um teste de tela é a pasta dele (`tests/gui/<área>/`); a de um arquivo de `src/` vem de `SRC_AREAS`.
 """
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
 SRC = ROOT / "src"
 GUI_DIRS = ("gui", "hardware")
-GUI_AREAS = ("launcher", "config", "remap", "common", "tools")
+GUI_AREAS = ("launcher", "config", "remap", "common", "login", "tools")
 ALL = GUI_AREAS
 
 # Área (pastas de tests/gui/) de cada arquivo de src/: o primeiro prefixo que casar vale. Peça compartilhada pelas
@@ -30,6 +30,9 @@ ALL = GUI_AREAS
 SRC_AREAS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("src/ui/launcher/", ("launcher", "common")),
     ("src/ui/config/", ("config", "remap", "common")),
+    ("src/ui/login/", ("login",)),
+    ("src/login_main.py", ("login",)),
+    ("src/lock_main.py", ("login",)),
     ("src/ui/drawing/", ("config", "remap", "common")),
     ("src/ui/", ALL),                      # componentes, ui/common, gtk.py, hints.py: as duas telas
     ("src/resources/", ALL),
@@ -41,22 +44,28 @@ SRC_AREAS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("src/devices/", ALL),
     ("src/input/", ALL),
     ("src/system/", ALL),
+    ("src/modules/", ALL),
     ("src/paths.py", ALL),
     ("src/i18n.py", ALL),
     ("src/app_info.py", ALL),
     ("src/logging_setup.py", ALL),
 )
 # Mudança aqui muda o próprio jeito de testar: suíte completa.
-# Conferem todo o src/ (camadas, nomes indefinidos, todo módulo no pacote): rodam a cada mudança num .py dele.
-WHOLE_SRC_TESTS = ("test_dependency_rules.py", "test_undefined_names.py", "test_packaging_modules.py")
+# Conferem todo o src/ (camadas, nomes indefinidos, todo módulo no pacote e no mapa da arquitetura): rodam a cada mudança num .py dele.
+WHOLE_SRC_TESTS = ("test_dependency_rules.py", "test_undefined_names.py", "test_packaging_modules.py",
+                   "test_docs_links.py")
 # As traduções também: os testes de tela conferem o texto em português (tests/conftest.py, item 5).
 INFRASTRUCTURE = ("tests/conftest.py", "tests/support/", "pytest.ini", "tools/run-tests.py",
                   "tools/select_tests.py", "tools/run-limited.py", "tools/translations.py", "po/")
 NOTHING = ("docs/",)
-# Documentos públicos, em português e em inglês: o teste confere o par e os links (rápido, sem tela).
-PUBLIC_DOCS = ("docs/architecture/", "docs/testing/", "docs/user/", "docs/features/", "README", "CHANGELOG",
-               "CONTRIBUTING", "dev/README")
-DOCS_TEST = TESTS / "system" / "test_public_docs_languages.py"
+# Documentos em uso, públicos e internos: o teste confere os links (rápido, sem tela).
+LIVE_DOCS = ("docs/architecture/", "docs/testing/", "docs/user/", "docs/features/", "docs/guidelines/",
+             "docs/working/", "docs/todo/", "docs/problems/", "docs/README", "docs/versions/TEMPLATE", "README",
+             "CHANGELOG", "CONTRIBUTING", "dev/README", "CLAUDE", "AGENTS", ".agents/skills/")
+DOCS_TEST = TESTS / "system" / "test_docs_links.py"
+# As contas dos problemas, a tabela de assuntos e as tarefas delas; o teste é interno e falta na árvore pública.
+PROBLEM_DOCS = ("docs/problems/", "docs/todo/", "docs/architecture/overview.md")
+PROBLEMS_TEST = "test_problem_guard.py"
 
 
 def src_areas(path: str) -> tuple[str, ...] | None:
@@ -200,9 +209,11 @@ def select(changed: list[str], profile: str, index: Index | None = None) -> Sele
     index = index or Index()
     tests = test_files()
     for path in sorted(set(changed)):
-        if path.endswith(".md") and path.startswith(PUBLIC_DOCS):
+        if path.endswith(".md") and path.startswith(LIVE_DOCS):
             selection.no_gui.add(DOCS_TEST)
-            selection.reasons.append(f"{path}: documento público, o teste dos dois idiomas e dos links")
+            if path.startswith(PROBLEM_DOCS):
+                selection.no_gui |= {t for t in tests if t.name == PROBLEMS_TEST}
+            selection.reasons.append(f"{path}: documento em uso, o teste dos links")
             if path.startswith(NOTHING):
                 continue
         if path.startswith(NOTHING):

@@ -38,6 +38,16 @@ def test_roda_pelo_caminho_sem_achar_modulos_da_pasta_atual(tmp_path, program):
     assert result.returncode == 0 and "--input-mode" in result.stdout, result.stdout + result.stderr
 
 
+def test_a_tela_de_login_fora_do_lightdm_sai_com_erro(tmp_path):
+    """É o código de saída que faz a tela de login original assumir (`login-screen.sh`)."""
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "PYTHONDONTWRITEBYTECODE": "1"}
+    ready = tmp_path / "pronta"
+    result = subprocess.run([sys.executable, str(PACKAGE / "login_main.py"), "--ready", str(ready)],
+                            capture_output=True, text=True, cwd=tmp_path, env=env, timeout=30)
+    assert result.returncode == 1 and "The login screen could not open" in result.stderr
+    assert not ready.exists()
+
+
 def test_nada_em_src_esconde_um_modulo_da_biblioteca_padrao():
     """Os módulos ficam soltos em src/, que no sys.path vem antes da biblioteca padrão."""
     names = {path.stem for path in PACKAGE.iterdir() if path.suffix == ".py" or path.is_dir()}

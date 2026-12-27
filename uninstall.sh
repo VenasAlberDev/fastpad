@@ -35,7 +35,7 @@ remove_manual_installation() {
                 XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
                 systemctl --user disable --now fastpad.service >/dev/null 2>&1 || true
         fi
-        pids=$(pgrep -u "$uid" -f '/usr/local/lib/fastpad/(monitor|config)_main\.py' 2>/dev/null || true)
+        pids=$(pgrep -u "$uid" -f '/usr/local/lib/fastpad/(monitor|config|lock)_main\.py' 2>/dev/null || true)
         for pid in $pids; do kill -TERM "$pid" 2>/dev/null || true; done
         [ -z "$pids" ] || sleep 1
         for pid in $pids; do kill -KILL "$pid" 2>/dev/null || true; done
@@ -45,6 +45,10 @@ EOF
     if [ "$systemd_available" -eq 1 ] && [ -z "$D" ]; then
         if [ -f /etc/systemd/system/fastpad-bt-ssp.service ] && [ -x /usr/local/lib/fastpad/devices/bluetooth/ssp_helper.py ]; then
             /usr/local/lib/fastpad/devices/bluetooth/ssp_helper.py disable >/dev/null 2>&1 || true
+        fi
+        # O que ficou fora do manifesto: a regra do teclado, a cópia do serviço Bluetooth e a tela de login.
+        if [ -r /usr/local/lib/fastpad/resources/setup/setup.sh ]; then
+            /bin/sh /usr/local/lib/fastpad/resources/setup/setup.sh undo global-shortcut bluetooth-fix login-screen >/dev/null 2>&1 || true
         fi
         systemctl --global disable fastpad.service >/dev/null 2>&1 || true
         systemctl daemon-reload >/dev/null 2>&1 || true

@@ -5,6 +5,7 @@ from devices.identity import ecodes
 from i18n import _
 from system import user_tools
 from system.sounds import PLAYER
+from system.system_setup import KEYBOARD
 from ui import hints
 from ui.components.button import Button
 from ui.components.dialog import Dialog
@@ -124,6 +125,11 @@ class OnScreenKeyboardMixin:
         keyboard = OnScreenKeyboard(parent, entry)
         keyboard.hint_label.set_text(hints.keyboard_hint(self.button_mapping, ecodes))
         self._track_navigation_window(keyboard)
+        if self.keyboard_mouse_active and self.setup_reason(KEYBOARD):
+            # Este teclado continua funcionando: o aviso só oferece o do sistema, que serve a qualquer programa.
+            notice = self.setup_notice(KEYBOARD, lambda: keyboard)
+            notice.show_reason(self.setup_reason(KEYBOARD))
+            keyboard.get_content_area().pack_start(notice, False, False, 4)
         keyboard.connect("key-press-event", self.on_keyboard_key)
         if keyboard.run() != Gtk.ResponseType.OK:
             keyboard.restore()

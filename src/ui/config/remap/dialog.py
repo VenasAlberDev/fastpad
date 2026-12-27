@@ -9,6 +9,7 @@ from devices.identity import ecodes
 from i18n import _
 from input import keyboard as keyboard_mapping
 from input.gamepad import normalize_pad_combo
+from system.system_setup import SHORTCUT
 from ui.common.button_labels import BUTTON_FUNCTIONS
 from ui.common.dialogs import UI_GAP_M, UI_GAP_S
 from ui.components.button import Button, ToggleButton
@@ -186,6 +187,9 @@ class RemapDialogMixin:
         ))
         keyboard_page.pack_start(
             self._remap_list(keyboard_rows, self._on_keyboard_row_clicked, self.keyboard_capture_buttons), True, True, 0)
+        self.remap_shortcut_notice = self.setup_notice(SHORTCUT, lambda: dialog)
+        keyboard_page.pack_start(self.remap_shortcut_notice, False, False, 0)
+        self.refresh_remap_setup()
         stack.add_named(keyboard_page, "keyboard")
         content.pack_start(stack, True, True, 0)
 
@@ -205,6 +209,14 @@ class RemapDialogMixin:
         self.remap_page = None
         self._show_remap_page(page or ("keyboard" if self.keyboard_mouse_active else "gamepad"))
         return dialog
+
+    def refresh_remap_setup(self):
+        """O atalho global do teclado, apagado e com o motivo enquanto falta a permissão."""
+        button = self.keyboard_capture_buttons.get(keyboard_mapping.GLOBAL_ACTION)
+        if button is not None:
+            reason = self.setup_reason(SHORTCUT)
+            button.set_sensitive(reason is None)
+            self.remap_shortcut_notice.show_reason(reason)
 
     def _show_remap_page(self, page):
         if page not in ("keyboard", "gamepad") or page == self.remap_page:

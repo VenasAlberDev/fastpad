@@ -30,7 +30,7 @@ class SlowLookup(TabsCase):
             self.fronted.append(app["name"])
             self.release.wait(10)
             self.wanted.append(wanted())
-            return self.comes and self.wanted[-1]
+            return self.wanted[-1] and self.comes
         for owner, name, value in ((processes, "is_application_running", lookup), (app_actions, "bring_to_front", front),
                                    (app_actions, "launch", lambda app: self.launched.append(app["name"]))):
             patch = mock.patch.object(owner, name, value)
@@ -61,6 +61,13 @@ class SlowLookup(TabsCase):
         self.ask(dialog)
         self.answer(dialog)
         self.assertEqual((self.fronted, self.launched, dialog.closed), ([APPS[0]["name"]], [], True))
+
+    def test_ainda_abrindo_sai_da_frente_e_espera_a_janela(self):
+        self.is_open, self.comes = True, None
+        dialog = self.make()
+        self.ask(dialog)
+        self.answer(dialog)
+        self.assertEqual((self.launched, dialog.closed), ([], True))
 
     def test_fechado_antes_da_resposta_nao_abre_nada(self):
         dialog = self.make()

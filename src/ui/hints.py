@@ -101,9 +101,57 @@ def confirm_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None):
         back=_kl(kb, "back"))
 
 
+def power_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None):
+    """Linha de ajuda do menu de energia e da pergunta dele."""
+    if mode == GAMEPAD:
+        return _("← / →: choose · {confirm}: confirm · {back}: back").format(
+            confirm=_label(mapping, "confirm", ecodes), back=_label(mapping, "back", ecodes))
+    kb = _kb(keyboard_mapping)
+    return _("{left} / {right}: choose · {confirm} or click: confirm · {back}: back").format(
+        left=_kl(kb, "left"), right=_kl(kb, "right"), confirm=_kl(kb, "confirm"), back=_kl(kb, "back"))
+
+
+def usage_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None, listing=False, detailed=False, next_order="memory"):
+    """Linha de ajuda do uso do sistema. `listing`: com a lista de programas aberta; `next_order`: a ordem a que Y passa."""
+    if listing:
+        text = {"percent": _("↑ / ↓: choose · {close}: close program · {edit}: sort by CPU · {back}: close the list"),
+                "gpu": _("↑ / ↓: choose · {close}: close program · {edit}: sort by GPU · {back}: close the list"),
+                "memory": _("↑ / ↓: choose · {close}: close program · {edit}: sort by RAM · {back}: close the list")}[next_order]
+    else:
+        text = (_("{close}: open programs · {edit}: fewer details · {back}: back") if detailed else
+                _("{close}: open programs · {edit}: more details · {back}: back"))
+    kb = _kb(keyboard_mapping)
+    return text.format(**{key: _label(mapping, key, ecodes) if mode == GAMEPAD else _kl(kb, key)
+                          for key in ("close", "edit", "back")})
+
+
+def levels_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None):
+    """Linha de ajuda da aba Tela e som."""
+    if mode == GAMEPAD:
+        return _("Bars: ↑ / ↓ · Options: ← / → · {confirm}: mute or apply · {back}: back").format(
+            confirm=_label(mapping, "confirm", ecodes), back=_label(mapping, "back", ecodes))
+    kb = _kb(keyboard_mapping)
+    return _("Bars: {up} / {down} · Options: {left} / {right} · {confirm}: mute or apply · {back}: back").format(
+        **{key: _kl(kb, key) for key in ("up", "down", "left", "right", "confirm", "back")})
+
+
+def question_hint(mode, mapping=None, ecodes=None, keyboard_mapping=None):
+    """Linha de ajuda de uma pergunta de duas respostas."""
+    if mode == GAMEPAD:
+        return _("← / →: choose · {confirm}: confirm · {back}: back").format(
+            confirm=_label(mapping, "confirm", ecodes), back=_label(mapping, "back", ecodes))
+    kb = _kb(keyboard_mapping)
+    return _("{left} / {right}: choose · {confirm}: confirm · {back}: back").format(
+        **{key: _kl(kb, key) for key in ("left", "right", "confirm", "back")})
+
+
+def button_name(action, mode, mapping=None, ecodes=None, keyboard_mapping=None):
+    """O botão ou a tecla de uma ação, como as legendas o chamam."""
+    return _label(mapping, action, ecodes) if mode == GAMEPAD else _kl(_kb(keyboard_mapping), action)
+
+
 def confirm_name(mode, mapping=None, ecodes=None, keyboard_mapping=None):
-    """O botão ou a tecla que confirma, como as legendas o chamam."""
-    return _label(mapping, "confirm", ecodes) if mode == GAMEPAD else _kl(_kb(keyboard_mapping), "confirm")
+    return button_name("confirm", mode, mapping, ecodes, keyboard_mapping)
 
 
 def _directions(kb):

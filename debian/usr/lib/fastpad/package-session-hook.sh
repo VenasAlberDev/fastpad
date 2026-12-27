@@ -33,6 +33,7 @@ process_matches_app() {
     cmd=$(ps -p "$pid" -o args= 2>/dev/null || true)
     case "$cmd" in
         *"/usr/lib/fastpad/monitor_main.py"*|\
+        *"/usr/lib/fastpad/lock_main.py"*|\
         *"/usr/lib/fastpad/config_main.py"*) return 0 ;;
     esac
     return 1
@@ -41,7 +42,7 @@ process_matches_app() {
 app_pids() {
     uid="$1"
     command -v pgrep >/dev/null 2>&1 || return 0
-    for pid in $(pgrep -u "$uid" -f '(monitor_main|config_main)\.py' 2>/dev/null || true); do
+    for pid in $(pgrep -u "$uid" -f '(monitor_main|config_main|lock_main)\.py' 2>/dev/null || true); do
         if process_matches_app "$pid"; then
             printf '%s\n' "$pid"
         fi

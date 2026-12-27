@@ -20,10 +20,53 @@ def test_o_limite_e_contado_por_nucleo_e_nunca_e_zero(monkeypatch):
     assert run_limited.quota(0) == "CPUQuota=16%"
 
 
-def test_com_a_maquina_ocupada_nada_e_executado(monkeypatch):
-    monkeypatch.setattr(run_limited, "measure_free", lambda: 15.0)
-    monkeypatch.setattr(run_limited.subprocess, "Popen", lambda *_a, **_k: pytest.fail("não devia executar"))
-    assert run_limited.main(["true"]) == 75
+@pytest.fixture
+def machine(monkeypatch):
+    """`machine(medidas)`: cada medida leva 2 s de um relógio de mentira; a última se repete. Devolve o que foi executado."""
+    clock, started = [0.0], []
+
+    def prepare(*free):
+        left = list(free)
+
+        def measure():
+            clock[0] += run_limited.INTERVAL
+            return left.pop(0) if len(left) > 1 else left[0]
+        monkeypatch.setattr(run_limited, "measure_free", measure)
+        monkeypatch.setattr(run_limited.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(run_limited, "run", lambda command, allowed, _limits: started.append((command, allowed, clock[0])) or 0)
+        return started
+    return prepare
+
+
+def test_com_folga_comeca_na_primeira_medida(machine):
+    started = machine(80.0)
+    assert run_limited.main(["true"]) == 0
+    assert started == [(["true"], 70.0, 2.0)]
+
+
+def test_com_a_maquina_ocupada_espera_e_comeca_sozinho(machine):
+    started = machine(15.0, 5.0, 60.0, 50.0, 40.0)
+    assert run_limited.main(["true"]) == 0
+    assert started == [(["true"], 30.0, 10.0)]
+
+
+def test_um_respiro_da_maquina_nao_basta_para_comecar(machine):
+    started = machine(5.0, 60.0, 60.0, 5.0, 60.0, 60.0, 60.0)
+    assert run_limited.main(["true"]) == 0
+    assert started[0][2] == 14.0
+
+
+@pytest.mark.parametrize("wait, seconds", [("0", 2), ("1", 60)])
+def test_sem_folga_no_prazo_nada_e_executado(machine, wait, seconds):
+    started = machine(15.0)
+    assert run_limited.main(["--wait", wait, "true"]) == 75
+    assert started == [] and run_limited.time.monotonic() == seconds
+
+
+@pytest.mark.parametrize("command", [[], ["--wait"], ["--wait", "x", "true"], ["--wait", "5"]])
+def test_sem_comando_ou_com_prazo_invalido_mostra_o_uso(machine, command):
+    started = machine(80.0)
+    assert run_limited.main(command) == 2 and started == []
 
 
 def test_o_comando_recebe_os_limites_de_cada_medida(monkeypatch, tmp_path):

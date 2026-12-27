@@ -57,6 +57,10 @@ NOT_TRANSLATED = {
         "already loaded", "Requiring namespace",                       # mensagens do PyGObject procuradas no erro
         "Log: ~/.local/state/fastpad/fastpad.log",   # igual nos dois idiomas
     },
+    "system/usage/reader.py": {"Intel"},                               # nome próprio
+    "system/usage/rules.py": {"MemTotal", "MemAvailable", "SwapTotal", "SwapFree"},      # campos de /proc/meminfo
+    "system/usage/program_rules.py": {"Xorg"},                         # nome de processo
+    "system/usage/programs.py": {"Pss:"},                              # campo de /proc/<pid>/smaps_rollup
     "system/installed_launchers.py": {
         "Steam", "Heroic", "Lutris", "Bottles", "RetroArch",           # nomes próprios
         "Applications", "AppImages",                                   # pastas procuradas no disco
@@ -69,15 +73,63 @@ NOT_TRANSLATED = {
     },
     "ui/common/installed_programs.py": {"Icon", "Path", "Terminal"},           # chaves do arquivo .desktop
     "input/mouse.py": {"YouTube"},                                     # nome próprio, procurado no título da janela
+    "system/brightness.py": {"GetPercentage", "SetPercentage"},         # métodos D-Bus do Cinnamon
+    "modules/tv_contract.py": {"another app", "no answer", "not paired",         # nome do que a TV mostra; só para o log
+                               "no light", "no volume"},
+    "modules/lgtv/__init__.py": {"NotAuthorized", "Pairing", "Refused", "Result", "Session", "Settings", "Unreachable",
+                                 "Volume", "Look", "Watch"},                            # `__all__`
+    "modules/lgtv/module.py": {"LG TV"},                               # como o monitor se identifica
+    "modules/lgtv/connection.py": {                                    # só para o log: a janela diz pelo tipo do erro
+        "no answer in time", "connection closed", "message too large", "closed by the TV", "the TV does not answer: ",
+        "the TV asks for pairing", "the TV refused the registration", "the TV refused the pairing",
+        "the TV did not accept the pairing", "the TV refused ", "the TV stopped answering: ",
+        "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ", "\r\nSec-WebSocket-Version: 13\r\n\r\n"},
+    "modules/lgtv/pairing.py": {"the pairing was closed"},             # só para o log
+    "modules/lgtv/prepare.py": {"LG TV on HDMI %s: %s in %.1f s, Wake-on-LAN sent %s times"},     # só para o log
+    "modules/lgtv/registration.py": {"LG Remote App", "리모컨 앱", "ЛГ Rэмotэ AПП", "LG Electronics"},   # cadastro assinado
+    "modules/lgtv/session.py": {"power off",                           # estado que a TV informa
+                                "the TV said an impossible level", "the TV did not say the level",     # só para o log
+                                "the TV did not open the alert that changes the light"},
+    "system/displays/service.py": {"the lid is closed", "a screen change is waiting for confirmation"},     # a janela diz com o texto dela
+    "system/displays/muffin.py": {"GetCurrentState", "ApplyMonitorsConfig", "MonitorsChanged",    # D-Bus do Muffin
+                                  "python3-dbus is missing"},          # só para o log
+    "system/displays/guard.py": {"the monitors changed since the choice"},      # só para o log
+    "system/displays/autorandr.py": {"exit code ", "invalid name: ",
+                                     "the screens did not change"},     # como as mensagens do autorandr
+    "system/displays/experimental.py": {"exit code ", "unexpected value: ",
+                                        "the value did not stay"},     # como as mensagens do gsettings
+    "system/displays/rules.py": {" has no modes", " has no ", " has no mode ", " is not connected",      # LayoutError:
+                                 "only one monitor is connected", "unknown arrangement ",       # a janela diz com o texto dela
+                                 "the monitors have no resolution in common",
+                                 "duplicated monitors need the same resolution",
+                                 "there is no built-in screen"},
+    "system/session_bus.py": {"python3-dbus is missing"},              # só para o log
     "system/x11_focus.py": {"libxcb is not installed", "could not reach the X11 display",      # só para o log
                             "the X11 server did not answer", "window reader already closed"},
     "system/mouse_emitter.py": {"Xtst",                                # nome da biblioteca
                                 "FastPad scroll wheel",               # nome do dispositivo no kernel
                                 "mouse emitter already closed"},       # erro de programação, não chega à tela
+    "system/power.py": {"Suspend", "Reboot", "PowerOff", " is set"},    # métodos D-Bus do logind; trava dos testes
+    "system/system_setup.py": {"BlueZ", "Florence", "Onboard"},         # nomes próprios
+    "system/lock_stage.py": {"the X server has no Composite"},          # só para o log
+    "system/machine_status.py": {"Battery", "Device", "Charging"},                 # valores do kernel em /sys/class/power_supply
+    "ui/login/lock_window.py": {"ActiveChanged", "GetActive", "GetConnectionUnixProcessID", "SimulateUserActivity",     # D-Bus
+                                "Unknown"},                            # o que o GLib devolve para quem não tem nome
+    "ui/login/session.py": {"Get", "PropertiesChanged", "Session", "User", "Display", "Active"},                              # logind
+    "ui/login/original_lock.py": {                                     # protocolo da acessibilidade, e erros só para o log
+        "TextChanged", "RegisterEvent", "DeregisterEvent",
+        "Get", "GetAddress", "GetChildren", "GetRole", "GetState", "GetConnectionUnixProcessID", "Accessible", "Text", "EditableText",
+        "Action", "CharacterCount", "Name", "InsertText", "DeleteText", "DoAction",
+        "the lock is not in the accessibility tree", "the lock has no password field", "the lock has no messages",
+        "the lock is gone", "the lock refused the request"},
+    "ui/gtk.py": {"LightDM"},                                          # biblioteca
     "system/open_screen.py": {"SigCgt:"},                              # /proc/<pid>/status
     "system/x11_windows.py": {"Width:", "Height:", "Map State:"},      # saída do xwininfo
     "ui/components/component.py": {" não diz o que confirmar faz"},    # erro de programação, não chega à tela
     "ui/config/behavior_section.py": {"Português", "English"},          # nome de cada idioma no próprio idioma
+    # As teclas: cada caractere é o que se digita.
+    "input/password_keys.py": {"asdfghjklç", "áàâãäéèêëí", "ìîïóòôõöúù", "ûüñýÿåæ", "ºª´¨¬²³"},
+    "ui/login/keyboard_view.py": {"áã", "FastPadKeyFace"},            # e o nome da classe no GTK
     "ui/config/onscreen_keyboard.py": {"asdfghjklç", "áàâãäéèêëí", "ìîïóòôõöúû", "üùñýÿºª§€£"},   # teclas
     "ui/launcher/app_editor.py": {                                     # saída do processo: vai para o journal
         "FastPad: could not open the settings: ",

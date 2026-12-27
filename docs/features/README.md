@@ -1,68 +1,70 @@
-# Funções para depois da 1.0
+# Features for later
 
-[English](README.en.md)
+One file per feature planned for later. **Notes, not approved plans:** each feature needs its own plan before starting. The file
+leaves in the merge that brings the feature.
 
-> Pedido do desenvolvedor em 2026-12-19. **Anotação, não plano aprovado:** nada disto entra na fase beta, e cada função
-> precisa de plano próprio antes de começar. Um arquivo por função; sai no mesmo commit que a implementa.
+## Next
 
-**Primeiro passo depois da beta:** organizar esta lista com o desenvolvedor (ordem, dependências e o que entra em cada
-versão), a pedido dele.
+Chosen by the developer on 2026-12-25 as the next ones to do.
 
-## Próximas
+- [Controller connected notice](controller-connected-notice.md) (requested on 2026-12-23; investigate notifications first)
+- [Status bar](status-bar.md) (requested on 2026-12-24; Wi-Fi, Bluetooth, controllers and windows, with editable items)
+- [Screenshots with the controller](screenshots.md) (idea of 2026-12-24, confirmed on 2026-12-25)
+- [Welcome screen](welcome-screen.md)
+- [Wake from suspend with the controller](wake-with-controller.md) (F6; for 1.4.0, by the developer's decision of 2026-12-27)
+- [Hints with drawn buttons](hints-with-drawn-buttons.md) (requested on 2026-12-22)
 
-Escolhidas pelo desenvolvedor em 2026-12-25 como as próximas a fazer. A ordem entre elas e a versão não estão definidas.
+## In development
 
-- [Aviso de controle conectado](aviso-de-controle-conectado.md) (pedido em 2026-12-23; investigar as notificações antes)
-- [Barra de status](barra-de-status.md) (pedido em 2026-12-24; Wi-Fi, Bluetooth, controles e janelas, com itens editáveis)
-- [Captura de tela pelo controle](captura-de-tela.md) (ideia de 2026-12-24, confirmada em 2026-12-25)
-- [Tela de boas-vindas](tela-de-boas-vindas.md)
-- [Legendas com botões desenhados](legendas-com-botoes.md) (pedido em 2026-12-22)
+Each one has its own branch, and only the branch says how far it is; the file here keeps the request until the merge.
 
-## Prioritárias
+- [F10 · Virtual keyboard](virtual-keyboard.md) and [F13 · Virtual keyboard in any program](virtual-keyboard-in-any-program.md), in one branch
 
-- [F1 · Monitores](monitores.md)
-- [F2 · Bluetooth](bluetooth.md) (busca, pareamento, conexão e bateria já na 1.1.0; restam a tela definitiva e o contorno opcional `PSM 17`)
+## Priority
 
-## Demais
+- [Close tray applications](close-tray-applications.md) (requested on 2026-12-24)
 
-- [F6 e F11 · Energia, bloqueio e login](energia-bloqueio-e-login.md) (o login é certeza)
-- [F13 · Teclado virtual em qualquer programa](teclado-virtual-no-sistema.md)
-- [F8 · CEC](cec.md)
-- [F9 · Gerenciador de arquivos](gerenciador-de-arquivos.md)
-- [F10 · Teclado virtual](teclado-virtual.md)
-- [F12 · Botões extras](botoes-extras.md)
-- [F14 · Monitores de sistema](monitores-de-sistema.md)
-- [F15 · Serviço sem janela](servico-sem-janela.md) (proposta, não certeza)
-- [F16 · Abas do Launcher e categorias do menu rápido](abas-do-menu-rapido.md) (pedido em 2026-12-22)
-- [Buscar launchers](buscar-launchers.md) (função que existe, sem lugar na tela)
-- [Escolher um programa instalado no "Configurar iniciador"](escolher-programa-no-iniciador.md) (pedido em 2026-12-23)
-- [Foco volta à última tela](foco-volta-a-ultima-tela.md) (pedido na beta.13; desenhar com o desenvolvedor)
-- [Janela sempre visível](janela-sempre-visivel.md) (pedido em 2026-12-23)
-- [Atalhos que o programa aberto não vê](atalho-invisivel-ao-programa.md) (pedido em 2026-12-24; na gaveta, para testar depois como experimental)
-- [Player de música](player-de-musica.md) (pedido em 2026-12-25, para o futuro; playlists baixadas ou do YouTube)
-- [Abrir o Launcher por voz](abrir-por-voz.md) (pedido em 2026-12-23; baixíssima prioridade)
+## Others
 
-## Integrar antes de criar
+- [Turn on with Bluetooth](turn-on-with-bluetooth.md) (2026-12-26; a Bluetooth controller powers on the PC, with an ESP32; perhaps a separate project; only noted, not to be done now)
+- [Projeto console PC Linux, completo](projeto-console-pc-linux-completo.md) (2026-12-26; adds to the one above the TV by CEC and the 8BitDo by its receiver)
+- [F9 · File manager](file-manager.md)
+- [F12 · Extra buttons](extra-buttons.md)
+- [F14 · System monitors](system-monitors.md)
+- [F15 · Service without a window](service-without-window.md) (a proposal, not a certainty)
+- [F18 · Redesign the Launcher's appearance](launcher-appearance.md) (requested on 2026-12-22)
+- [F19 · Packages for other systems](other-package-formats.md): RPM, AUR and others; the AppImage is done, in 1.3.0 (a possibility, requested on 2026-12-23)
+- [Settings inside the Launcher](settings-in-the-launcher.md) (requested on 2026-12-26; no other window)
+- [Side menu in the Launcher](side-menu.md) (requested on 2026-12-26, for the future; quick settings, like the Steam Deck's)
+- [Themes for the login and lock screens](lock-and-login-themes.md) (requested on 2026-12-26, for the future)
+- [Find launchers](find-launchers.md) (a feature that exists, with no place on the screen)
+- [Focus returns to the last screen](focus-returns-to-last-screen.md) (requested in beta.13; to be designed with the
+  developer)
+- [Always-visible window](always-visible-window.md) (requested on 2026-12-23)
+- [Shortcuts the open program does not see](shortcuts-hidden-from-program.md) (requested on 2026-12-24; shelved, to be tested later as experimental)
+- [Sound mixer](sound-mixer.md) (requested on 2026-12-27, for later; the volume of each program)
+- [Wayland](wayland.md) (requested on 2026-12-27, for the future; a lot of work, starts from one scale per screen)
+- [Music player](music-player.md) (requested on 2026-12-25, for the future; downloaded playlists or YouTube)
+- [Open the Launcher by voice](open-by-voice.md) (requested on 2026-12-23; very low priority)
 
-Pedido do desenvolvedor, 2026-12-19: para cada função, levantar primeiro o que o sistema ou outro projeto já faz e separar o
-que é só integração do que precisa mesmo ser criado. Bluetooth, Wi-Fi e monitores, por exemplo, já têm serviços que os
-gerenciam; ao launcher caberia a tela usável pelo controle.
+## Integrate before creating
 
-Candidatos para esse levantamento (lembrados pelo Claude, **nada verificado**):
+Developer's request, 2026-12-19: for each feature, first survey what the system or another project already does and
+separate what is only integration from what really needs to be created. Bluetooth, Wi-Fi and monitors, for example,
+already have services that manage them; the launcher's part would be the screen usable with the controller.
 
-| Assunto | O que já existe | Caberia ao launcher |
+Candidates for this survey (recalled by Claude, **nothing verified**):
+
+| Subject | What already exists | The launcher's part |
 |---|---|---|
-| Bluetooth (F2) | BlueZ, por D-Bus | Tela de busca, pareamento e conexão |
-| Wi-Fi (só citado como exemplo; confirmar se entra) | NetworkManager, por D-Bus | Tela de redes e senha |
-| Monitores (F1) | Configuração de telas do Cinnamon/Muffin, `xrandr`, `autorandr` | Tela de opções e volta automática |
-| Aplicativos (F4) | Gio e categorias dos `.desktop` | Navegação por categorias |
-| Energia (F6) | systemd-logind, por D-Bus | Menu e confirmação |
-| CEC (F8) | libCEC | Só a integração |
-| Login (F11) | Nada pronto encontrado | Serviço próprio |
+| Wi-Fi (only mentioned as an example; confirm whether it goes in) | NetworkManager, over D-Bus | Screen for networks and password |
+| Monitors (F1) | Cinnamon/Muffin display settings, `xrandr`, `autorandr` | Screen of options and automatic return |
+| Power (F6) | systemd-logind, over D-Bus | Menu and confirmation |
+| Login (F11) | Nothing ready-made found | Own service |
 
-O levantamento inclui **pesquisar na internet componentes que não estão instalados**, também para substituir o que já
-temos. Exemplo do desenvolvedor: o teclado virtual (F10) é rudimentar, e talvez exista um melhor; pesquisar antes de
-redesenhar o nosso. O resultado é um **plano de levantamento** próprio, com uma recomendação por item (usar, adaptar ou
-criar), apresentado ao desenvolvedor antes de qualquer código.
+The survey includes **searching the internet for components that are not installed**, also to replace what we already
+have. The developer's example: the virtual keyboard (F10) is rudimentary, and there may be a better one; search before
+redesigning ours. The result is a **survey plan** of its own, with a recommendation per item (use, adapt or create),
+presented to the developer before any code.
 
-Conferir em cada um: licença, manutenção, presença no Mint 22.2 e dependência nova no pacote.
+Check for each: license, maintenance, presence in Mint 22.2 and any new dependency of the package.

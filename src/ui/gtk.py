@@ -14,4 +14,12 @@ try:                                    # o menu do Cinnamon: só existe onde el
 except (ImportError, ValueError):
     CMenu = None
 
-__all__ = ["CMenu", "Gdk", "GdkPixbuf", "Gio", "GLib", "GObject", "Gtk", "Pango", "PangoCairo"]
+
+def load_lightdm():
+    """A biblioteca do LightDM: só a tela de login a usa, e só onde ela está instalada (senão, ValueError)."""
+    gi.require_version("LightDM", "1")
+    from gi.repository import LightDM
+    return LightDM
+
+
+__all__ = ["CMenu", "Gdk", "GdkPixbuf", "Gio", "GLib", "GObject", "Gtk", "Pango", "PangoCairo", "load_lightdm"]

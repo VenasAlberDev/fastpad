@@ -138,10 +138,15 @@ def bootstrap() -> Path:
     home = Path(tmp.name)
     runtime = home / "run"
     runtime.mkdir(mode=0o700)
+    import setup_support
     os.environ.update(
+        FASTPAD_SYSTEM_ROOT=str(setup_support.prepared_system(home / "system")),     # nada falta, seja qual for a máquina
         DISPLAY=display, HOME=str(home), XDG_RUNTIME_DIR=str(runtime),
         XDG_CONFIG_HOME=str(home / ".config"),
+        DBUS_SESSION_BUS_ADDRESS=f"unix:path={runtime}/no-session-bus",      # nem o Cinnamon real (telas, brilho)
+        PULSE_SERVER=f"unix:{runtime}/no-sound",      # nem o volume real
         FASTPAD_LOCAL_DEFAULTS="",        # nem os padrões pessoais de quem desenvolve
+        FASTPAD_NO_POWER="1",             # nenhum teste suspende nem desliga o computador
         FASTPAD_NO_EVDEV_CAPTURE="1",     # a captura de teclas por evdev nunca lê /dev/input real em teste
     )
     os.environ.pop("WAYLAND_DISPLAY", None)

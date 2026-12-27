@@ -31,6 +31,31 @@ def known_devices_file() -> Path:
     return config_dir() / "known_devices.json"
 
 
+def scripts_dir() -> Path:
+    """Onde ficam os scripts das regras de monitores gravadas só com o nome; os outros rodam de onde estão."""
+    return config_dir() / "scripts"
+
+
+def module_dir(name: str) -> Path:
+    """Os dados de um módulo de `src/modules/`, separados do resto."""
+    return config_dir() / "modules" / name
+
+
+def display_scales_file() -> Path:
+    """A última escala de cada monitor, para quando ele voltar a ser ligado (`system/displays/scales.py`)."""
+    return log_dir() / "display-scales.json"
+
+
+def display_extend_scales_file() -> Path:
+    """A escala que a pessoa quis para cada monitor em Estender, com uma escala por tela."""
+    return log_dir() / "display-extend-scales.json"
+
+
+def display_modes_file() -> Path:
+    """A última resolução que cada monitor teve por conta própria, para quando ele sair do modo duplicado."""
+    return log_dir() / "display-modes.json"
+
+
 def log_dir() -> Path:
     return Path.home() / ".local" / "state" / "fastpad"
 
@@ -52,6 +77,16 @@ def config_window_lock_path() -> Path:
     return runtime_dir() / "fastpad-config-window.lock"
 
 
+def lock_screen_lock_path() -> Path:
+    """Lock da tela de bloqueio: duas escreveriam a senha em dobro."""
+    return runtime_dir() / "fastpad-lock-screen.lock"
+
+
+def lock_screen_shown_path() -> Path:
+    """Travado enquanto a tela de bloqueio está à vista: o controle é dela."""
+    return runtime_dir() / "fastpad-lock-screen-shown.lock"
+
+
 def mouse_state_path() -> Path:
     """Estado do modo mouse, escrito pelo serviço (`system/mouse_mode.py`)."""
     return runtime_dir() / "fastpad-mouse-state"
@@ -60,6 +95,41 @@ def mouse_state_path() -> Path:
 def mouse_request_path() -> Path:
     """Pedido de ligar ou desligar o modo mouse, escrito pelo Launcher."""
     return runtime_dir() / "fastpad-mouse-request"
+
+
+def display_automation_path() -> Path:
+    """O que as regras dos monitores já trataram nesta sessão, e como os scripts terminaram."""
+    return runtime_dir() / "fastpad-display-automation"
+
+
+def tv_automation_path() -> Path:
+    """Se a TV conectada já foi preparada nesta sessão: reiniciar o serviço não troca a entrada de novo."""
+    return runtime_dir() / "fastpad-tv-automation"
+
+
+def tv_view_path() -> Path:
+    """O que o serviço sabe da TV agora, para as janelas (`system/displays/tv_automation.py`)."""
+    return runtime_dir() / "fastpad-tv-view"
+
+
+def old_tv_script_lock() -> Path:
+    """Trava do `hdmi-tv-watch`, o script que fazia o papel do FastPad com a TV. Nunca travada daqui."""
+    return runtime_dir() / "hdmi-tv-watch.lock"
+
+
+def display_trial_path() -> Path:
+    """Trava de uma troca de telas em prova, que pode não ser mantida (`system/displays/guard.py`)."""
+    return runtime_dir() / "fastpad-display-trial.lock"
+
+
+def display_waiting_path() -> Path:
+    """Trava de telas provisórias, acesas enquanto a TV não mostra o computador (`system/displays/tv_screens.py`)."""
+    return runtime_dir() / "fastpad-display-waiting.lock"
+
+
+def script_lock_path(name: str) -> Path:
+    """Trava de um script do usuário em execução."""
+    return runtime_dir() / f"fastpad-script-{name}.lock"
 
 
 def local_defaults_file() -> Path | None:

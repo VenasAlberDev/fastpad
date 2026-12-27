@@ -1,0 +1,7 @@
+# As dependências do AppImage e o que o monta; usado pelo tools/build-appimage.sh.
+FROM docker.io/library/ubuntu:22.04
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+    python3 python3-gi python3-gi-cairo python3-cairo python3-evdev python3-pyudev python3-six python3-dbus \
+    gir1.2-gtk-3.0 libxtst6 librsvg2-common adwaita-icon-theme hicolor-icon-theme gsettings-desktop-schemas shared-mime-info \
+    libcanberra0 libcanberra-pulse gir1.2-cmenu-3.0 libxcb-res0 \
+    xdotool wmctrl x11-utils zsync file desktop-file-utils

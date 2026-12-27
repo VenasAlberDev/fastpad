@@ -47,6 +47,8 @@ class Take(NamedTuple):
     note_cuts: tuple = ()       # em ms, onde cada nota começa e a última acaba: tocadas na ordem inversa, com eco
     two_notes: tuple = ()       # em ms, (começo, fim) da primeira batida e da segunda, na ordem em que tocam
     gap_ms: int = 0             # entre o começo de uma batida e o da outra, com `two_notes`
+    release_ms: int = 0         # saída gradual (no máximo um terço do som), antes de inverter
+    glide: tuple = ()           # semitons, (no começo, no fim): o tom muda aos poucos, no lugar de `semitones`
 
     @property
     def path(self) -> str:
@@ -78,6 +80,10 @@ class Take(NamedTuple):
         if self.two_notes:
             first, second = self.two_notes
             said.append(f"two notes, {first[0]}-{first[1]} ms and {second[0]}-{second[1]} ms, {self.gap_ms} ms apart")
+        if self.release_ms:
+            said.append(f"up to {self.release_ms} ms fade out")
+        if self.glide:
+            said.append(f"pitch gliding from {self.glide[0]:+} to {self.glide[1]:+} semitones")
         return ", ".join(said)
 
 
@@ -88,11 +94,15 @@ LEVELS = {
     "select": -25, "back": -25, "switch_on": -22, "switch_off": -20, "check_on": -21, "check_off": -21,
     "window_open": -24, "window_close": -24, "app_open": -22, "app_close": -22, "launcher_open": -22,
     "launcher_close": -22, "error": -24, "item_up": -30, "item_down": -30, "item_side": -30,
-    "mouse_on": -28, "mouse_off": -28, "press": -31,
+    "mouse_on": -28, "mouse_off": -28, "press": -31, "erase": -27, "reveal_on": -27, "reveal_off": -27, "page": -33,
+    "shift_on": -35, "shift_lock": -35, "shift_off": -35,
 }
 # Escolhidos de ouvido pelo desenvolvedor (2026-12-24). `navigate_*` é o andar entre os aplicativos do Launcher; `item_*`, o dos
 # demais itens; `mouse_off` são as três notas de `mouse_on`, descendo. As Configurações abrem e fecham como o Launcher.
 # O original dos switches são duas batidas: ligar fica com a segunda, mais aguda, e desligar com a primeira, que desce. O de `tab` também: fica só a primeira, que sobe. O original de `press` tem duas batidas: o corte deixa só a primeira.
+# As teclas especiais do login e do bloqueio são de 2026-12-27: `erase` é o `click` ao contrário, com o tom caindo; mostrar a senha e o
+# Shift têm uma amostra cada, mais grave ao desligar e, no Shift travado, mais aguda.
+# `page` e `shift_*` são mais baixos que o clique de propósito: iguais na medida, soaram muito altos, por serem agudos e longos.
 # Abrir e fechar um programa são as mesmas duas notas, em ordem trocada: fechar desce, abrir sobe.
 TAKES = {
     "navigate_up": Take("M:HOVER_SHORT", semitones=-2),
@@ -120,6 +130,13 @@ TAKES = {
     "mouse_on": Take("K:confirmation_001"),
     "mouse_off": Take("K:confirmation_001", note_cuts=(0, 60, 137, 215)),
     "press": Take("S:CLICK", cut_ms=32),
+    "erase": Take("T:LETTER_SHORT", backwards=True, attack_ms=1, release_ms=60, glide=(8, -18)),
+    "reveal_on": Take("K:glass_001", cut_ms=200, attack_ms=1, release_ms=60),
+    "reveal_off": Take("K:glass_001", semitones=-5, cut_ms=200, attack_ms=1, release_ms=60),
+    "page": Take("M:HOVER_SHORT_TWO", attack_ms=1, release_ms=60),
+    "shift_on": Take("K:switch_007", attack_ms=1, release_ms=60),
+    "shift_lock": Take("K:switch_007", semitones=4, attack_ms=1, release_ms=60),
+    "shift_off": Take("K:switch_007", semitones=-5, attack_ms=1, release_ms=60),
 }
 
 
@@ -168,6 +185,14 @@ def shift(sound, semitones):
     return np.stack([np.interp(moments, np.arange(len(sound)), sound[:, side]) for side in (0, 1)], 1)
 
 
+def glide(sound, first, last):
+    """O tom vai de `first` a `last` semitons, aos poucos."""
+    import numpy as np
+    moments = np.cumsum(2 ** (np.linspace(first, last, 4 * len(sound)) / 12))
+    moments = moments[moments < len(sound) - 1]
+    return np.stack([np.interp(moments, np.arange(len(sound)), sound[:, side]) for side in (0, 1)], 1)
+
+
 def join_notes(sound, take):
     """As duas batidas de `two_notes`, com a mesma força; a segunda morre aos poucos."""
     import numpy as np
@@ -198,10 +223,16 @@ def build(packs, event, take):
     sound = sound[RATE * take.start_ms // 1000:]
     if take.cut_ms:
         sound = sound[:RATE * take.cut_ms // 1000]
+    if take.release_ms:
+        end = min(len(sound) // 3, RATE * take.release_ms // 1000)
+        sound = sound.copy()
+        sound[-end:] *= (np.cos(np.linspace(0, np.pi, end)) / 2 + .5)[:, None]
     if take.backwards:
         sound = sound[::-1]
     if take.two_notes:
         sound = join_notes(sound, take)
+    elif take.glide:
+        sound = glide(sound, *take.glide)
     elif take.semitones:
         sound = shift(sound, take.semitones)
     if take.soften_hz:
@@ -212,7 +243,8 @@ def build(packs, event, take):
         rise = RATE * take.attack_ms // 1000
         sound = sound.copy()
         sound[:rise] *= np.sin(np.linspace(0, np.pi / 2, rise))[:, None] ** 2
-    fade = min(len(sound) // 4, int(RATE * .008))
+    # O que tem saída própria, ou acaba no ponto mais alto por estar invertido, só perde o estalo.
+    fade = min(len(sound) // 4, int(RATE * (.001 if take.release_ms else .008)))
     sound = sound.copy()
     sound[-fade:] *= np.linspace(1, 0, fade)[:, None]
     headroom = -3 - 20 * np.log10(abs(sound).max())

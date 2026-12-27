@@ -3,7 +3,9 @@
 
 A cada 2 s mede quanto os outros programas usam e refaz o limite, imposto pelo systemd a todos os processos do comando.
 Cada limite vai também para o arquivo de `LIMITS_VARIABLE`, por onde o tools/run-tests.py sabe quando faltou CPU.
-Uso: python3 tools/run-limited.py python3 tools/run-tests.py -j 4
+Com a máquina ocupada, espera: continua medindo e começa sozinho quando houver folga.
+Uso: python3 tools/run-limited.py [--wait MINUTOS] python3 tools/run-tests.py -j 4
+     --wait: quanto esperar pela folga (padrão: 60; com 0, desiste na primeira medida). Sem folga no prazo, sai com 75.
 """
 from __future__ import annotations
 
@@ -18,6 +20,9 @@ RESERVE = 10            # % da máquina que fica sempre livre
 MINIMUM_TO_START = 12   # % da máquina: com menos, os testes que medem tempo falhariam à toa
 FLOOR = 2               # % da máquina: o limite nunca é zero, para o comando poder terminar
 INTERVAL = 2.0
+WAIT_MINUTES = 60.0
+STEADY = 3              # medidas seguidas com folga para começar depois de esperar: uma só pode ser um respiro
+REPORT_EVERY = 60.0     # s entre os avisos de que ainda está esperando
 LIMITS_VARIABLE = "FASTPAD_CPU_LIMITS"     # arquivo com uma linha por medida: "<time.monotonic()> <% permitido>"
 
 
@@ -59,13 +64,42 @@ def note_limit(limits: Path, allowed: float) -> None:
         notes.write(f"{time.monotonic():.3f} {allowed:.1f}\n")
 
 
+def wait_for_room(minutes: float) -> float | None:
+    """% permitido quando houver folga, ou None se ela não vier no prazo."""
+    start = reported = time.monotonic()
+    allowed = allowance(measure_free())
+    if allowed >= MINIMUM_TO_START:
+        return allowed
+    if minutes > 0:
+        print(f"CPU ocupada: sobrariam {allowed:.0f}% para o comando. Esperando folga por até {minutes:g} min.",
+              file=sys.stderr, flush=True)
+    steady = 0
+    while (now := time.monotonic()) - start < minutes * 60:
+        if now - reported >= REPORT_EVERY:
+            reported = now
+            print(f"Ainda esperando, há {(now - start) / 60:.0f} min: sobrariam {allowed:.0f}%.", file=sys.stderr, flush=True)
+        allowed = allowance(measure_free())
+        steady = steady + 1 if allowed >= MINIMUM_TO_START else 0
+        if steady == STEADY:
+            print(f"Folga de {allowed:.0f}% depois de {time.monotonic() - start:.0f} s. Começando.", file=sys.stderr, flush=True)
+            return allowed
+    print(f"CPU ocupada: sobrariam {allowed:.0f}% para o comando. Nada foi executado.", file=sys.stderr)
+    return None
+
+
 def main(command: list[str]) -> int:
+    minutes = WAIT_MINUTES
+    if command[:1] == ["--wait"]:
+        try:
+            minutes = float(command[1])
+        except (IndexError, ValueError):
+            command = []
+        command = command[2:]
     if not command:
         print(__doc__)
         return 2
-    allowed = allowance(measure_free())
-    if allowed < MINIMUM_TO_START:
-        print(f"CPU ocupada: sobrariam {allowed:.0f}% para o comando. Nada foi executado.", file=sys.stderr)
+    allowed = wait_for_room(minutes)
+    if allowed is None:
         return 75
     with tempfile.TemporaryDirectory(prefix="fastpad-cpu-") as folder:
         return run(command, allowed, Path(folder) / "limits")

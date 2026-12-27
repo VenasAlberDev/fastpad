@@ -1,100 +1,103 @@
 # FastPad
 
-[English](README.en.md)
+When a controller is connected, it opens a screen to choose and start applications (Steam, Heroic, an emulator…) using only
+the gamepad, or keyboard and mouse. Written in Python and GTK 3 for Linux on X11.
 
-Ao conectar um controle, abre uma tela para escolher e abrir aplicativos (Steam, Heroic, um emulador…) usando só o
-gamepad, ou teclado e mouse. Feito em Python e GTK 3 para Linux com X11.
+## Before you use it: conditions and purpose
 
-## Antes de usar: condições e propósito
+- **Purpose:** this program was made for the developer's **personal use** and is published in case it helps someone else.
+  There is no promise of support or of compatibility beyond the environment below.
+- **Where it was tested:** only on the developer's computer, with **Linux Mint 22.2, Cinnamon 6.4 and X11**, Python 3.12 and
+  GTK 3, mostly with an 8BitDo controller (through its USB receiver), a DualShock 4 (over Bluetooth) and a laptop keyboard.
+  Other distributions, other desktop environments, Wayland and other controllers **have not been tested**: they may partly
+  work or not work at all.
+- **How it was developed:** the code was largely written with an AI programming assistant (Claude Code), under the direction
+  of the developer, who decided what to build, tested each version in real use and decided what went in. Thousands of
+  automated checks run for every version, with the windows opened on a virtual display (Xvfb), isolated from the system; use
+  on Cinnamon and with a physical controller is checked by the developer.
 
-- **Propósito:** é um programa feito para o **uso pessoal** do desenvolvedor, publicado caso seja útil a mais alguém. Não há
-  garantia de suporte nem de compatibilidade além do ambiente abaixo.
-- **Onde foi testado:** só no computador do desenvolvedor, com **Linux Mint 22.2, Cinnamon 6.4 e X11**, Python 3.12 e GTK 3,
-  usando sobretudo um controle 8BitDo (pelo receptor USB), um DualShock 4 (por Bluetooth) e o teclado de um notebook. Outras
-  distribuições, outros ambientes de desktop, Wayland e outros controles **não foram testados**: podem funcionar em parte ou
-  não funcionar.
-- **Como foi desenvolvido:** o código foi escrito em grande parte com um assistente de programação por IA (Claude Code), sob a
-  direção do desenvolvedor, que definiu o que fazer, testou cada versão no uso real e decidiu o que entrava. Cerca de duas mil
-  verificações automáticas rodam a cada versão, com as telas abertas num servidor gráfico virtual (Xvfb), isolado do sistema;
-  o uso no Cinnamon e com o controle físico é conferido pelo desenvolvedor.
+## What it does
 
-## O que faz
+- **Application picker:** starts an application, brings an already open one to the front and closes it (including what it
+  started, such as a game opened by a launcher).
+- **Tabs in the picker:** the quick menu, with categories you create; all the installed applications; the open windows, to go to
+  one, close it or place it; and the system usage (CPU, GPU, memory,
+  disk and network), with what each open program uses and the option to close it.
+- **Open on connect:** when a controller is connected, shows the picker or starts an application right away, for any
+  controller or only for chosen ones.
+- **Global shortcut:** HOME + SELECT + START on the controller (can be changed) and a keyboard key or combination.
+- **Per-application shortcut:** keys or buttons of its own to open each application from anywhere.
+- **Remapping** of buttons, per controller, and of keys.
+- **Known controllers:** the list updates on connect and disconnect and remembers absent controllers.
+- **Bluetooth:** turns the adapter on, scans, pairs, connects, disconnects and forgets controllers, headsets and other
+  peripherals without using the mouse, with battery readings.
+- **Mouse mode:** the controller moves the pointer, clicks and scrolls in any program, and each button's function can be chosen.
+- **Monitors:** screen mode, main monitor, resolution, refresh rate and scale; a change that is not confirmed is undone by
+  itself. With `autorandr`, each set of monitors comes back as you left it. A script can run when a monitor is connected.
+- **Settings** that can be navigated with the controller itself, with an on-screen keyboard and hints that follow the input
+  mode.
+- Short navigation **sounds**, with volume and an option to turn them off.
+- English and Portuguese, following the system language or the one chosen in the settings.
 
-- **Seletor de aplicativos:** abre um aplicativo, traz para a frente o que já está aberto e fecha (inclusive o que ele abriu,
-  como um jogo aberto por um launcher).
-- **Abas no seletor:** o menu rápido, com categorias criadas por você; todos os aplicativos instalados; e as janelas abertas, para ir a
-  uma, fechá-la ou posicioná-la.
-- **Abertura ao conectar:** ao conectar um controle, mostra o seletor ou já inicia um aplicativo, para qualquer controle ou só
-  para os escolhidos.
-- **Atalho global:** HOME + SELECT + START no controle (pode ser trocado) e uma tecla ou combinação do teclado.
-- **Atalho por aplicativo:** teclas ou botões próprios para abrir cada aplicativo de qualquer lugar.
-- **Remapeamento** dos botões, por controle, e das teclas.
-- **Controles conhecidos:** a lista se atualiza ao conectar e desconectar e lembra os controles ausentes.
-- **Bluetooth:** liga o adaptador, busca, pareia, conecta, desconecta e esquece controles, fones e outros periféricos sem
-  usar o mouse, com leitura de bateria.
-- **Modo mouse:** o controle move o ponteiro, clica e rola em qualquer programa, com a função de cada botão à escolha.
-- **Configurações** navegáveis pelo próprio controle, com teclado na tela e legendas que acompanham o modo de entrada.
-- **Sons** curtos na navegação, com volume e opção de desligar.
-- Português e inglês, conforme o idioma do sistema ou o escolhido nas configurações.
+## Requirements
 
-## Requisitos
+Linux with an X11 graphical session, Python 3.10 or newer, GTK 3, `python3-gi`, `python3-evdev`, `python3-pyudev`,
+`python3-cairo`, `python3-gi-cairo`, `python3-dbus`, `libxtst6`, systemd and udev (`bluez` to manage Bluetooth devices and `libcanberra` for the sounds). On systems
+with APT, the installer takes care of the dependencies.
 
-Linux com sessão gráfica X11, Python 3.10 ou mais novo, GTK 3, `python3-gi`, `python3-evdev`, `python3-pyudev`,
-`python3-cairo`, `python3-gi-cairo`, `python3-dbus`, `libxtst6`, systemd e udev (`bluez` para gerenciar dispositivos Bluetooth e `libcanberra` para os sons). Em
-sistemas com APT, o instalador resolve as dependências.
+## Install and update
 
-## Instalar e atualizar
-
-Na pasta do código-fonte, como usuário comum:
+In the source folder, as a regular user:
 
 ```bash
 ./install.sh
 ```
 
-Com APT, monta e instala um pacote `.deb` (pede a senha pelo `sudo`); sem APT, instala em `/usr/local`. Para atualizar, rode o
-mesmo comando na versão nova. Se a versão instalada for igual ou mais nova, o instalador pergunta antes (`--yes` não
-pergunta). O serviço começa na hora, ou no próximo login. Detalhes da instalação: `~/.local/state/fastpad/install.log`.
+With APT, it builds and installs a `.deb` package (asking for your password through `sudo`); without APT, it installs into
+`/usr/local`. To update, run the same command in the new version. If the installed version is the same or newer, the installer
+asks first (`--yes` does not ask). The service starts right away, or at the next login. Installation details:
+`~/.local/state/fastpad/install.log`.
 
-**Atenção:** para o atalho global funcionar com qualquer janela em foco, o pacote instala uma regra do udev que dá à sua sessão
-acesso de leitura aos teclados. Com isso, qualquer programa da sua sessão pode ler o que você digita.
+**Note:** for the global shortcut to work whatever window has focus, the package installs a udev rule that gives your session
+read access to keyboards. As a consequence, any program in your session can read what you type.
 
-## Usar
+## Use
 
-Conecte o controle ou aperte o atalho global. Escolha com o direcional ou o analógico, A abre, B fecha a tela, X fecha o
-aplicativo escolhido, Y edita, SELECT abre as configurações (no teclado: setas, Enter, Esc, X, Y e S). As configurações também
-estão no menu do sistema ("FastPad - Configurações").
+Connect the controller or press the global shortcut. Choose with the D-pad or the stick; A opens, B closes the screen, X closes
+the chosen application, Y edits it, SELECT opens the settings (on the keyboard: arrows, Enter, Esc, X, Y and S). FastPad
+in the system menu opens this same screen.
 
-- Como fazer cada tarefa: [docs/user/guia-de-uso.md](docs/user/guia-de-uso.md)
-- Cada tela, opção e arquivo: [docs/user/referencia.md](docs/user/referencia.md)
+- How to do each task: [docs/user/user-guide.md](docs/user/user-guide.md)
+- Each screen, option and file: [docs/user/reference.md](docs/user/reference.md)
 
-Algo não funciona? `fastpad-monitor --check` confere dependências, controles e configuração; os logs ficam em
+Something does not work? `fastpad-monitor --check` checks dependencies, controllers and configuration; logs are in
 `~/.local/state/fastpad/`.
 
-## Desinstalar
+## Uninstall
 
 ```bash
 ./uninstall.sh
 ```
 
-Remove o pacote ou a instalação em `/usr/local`. A configuração (`~/.config/fastpad/`) e os logs
-(`~/.local/state/fastpad/`) **são mantidos**; para apagá-los, remova essas pastas à mão.
+Removes the package or the `/usr/local` installation. The configuration (`~/.config/fastpad/`) and the logs
+(`~/.local/state/fastpad/`) **are kept**; to delete them, remove those folders by hand.
 
-## Desenvolvimento
+## Development
 
-A documentação para quem mexe no código começa em [docs/README.md](docs/README.md); as regras para contribuir, em
-[CONTRIBUTING.md](CONTRIBUTING.md). O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md).
+Documentation for working on the code starts at [docs/README.md](docs/README.md); the rules for contributing are in
+[CONTRIBUTING.md](CONTRIBUTING.md). What changed in each version is in the [CHANGELOG.md](CHANGELOG.md).
 
-## Licença
+## License
 
-[GPL-3.0-only](LICENSE): você pode usar, estudar, modificar e redistribuir, sob os termos da GNU General Public License,
-versão 3. Sem garantia.
+[GPL-3.0-only](LICENSE): you may use, study, modify and redistribute it under the terms of the GNU General Public License,
+version 3. No warranty.
 
-## Créditos
+## Credits
 
-Os sons da interface do FastPad foram feitos a partir do trabalho de dois autores, com modificações:
+FastPad's interface sounds were made from the work of two authors, with changes:
 
-- **Noah Kühne**, *Menu Sounds V2*, sob a licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- **Kenney** ([kenney.nl](https://kenney.nl)), *Interface Sounds*, sob a
+- **Noah Kühne**, *Menu Sounds V2*, under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
+- **Kenney** ([kenney.nl](https://kenney.nl)), *Interface Sounds*, under
   [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-A origem de cada som e o que mudou nele estão em [CREDITS.md](src/resources/sounds/CREDITS.md).
+The origin of each sound and what changed in it are in [CREDITS.md](src/resources/sounds/CREDITS.md).

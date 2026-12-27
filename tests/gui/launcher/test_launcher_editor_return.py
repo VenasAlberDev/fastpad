@@ -77,8 +77,8 @@ class VoltaDoEditor(unittest.TestCase):
 
     def test_app_em_execucao_continua_flutuando_sem_cair(self):
         RUNNING.add("Dois")
-        gui_support.pump(1800)                    # o monitor de execução percebe e o cartão sobe
-        self.assertLess(self.height(1), -4)
+        self.assertTrue(gui_support.pump_until(lambda: self.height(1) < -4, 8000),
+                        "o monitor de execução percebe e o cartão sobe")
         samples = self.close_editor()
         seconds = [second for _first, second in samples]
         self.assertLessEqual(max(seconds), -4, f"caiu até a base: {max(seconds)}")

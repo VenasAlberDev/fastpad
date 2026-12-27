@@ -381,7 +381,7 @@ class PickerMixin:
         for index, button in enumerate(self.app_buttons):
             button.set_selected(index == self.selection and self.focus_target == "apps")
         for target, corner in (("settings", self.settings_button), ("bluetooth", self.bluetooth_button),
-                               ("mouse", self.mouse_button)):
+                               ("mouse", self.mouse_button), ("power", self.power_button)):
             if corner is not None:
                 context = corner.get_style_context()
                 (context.add_class if self.focus_target == target else context.remove_class)("focused")
@@ -398,8 +398,8 @@ class PickerMixin:
             if self.mode == "picker":
                 self.choose_app(self.selection)
         else:
-            {"settings": self.settings_button, "bluetooth": self.bluetooth_button, "mouse": self.mouse_button}[
-                self.focus_target].confirm()
+            {"settings": self.settings_button, "bluetooth": self.bluetooth_button, "mouse": self.mouse_button,
+             "power": self.power_button}[self.focus_target].confirm()
         return GLib.SOURCE_REMOVE
 
     def choose_app(self, index, *_args):
@@ -487,7 +487,8 @@ class PickerMixin:
                 self.app_request = None
             if self.closed:
                 return GLib.SOURCE_REMOVE
-            if found and not request.cancelled:         # já na frente, mesmo que a pessoa tenha trocado de tela no fim
+            # Já na frente, mesmo que a pessoa tenha trocado de tela no fim; ou ainda abrindo (None), e a janela vem sozinha.
+            if (found or found is None) and not request.cancelled:
                 PLAYER.play("app_open")
                 self.leave_mouse_mode()
                 self.close(to="app")

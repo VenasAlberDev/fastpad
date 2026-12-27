@@ -5,7 +5,8 @@ preservadas. Formato 12 (1.0): sem as migrações de antes da 1.0; um arquivo an
 tem em comum, e o store guarda uma cópia dele antes da primeira gravação. Formato 13: cada aplicativo ganha
 `shortcut_keys` e `shortcut_buttons`; o que vem do 12 começa sem atalhos próprios. Formato 14: `language`, o idioma
 das telas ("system", "pt_BR" ou "en"); o que vem do 13 começa em "system", o idioma do sistema. Formato 16: o HOME pode ter
-função no modo mouse; os mapas que vêm do 15 recebem a inicial, o clique do meio.
+função no modo mouse; os mapas que vêm do 15 recebem a inicial, o clique do meio. Formato 17: o A começa como
+Enter no modo mouse; os mapas que vêm do 16 em que ele não tem função recebem o Enter.
 """
 from __future__ import annotations
 
@@ -18,8 +19,9 @@ from input.gamepad import normalize_pad_combo
 from input.keyboard import (
     DEFAULT_KEYBOARD_MAPPING, normalize_combo, normalize_keyboard_mapping,
 )
+from system.displays.automation_rules import rules_from_json, rules_to_json
 
-CONFIG_VERSION = 16
+CONFIG_VERSION = 17
 LANGUAGES = ("system", "pt_BR", "en")        # "system": o idioma do sistema (LANGUAGE, LANG...)
 OBSOLETE_KEYS = ("launcher_hotkey_codes",)      # lista extra de teclas, só do monitor
 MAX_KEY_CODE = 0x2ff
@@ -106,10 +108,12 @@ def normalize(raw: dict) -> dict:
         if isinstance(data.get("mouse_profiles"), dict):
             data["mouse_profiles"] = {device_id: mouse.with_new_defaults(actions)
                                       for device_id, actions in data["mouse_profiles"].items()}
-    if version < 16:
-        data["mouse_actions"] = mouse.with_home(data.get("mouse_actions"))
-        if isinstance(data.get("mouse_profiles"), dict):
-            data["mouse_profiles"] = {device_id: mouse.with_home(actions) for device_id, actions in data["mouse_profiles"].items()}
+    for since, code in ((16, mouse.HOME), (17, mouse.A)):       # botões que ganharam função inicial
+        if version < since:
+            data["mouse_actions"] = mouse.with_default(data.get("mouse_actions"), code)
+            if isinstance(data.get("mouse_profiles"), dict):
+                data["mouse_profiles"] = {device_id: mouse.with_default(actions, code)
+                                          for device_id, actions in data["mouse_profiles"].items()}
     data["mouse_actions"] = mouse.actions_to_json(mouse.actions_from_json(data.get("mouse_actions")))
     profiles = data.get("mouse_profiles")
     data["mouse_profiles"] = {
@@ -118,9 +122,15 @@ def normalize(raw: dict) -> dict:
         if isinstance(device_id, str) and device_id.strip() and isinstance(actions, dict)
     }
     data["mouse_rules"] = mouse.rules_to_json(mouse.rules_from_json(data.get("mouse_rules")))
+    # Regras dos monitores (1.2.0): chave nova; a ausência é não ter regras.
+    data["display_rules"] = rules_to_json(rules_from_json(data.get("display_rules")))
     # Sons: como no modo mouse, chaves novas com padrão, sem migração.
     data["sounds_enabled"] = bool(data.get("sounds_enabled", True))
     data["sounds_volume"] = sounds.normalize_volume(data.get("sounds_volume"))
+    # Telas de login e bloqueio: também só chaves novas. O fundo vazio é o do FastPad.
+    data["lock_screen"] = data.get("lock_screen") is True
+    background = data.get("login_background")
+    data["login_background"] = background if isinstance(background, str) else ""
     data["config_version"] = max(version, CONFIG_VERSION)
     return data
 

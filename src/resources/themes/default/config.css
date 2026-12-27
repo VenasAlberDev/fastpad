@@ -138,6 +138,10 @@ popover.app-dropdown-popover, popover.app-dropdown-popover > contents {
     background-color: @app_panel_background; color: @app_text_control;
     border: 1px solid @app_control_border; border-radius: 8px;
 }
+popover.info-popover, popover.info-popover > contents {
+    background-color: @app_panel_background; color: @app_text_control;
+    border: 1px solid @app_control_border; border-radius: 8px; padding: 10px 12px;
+}
 /* Item do menu: o foco é forte como o da linha de tabela. */
 .dropdown-option {
     border: 1px solid @app_list_border; min-height: 38px; padding: 6px 10px;
@@ -146,23 +150,26 @@ button.dropdown-option:hover, button.dropdown-option:focus { background-color: @
 
 /* === Tipo: opção de marcar =============================================================================== */
 
-checkbutton {
+checkbutton, radiobutton {
     color: @app_text; background-color: @app_panel_background;
     border: 2px solid @app_section_border; border-radius: 8px;
     min-height: 44px; padding: 7px 10px; margin: 0; font-size: 14px;
 }
-checkbutton:hover, checkbutton:focus {
+checkbutton:hover, checkbutton:focus, radiobutton:hover, radiobutton:focus {
     color: @app_text_strong; background-color: #263b55; border-color: @app_focus_border;
 }
 /* O texto é um rótulo com cor própria: sem dizer `label`, só a moldura mudaria. */
-checkbutton:disabled { background-color: @app_section_background; border-color: @app_row_inactive; }
-checkbutton:disabled label { color: @app_text_disabled; }
+checkbutton:disabled, radiobutton:disabled { background-color: @app_section_background; border-color: @app_row_inactive; }
+checkbutton:disabled label, radiobutton:disabled label { color: @app_text_disabled; }
 /* `check` é a caixa das opções e das tabelas. O tema do sistema a desenha inteira (branca, quando desmarcada) por cima do
    nosso fundo: sem a imagem, aparece o nosso. Marcada, a imagem fica, porque é ela que traz o sinal. */
 check { background-color: #263241; background-image: none; border: 1px solid @app_text_disabled; min-width: 17px; min-height: 17px; }
 check:not(:checked) { -gtk-icon-source: none; }
 check:checked { background-color: #2563eb; border-color: @app_focus_border; }
 check:disabled { background-color: @app_section_background; border-color: @app_section_border; }
+radio { background-color: #263241; background-image: none; border: 1px solid @app_text_disabled; border-radius: 50%; min-width: 17px; min-height: 17px; }
+radio:not(:checked) { -gtk-icon-source: none; }
+radio:checked { background-color: #2563eb; border-color: @app_focus_border; }
 
 /* === Tipo: tabela ======================================================================================== */
 

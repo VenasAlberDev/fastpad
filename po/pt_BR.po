@@ -36,12 +36,30 @@ msgid "opens the Bluetooth devices window directly"
 msgstr "abre direto a janela de dispositivos Bluetooth"
 
 #: src/config_main.py
+msgid "opens the Prepare the system window directly"
+msgstr "abre direto a janela Preparar o sistema"
+
+#: src/config_main.py
 msgid "initial input mode of the hints (inherited from the Launcher that opened this window)"
 msgstr "modo de entrada inicial das legendas (herdado do Launcher que abriu esta janela)"
 
 #: src/config_main.py
 msgid "logs detailed focus, navigation and closing events"
 msgstr "registra eventos detalhados de foco, navegação e fechamento"
+
+#: src/config_main.py
+#, python-brace-format
+msgid "installs from the terminal what is missing in the system, comma-separated: {items}"
+msgstr "instala pelo terminal o que falta no sistema, separado por vírgulas: {items}"
+
+#: src/config_main.py
+msgid "removes the keyboard permission and the Bluetooth service installed by --prepare, or only the given items"
+msgstr "remove a permissão do teclado e o serviço Bluetooth instalados por --prepare, ou só os itens dados"
+
+#: src/config_main.py
+#, python-brace-format
+msgid "--prepare accepts: {items}"
+msgstr "--prepare aceita: {items}"
 
 #: src/diagnostics.py
 msgid "FastPad - startup diagnostics"
@@ -77,12 +95,12 @@ msgid "[WARNING] DISPLAY and WAYLAND_DISPLAY are not set. The interface will not
 msgstr "[AVISO] DISPLAY e WAYLAND_DISPLAY não estão definidos. A interface não poderá abrir nesta sessão."
 
 #: src/diagnostics.py
-msgid "[OK] python3-dbus available (Bluetooth window)."
-msgstr "[OK] python3-dbus disponível (janela Bluetooth)."
+msgid "[OK] python3-dbus available (Bluetooth, monitors and power menu)."
+msgstr "[OK] python3-dbus disponível (Bluetooth, monitores e menu de energia)."
 
 #: src/diagnostics.py
-msgid "[WARNING] python3-dbus is not installed: the Bluetooth window will not work."
-msgstr "[AVISO] python3-dbus não está instalado: a janela Bluetooth não vai funcionar."
+msgid "[WARNING] python3-dbus is not installed: the Bluetooth window, the monitors and the power menu will not work."
+msgstr "[AVISO] python3-dbus não está instalado: a janela Bluetooth, os monitores e o menu de energia não vão funcionar."
 
 #: src/diagnostics.py
 msgid "[OK] libcanberra available (sounds)."
@@ -422,6 +440,10 @@ msgstr "modo de entrada inicial das legendas (herdado de quem abriu o Launcher)"
 msgid "No graphical session was found (DISPLAY/WAYLAND_DISPLAY missing). Start FastPad from the Cinnamon session or check the environment of the systemd --user service."
 msgstr "Nenhuma sessão gráfica foi encontrada (DISPLAY/WAYLAND_DISPLAY ausentes). Inicie o FastPad a partir da sessão do Cinnamon ou verifique o ambiente do serviço systemd --user."
 
+#: src/monitor_main.py src/system/mouse_emitter.py
+msgid "Could not open the X11 display."
+msgstr "Não foi possível abrir a tela X11."
+
 #: src/monitor_main.py
 #, python-brace-format
 msgid "ERROR: {error}"
@@ -640,10 +662,6 @@ msgid "The X.Org XTEST library (libxtst6) is not installed."
 msgstr "A biblioteca XTEST do X.Org (libxtst6) não está instalada."
 
 #: src/system/mouse_emitter.py
-msgid "Could not open the X11 display."
-msgstr "Não foi possível abrir a tela X11."
-
-#: src/system/mouse_emitter.py
 msgid "The X11 display does not support XTEST."
 msgstr "A tela X11 não aceita XTEST."
 
@@ -679,7 +697,7 @@ msgstr "Controle"
 msgid "Audio"
 msgstr "Áudio"
 
-#: src/ui/common/bluetooth_dialog.py src/ui/config/help_dialog.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/dialog.py
+#: src/ui/common/bluetooth_dialog.py src/ui/config/help_dialog.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/dialog.py src/ui/login/button_hints.py
 msgid "Keyboard"
 msgstr "Teclado"
 
@@ -711,7 +729,7 @@ msgstr "Esquecendo…"
 msgid "Connected"
 msgstr "Conectado"
 
-#: src/ui/common/bluetooth_dialog.py
+#: src/ui/common/bluetooth_dialog.py src/ui/config/tv_part.py
 msgid "Paired"
 msgstr "Pareado"
 
@@ -763,7 +781,7 @@ msgstr "Não foi possível concluir a operação Bluetooth."
 msgid "Bluetooth"
 msgstr "Bluetooth"
 
-#: src/ui/common/bluetooth_dialog.py src/ui/common/dialogs.py src/ui/components/dialog.py src/ui/config/help_dialog.py
+#: src/ui/common/bluetooth_dialog.py src/ui/common/dialogs.py src/ui/common/setup_dialog.py src/ui/components/dialog.py src/ui/config/help_dialog.py src/ui/config/login_setup.py
 msgid "Close"
 msgstr "Fechar"
 
@@ -783,7 +801,7 @@ msgstr "Buscar"
 msgid "Searches for nearby Bluetooth devices in pairing mode"
 msgstr "Procura dispositivos Bluetooth por perto em modo de pareamento"
 
-#: src/ui/common/bluetooth_dialog.py src/ui/config/category_table.py
+#: src/ui/common/bluetooth_dialog.py src/ui/config/category_table.py src/ui/login/button_hints.py
 msgid "Show"
 msgstr "Mostrar"
 
@@ -916,7 +934,7 @@ msgstr "Esquecer “{name}”?"
 msgid "The device will be removed from the Bluetooth adapter and will need to be paired again to reconnect."
 msgstr "O dispositivo será removido do adaptador Bluetooth e precisará ser pareado de novo para reconectar."
 
-#: src/ui/common/bluetooth_dialog.py src/ui/config/app_dialog.py src/ui/config/apps_section.py src/ui/config/categories_section.py src/ui/config/devices_section.py src/ui/config/file_picker.py src/ui/config/icon_picker.py src/ui/config/launcher_search.py src/ui/config/mouse_section.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/capture.py src/ui/config/remap/dialog.py
+#: src/ui/common/bluetooth_dialog.py src/ui/config/app_dialog.py src/ui/config/apps_section.py src/ui/config/categories_section.py src/ui/config/devices_section.py src/ui/config/displays_section.py src/ui/config/file_picker.py src/ui/config/icon_picker.py src/ui/config/launcher_search.py src/ui/config/mouse_section.py src/ui/config/onscreen_keyboard.py src/ui/config/remap/capture.py src/ui/config/remap/dialog.py src/ui/config/tv_part.py src/ui/launcher/screens.py
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -947,7 +965,7 @@ msgstr "Permitir o pareamento com “{name}”?"
 msgid "Bluetooth pairing code"
 msgstr "Código de pareamento Bluetooth"
 
-#: src/ui/common/bluetooth_dialog.py
+#: src/ui/common/bluetooth_dialog.py src/ui/config/tv_part.py
 msgid "Pair"
 msgstr "Parear"
 
@@ -996,6 +1014,292 @@ msgstr "Minimizar"
 #: src/ui/common/dialogs.py
 msgid "Maximize / restore"
 msgstr "Maximizar / restaurar"
+
+#: src/ui/common/display_choice.py
+#, python-brace-format
+msgid "{rate} Hz"
+msgstr "{rate} Hz"
+
+#: src/ui/common/display_choice.py
+msgid "Built-in screen"
+msgstr "Tela Embutida"
+
+#: src/ui/common/display_choice.py
+msgid "Second screen"
+msgstr "Segunda Tela"
+
+#: src/ui/common/display_choice.py
+msgid "Only the other"
+msgstr "Só a outra"
+
+#: src/ui/common/display_choice.py
+#, python-brace-format
+msgid "Only {monitor}"
+msgstr "Só {monitor}"
+
+#: src/ui/common/display_choice.py
+msgid "Duplicate"
+msgstr "Duplicar"
+
+#: src/ui/common/display_choice.py
+msgid "Extend"
+msgstr "Estender"
+
+#: src/ui/common/display_reset.py
+msgid "Reset the screens?"
+msgstr "Redefinir as telas?"
+
+#: src/ui/common/display_reset.py
+msgid "Only the built-in screen stays on, with its original settings. What FastPad remembers of the screens is forgotten."
+msgstr "Só a tela embutida fica acesa, com as configurações originais. O que o FastPad lembra das telas é esquecido."
+
+#: src/ui/common/display_reset.py
+msgid "Open the lid of the computer to reset the screens."
+msgstr "Abra a tampa do computador para redefinir as telas."
+
+#: src/ui/common/display_reset.py
+msgid "Answer the question about the screens first, in the other FastPad window."
+msgstr "Responda primeiro à pergunta sobre as telas, na outra janela do FastPad."
+
+#: src/ui/common/display_reset.py
+msgid "This computer has no built-in screen."
+msgstr "Este computador não tem tela embutida."
+
+#: src/ui/common/display_reset.py
+#, python-brace-format
+msgid "Could not reset the screens: {error}"
+msgstr "Não foi possível redefinir as telas: {error}"
+
+#: src/ui/common/display_trial.py
+#, python-brace-format
+msgid "The TV did not answer. Without an answer here, only the built-in screen stays on in {seconds} s."
+msgstr "A TV não respondeu. Sem resposta aqui, só a tela embutida fica acesa em {seconds} s."
+
+#: src/ui/common/display_trial.py
+#, python-brace-format
+msgid "Without an answer, the screens go back by themselves in {seconds} s."
+msgstr "Sem resposta, as telas voltam sozinhas em {seconds} s."
+
+#: src/ui/common/display_trial.py
+msgid "Configuration kept."
+msgstr "Configuração mantida."
+
+#: src/ui/common/display_trial.py
+msgid "The screens went back to the previous configuration."
+msgstr "As telas voltaram à configuração anterior."
+
+#: src/ui/common/display_trial.py
+msgid "A monitor was disconnected; Cinnamon rearranged the others."
+msgstr "Um monitor foi desconectado; o Cinnamon rearrumou os outros."
+
+#: src/ui/common/display_trial.py
+msgid "The configuration was not confirmed: only the built-in screen stays on."
+msgstr "A configuração não foi confirmada: só a Tela Embutida fica acesa."
+
+#: src/ui/common/display_trial.py
+msgid "The screens could not go back to the previous configuration. Open the system display settings."
+msgstr "As telas não puderam voltar à configuração anterior. Abra as configurações de tela do sistema."
+
+#: src/ui/common/display_trial.py
+msgid "The monitors changed in the meantime. Check the choice and apply again."
+msgstr "Os monitores mudaram nesse meio-tempo. Confira a escolha e aplique de novo."
+
+#: src/ui/common/display_trial.py
+msgid "The system refused this configuration; nothing changed."
+msgstr "O sistema recusou esta configuração; nada mudou."
+
+#: src/ui/common/display_trial.py src/ui/launcher/screens.py
+msgid "Changing the screens…"
+msgstr "Trocando as telas…"
+
+#: src/ui/common/display_trial.py
+#, python-brace-format
+msgid "Could not change the screens: {error}"
+msgstr "Não foi possível trocar as telas: {error}"
+
+#: src/ui/common/display_trial.py
+msgid "Always use it with these monitors?"
+msgstr "Usar sempre com estes monitores?"
+
+#: src/ui/common/display_trial.py
+msgid "Cinnamon keeps it, and asks to confirm once more in a window of its own, which only the mouse and the keyboard reach."
+msgstr "O Cinnamon a guarda e pede mais uma confirmação numa janela dele, que só o mouse e o teclado alcançam."
+
+#: src/ui/common/display_trial.py
+msgid "Only now"
+msgstr "Só agora"
+
+#: src/ui/common/display_trial.py
+msgid "Always"
+msgstr "Sempre"
+
+#: src/ui/common/display_trial.py
+#, python-brace-format
+msgid "autorandr could not save this configuration: {error}"
+msgstr "O autorandr não conseguiu salvar esta configuração: {error}"
+
+#: src/ui/common/display_trial.py src/ui/config/display_automation.py src/ui/config/displays_section.py src/ui/config/tv_part.py
+#, python-brace-format
+msgid "Could not save it: {error}"
+msgstr "Não foi possível guardar: {error}"
+
+#: src/ui/common/display_trial.py
+msgid "Cinnamon will ask to confirm it."
+msgstr "O Cinnamon vai pedir para confirmar."
+
+#: src/ui/common/setup_dialog.py
+#, python-brace-format
+msgid "Bluetooth devices ({program})"
+msgstr "Dispositivos Bluetooth ({program})"
+
+#: src/ui/common/setup_dialog.py
+#, python-brace-format
+msgid "System virtual keyboard ({program})"
+msgstr "Teclado virtual do sistema ({program})"
+
+#: src/ui/common/setup_dialog.py
+msgid "Global keyboard shortcut"
+msgstr "Atalho global do teclado"
+
+#: src/ui/common/setup_dialog.py
+msgid "Fix for Bluetooth controllers that do not reconnect"
+msgstr "Correção para controles Bluetooth que não reconectam"
+
+#: src/ui/common/setup_dialog.py
+msgid "FastPad login screen"
+msgstr "Tela de login do FastPad"
+
+#: src/ui/common/setup_dialog.py
+msgid "Finds, pairs and connects controllers, headsets and keyboards in the Bluetooth window."
+msgstr "Busca, pareia e conecta controles, fones e teclados na janela Bluetooth."
+
+#: src/ui/common/setup_dialog.py
+msgid "Types in any program with the mouse or by touch. Without it, FastPad uses its own keyboard."
+msgstr "Digita em qualquer programa com o mouse ou o toque. Sem ele, o FastPad usa o teclado próprio."
+
+#: src/ui/common/setup_dialog.py
+msgid "Opens the Launcher from any program with a key. Attention: the permission lets every program of your session read what is typed on the keyboard."
+msgstr "Abre o Launcher com uma tecla, em qualquer programa. Atenção: a permissão deixa todos os programas da sua sessão lerem o que é digitado no teclado."
+
+#: src/ui/common/setup_dialog.py
+msgid "A system service that turns off Bluetooth Simple Pairing outside scans. Choose it only if a paired controller does not reconnect by its PS/Home button."
+msgstr "Um serviço do sistema que desliga o pareamento simples do Bluetooth (SSP) fora das buscas. Marque só se um controle pareado não reconecta pelo botão PS/Home."
+
+#: src/ui/common/setup_dialog.py
+msgid "The installed system service is from another version of FastPad."
+msgstr "O serviço do sistema instalado é de outra versão do FastPad."
+
+#: src/ui/common/setup_dialog.py
+#, python-brace-format
+msgid "Needs {program} installed to work."
+msgstr "Precisa do {program} instalado para funcionar."
+
+#: src/ui/common/setup_dialog.py
+#, python-brace-format
+msgid "The system virtual keyboard needs {program} installed to work."
+msgstr "O teclado virtual do sistema precisa do {program} instalado para funcionar."
+
+#: src/ui/common/setup_dialog.py
+msgid "Needs permission to read the keyboard to work."
+msgstr "Precisa da permissão de ler o teclado para funcionar."
+
+#: src/ui/common/setup_dialog.py
+msgid "Needs a system service installed to work."
+msgstr "Precisa de um serviço do sistema instalado para funcionar."
+
+#: src/ui/common/setup_dialog.py
+msgid "Install"
+msgstr "Instalar"
+
+#: src/ui/common/setup_dialog.py src/ui/config/behavior_section.py
+msgid "Prepare the system"
+msgstr "Preparar o sistema"
+
+#: src/ui/common/setup_dialog.py
+msgid "Not now"
+msgstr "Agora não"
+
+#: src/ui/common/setup_dialog.py
+msgid "Undo"
+msgstr "Desfazer"
+
+#: src/ui/common/setup_dialog.py
+msgid "Removes the keyboard permission and the Bluetooth service. The installed programs stay."
+msgstr "Remove a permissão do teclado e o serviço Bluetooth. Os programas instalados ficam."
+
+#: src/ui/common/setup_dialog.py
+msgid "Start over (test)"
+msgstr "Recomeçar (teste)"
+
+#: src/ui/common/setup_dialog.py
+msgid "Development versions only: undoes the changes and makes the next opening be the first one again."
+msgstr "Só nas versões de desenvolvimento: desfaz as mudanças e faz a próxima abertura voltar a ser a primeira."
+
+#: src/ui/common/setup_dialog.py
+msgid "Copy"
+msgstr "Copiar"
+
+#: src/ui/common/setup_dialog.py
+msgid "Some features need programs and permissions that are outside FastPad. Choose what to install; the administrator password is asked once."
+msgstr "Alguns recursos precisam de programas e permissões que ficam fora do FastPad. Escolha o que instalar; a senha de administrador é pedida uma vez só."
+
+#: src/ui/common/setup_dialog.py
+msgid "Ready."
+msgstr "Pronto."
+
+#: src/ui/common/setup_dialog.py
+#, python-brace-format
+msgid "Install it with your system's package manager: {packages}"
+msgstr "Instale pelo gerenciador de pacotes do seu sistema: {packages}"
+
+#: src/ui/common/setup_dialog.py
+msgid "Waiting for the administrator password, and then for the system. It can take a few minutes."
+msgstr "Esperando a senha de administrador e, depois, o sistema. Pode levar alguns minutos."
+
+#: src/ui/common/setup_dialog.py
+msgid "The password was canceled. Nothing was changed."
+msgstr "A senha foi cancelada. Nada foi mudado."
+
+#: src/ui/common/setup_dialog.py
+msgid "The password window did not open. Paste this command in a terminal:"
+msgstr "A janela de senha não abriu. Cole este comando num terminal:"
+
+#: src/ui/common/setup_dialog.py
+#, python-brace-format
+msgid "Could not complete: {names}. To try in a terminal, paste this command:"
+msgstr "Não foi possível concluir: {names}. Para tentar num terminal, cole este comando:"
+
+#: src/ui/common/setup_dialog.py
+msgid "Could not complete. To try in a terminal, paste this command:"
+msgstr "Não foi possível concluir. Para tentar num terminal, cole este comando:"
+
+#: src/ui/common/setup_dialog.py
+msgid "Undone. The next time FastPad opens is the first one again; the installed programs stay."
+msgstr "Desfeito. A próxima abertura do FastPad volta a ser a primeira; os programas instalados ficam."
+
+#: src/ui/common/setup_dialog.py
+msgid "Undone. The keyboard permission may last until the computer restarts."
+msgstr "Desfeito. A permissão do teclado pode durar até o computador reiniciar."
+
+#: src/ui/common/setup_dialog.py
+msgid "Done. What you chose is installed."
+msgstr "Pronto. O que você escolheu está instalado."
+
+#: src/ui/common/setup_dialog.py
+msgid "The Bluetooth adapter did not go back to the default. Restart the computer."
+msgstr "O adaptador Bluetooth não voltou ao padrão. Reinicie o computador."
+
+#: src/ui/common/setup_dialog.py
+msgid "The login screen only changes after the computer restarts."
+msgstr "A tela de login só muda depois de reiniciar o computador."
+
+#: src/ui/common/setup_dialog.py
+msgid "The keyboard permission only takes effect after the computer restarts."
+msgstr "A permissão do teclado só vale depois de reiniciar o computador."
+
+#: src/ui/common/setup_dialog.py
+msgid "Copied"
+msgstr "Copiado"
 
 #: src/ui/components/dialog.py src/ui/config/mouse_section.py
 msgid "OK"
@@ -1257,6 +1561,10 @@ msgid "Open logs folder"
 msgstr "Abrir pasta de logs"
 
 #: src/ui/config/behavior_section.py
+msgid "Installs what some features need outside FastPad, or undoes it"
+msgstr "Instala o que alguns recursos precisam fora do FastPad, ou desfaz"
+
+#: src/ui/config/behavior_section.py
 #, python-brace-format
 msgid "Logs folder opened: {folder}"
 msgstr "Pasta de logs aberta: {folder}"
@@ -1330,7 +1638,7 @@ msgstr "Ícone (o primeiro é a inicial do nome)"
 msgid "Fill in the category name."
 msgstr "Preencha o nome da categoria."
 
-#: src/ui/config/category_table.py
+#: src/ui/config/category_table.py src/ui/launcher/levels_view.py src/ui/login/button_hints.py
 msgid "Hide"
 msgstr "Ocultar"
 
@@ -1408,6 +1716,96 @@ msgstr "Controles conhecidos"
 #: src/ui/config/devices_section.py
 msgid "Open the Launcher when these devices are connected"
 msgstr "Abrir Launcher quando este(s) dispositivo(s) forem conectados"
+
+#: src/ui/config/display_automation.py
+#, python-brace-format
+msgid "Profile “{name}” activated"
+msgstr "Perfil “{name}” ativado"
+
+#: src/ui/config/display_automation.py
+#, python-brace-format
+msgid "{monitor} connected"
+msgstr "{monitor} conectado"
+
+#: src/ui/config/display_automation.py
+#, python-brace-format
+msgid "{monitor} disconnected"
+msgstr "{monitor} desconectado"
+
+#: src/ui/config/display_automation.py
+msgid "The FastPad service is not running; the rules only work with it."
+msgstr "O serviço do FastPad não está rodando; as regras só funcionam com ele."
+
+#: src/ui/config/display_automation.py
+msgid "Connect a monitor to choose it"
+msgstr "Conecte um monitor para escolhê-lo"
+
+#: src/ui/config/display_automation.py
+msgid "Path of the file, or empty to run nothing"
+msgstr "Caminho do arquivo, ou vazio para não executar nada"
+
+#: src/ui/config/display_automation.py
+msgid "Choose the file"
+msgstr "Escolher o arquivo"
+
+#: src/ui/config/display_automation.py
+msgid "When"
+msgstr "Quando"
+
+#: src/ui/config/display_automation.py
+msgid "Run script"
+msgstr "Executar script"
+
+#: src/ui/config/display_automation.py
+msgid "Stop applying"
+msgstr "Deixar de aplicar"
+
+#: src/ui/config/display_automation.py
+#, python-brace-format
+msgid "It also applies the autorandr profile “{name}”."
+msgstr "Também aplica o perfil “{name}” do autorandr."
+
+#: src/ui/config/display_automation.py
+#, python-brace-format
+msgid "There is no file at this path; the rule did not change: {path}"
+msgstr "Não há arquivo neste caminho; a regra não mudou: {path}"
+
+#: src/ui/config/display_automation.py
+msgid "Rule saved, but the file has no permission to run. Allow it in the file's properties."
+msgstr "Regra salva, mas o arquivo não tem permissão para executar. Permita nas propriedades do arquivo."
+
+#: src/ui/config/displays_section.py
+msgid "Monitors"
+msgstr "Monitores"
+
+#: src/ui/config/displays_section.py
+msgid "The monitors can only be changed in a Cinnamon session."
+msgstr "Os monitores só podem ser mudados numa sessão do Cinnamon."
+
+#: src/ui/config/displays_section.py
+msgid "Experimental: a scale for each screen. It is Cinnamon's own option, and it can make programs and games slower. It works right away."
+msgstr "Experimental: uma escala para cada tela. É uma opção do próprio Cinnamon e pode deixar programas e jogos mais lentos. Vale na hora."
+
+#: src/ui/config/displays_section.py
+msgid "Scale per screen (Experimental)"
+msgstr "Escala por tela (Experimental)"
+
+#: src/ui/config/displays_section.py src/ui/launcher/levels_view.py src/ui/launcher/screens.py
+msgid "Reset"
+msgstr "Redefinir"
+
+#: src/ui/config/displays_section.py
+msgid "Screens"
+msgstr "Telas"
+
+#: src/ui/config/displays_section.py
+#, python-brace-format
+msgid "Could not read the autorandr profiles: {error}"
+msgstr "Não foi possível ler os perfis do autorandr: {error}"
+
+#: src/ui/config/displays_section.py src/ui/config/mouse_section.py
+msgid "Choose script"
+msgstr "Escolher script"
 
 #: src/ui/config/file_picker.py src/ui/config/icon_picker.py
 #, python-brace-format
@@ -1497,6 +1895,50 @@ msgstr "Launcher adicionado."
 msgid "{count} launchers added."
 msgstr "{count} launchers adicionados."
 
+#: src/ui/config/login_setup.py
+msgid "The system's screen"
+msgstr "A do sistema"
+
+#: src/ui/config/login_setup.py
+msgid "Always the FastPad screen"
+msgstr "Sempre a do FastPad"
+
+#: src/ui/config/login_setup.py
+msgid "The FastPad screen when a controller button is pressed"
+msgstr "A do FastPad quando um botão do controle é apertado"
+
+#: src/ui/config/login_setup.py
+msgid "Login screen"
+msgstr "Tela de login"
+
+#: src/ui/config/login_setup.py src/ui/launcher/levels_view.py
+msgid "Apply"
+msgstr "Aplicar"
+
+#: src/ui/config/login_setup.py
+msgid "Choose the screen that asks for the password when the computer turns on. The choice is for the whole computer, and the administrator password is asked once."
+msgstr "Escolha a tela que pede a senha quando o computador liga. A escolha vale para o computador todo, e a senha de administrador é pedida uma vez só."
+
+#: src/ui/config/login_setup.py
+msgid "Type the password with the controller or the keyboard. If this screen fails, the system's opens."
+msgstr "Digite a senha com o controle ou com o teclado. Se esta tela falhar, a do sistema abre."
+
+#: src/ui/config/login_setup.py
+msgid "The system's screen opens first. A button of the controller changes to the FastPad screen; what was already typed is lost. With the FastPad lock screen turned on, the lock waits for the button too."
+msgstr "A tela do sistema abre primeiro. Um botão do controle troca para a do FastPad; o que já estava digitado se perde. Com a tela de bloqueio do FastPad ligada, o bloqueio também espera o botão."
+
+#: src/ui/config/login_setup.py
+msgid "FastPad does not take part in the login."
+msgstr "O FastPad não participa do login."
+
+#: src/ui/config/login_setup.py
+msgid "Done."
+msgstr "Pronto."
+
+#: src/ui/config/login_setup.py
+msgid "Done. The choice is valid the next time the login screen opens."
+msgstr "Pronto. A escolha vale na próxima vez que a tela de login abrir."
+
 #: src/ui/config/mouse_section.py
 msgid "None"
 msgstr "Nenhuma"
@@ -1564,6 +2006,14 @@ msgstr "Aumentar o volume"
 #: src/ui/config/mouse_section.py
 msgid "Volume down"
 msgstr "Diminuir o volume"
+
+#: src/ui/config/mouse_section.py
+msgid "Brightness up"
+msgstr "Aumentar o brilho"
+
+#: src/ui/config/mouse_section.py
+msgid "Brightness down"
+msgstr "Diminuir o brilho"
 
 #: src/ui/config/mouse_section.py
 msgid "Normal function"
@@ -1728,10 +2178,6 @@ msgid "Choose the file or type the command this button runs."
 msgstr "Escolha o arquivo ou digite o comando que este botão executa."
 
 #: src/ui/config/mouse_section.py
-msgid "Choose script"
-msgstr "Escolher script"
-
-#: src/ui/config/mouse_section.py
 #, python-brace-format
 msgid "Allow “{name}” to run?"
 msgstr "Permitir que “{name}” seja executado?"
@@ -1866,23 +2312,23 @@ msgstr "Descartar"
 msgid "Controller reading interrupted"
 msgstr "Leitura do controle interrompida"
 
-#: src/ui/config/onscreen_keyboard.py
+#: src/ui/config/onscreen_keyboard.py src/ui/login/keyboard_view.py
 msgid "Accents"
 msgstr "Acentos"
 
-#: src/ui/config/onscreen_keyboard.py
+#: src/ui/config/onscreen_keyboard.py src/ui/login/keyboard_view.py
 msgid "Symbols"
 msgstr "Símbolos"
 
-#: src/ui/config/onscreen_keyboard.py
+#: src/ui/config/onscreen_keyboard.py src/ui/login/keyboard_view.py
 msgid "Caps"
 msgstr "Maiúsculas"
 
-#: src/ui/config/onscreen_keyboard.py
+#: src/ui/config/onscreen_keyboard.py src/ui/login/keyboard_view.py
 msgid "Space"
 msgstr "Espaço"
 
-#: src/ui/config/onscreen_keyboard.py
+#: src/ui/config/onscreen_keyboard.py src/ui/login/button_hints.py src/ui/login/keyboard_view.py
 msgid "Delete"
 msgstr "Apagar"
 
@@ -1982,6 +2428,47 @@ msgstr "Mapeamentos salvos (teclado e controle)."
 msgid "Mappings saved (keyboard and default controller mapping)."
 msgstr "Mapeamentos salvos (teclado e mapeamento padrão do controle)."
 
+#: src/ui/config/screens_section.py
+msgid "Login and lock screens"
+msgstr "Telas de login e bloqueio"
+
+#: src/ui/config/screens_section.py
+msgid "Use the FastPad lock screen"
+msgstr "Usar a tela de bloqueio do FastPad"
+
+#: src/ui/config/screens_section.py
+msgid "Unlocks with the controller. Cinnamon still checks the password, and its screen appears if this one fails."
+msgstr "Desbloqueia com o controle. Quem confere a senha continua sendo o Cinnamon, e a tela dele aparece se esta falhar."
+
+#: src/ui/config/screens_section.py
+msgid "Needs the Cinnamon lock screen (cinnamon-screensaver), which was not found."
+msgstr "Precisa da tela de bloqueio do Cinnamon (cinnamon-screensaver), que não foi encontrada."
+
+#: src/ui/config/screens_section.py
+msgid "Login screen…"
+msgstr "Tela de login…"
+
+#: src/ui/config/screens_section.py
+msgid "Background image…"
+msgstr "Imagem de fundo…"
+
+#: src/ui/config/screens_section.py
+msgid "Use the original"
+msgstr "Usar a original"
+
+#: src/ui/config/screens_section.py
+msgid "FastPad image"
+msgstr "Imagem do FastPad"
+
+#: src/ui/config/screens_section.py
+msgid "Choose the background image"
+msgstr "Escolher a imagem de fundo"
+
+#: src/ui/config/screens_section.py
+#, python-brace-format
+msgid "“{name}” is not an image that can be used (up to {size} MB)."
+msgstr "“{name}” não é uma imagem que possa ser usada (até {size} MB)."
+
 #: src/ui/config/sounds_section.py
 msgid "Sounds"
 msgstr "Sons"
@@ -1993,6 +2480,102 @@ msgstr "Tocar sons"
 #: src/ui/config/sounds_section.py
 msgid "Volume"
 msgstr "Volume"
+
+#: src/ui/config/tv_part.py
+#, python-brace-format
+msgid "Pair the {brand} TV"
+msgstr "Parear a TV {brand}"
+
+#: src/ui/config/tv_part.py
+msgid "Type the code that the TV is showing."
+msgstr "Digite o código que a TV está mostrando."
+
+#: src/ui/config/tv_part.py
+#, python-brace-format
+msgid "{count} digits"
+msgstr "{count} dígitos"
+
+#: src/ui/config/tv_part.py
+#, python-brace-format
+msgid "HDMI {number}"
+msgstr "HDMI {number}"
+
+#: src/ui/config/tv_part.py
+msgid "TV input"
+msgstr "Entrada da TV"
+
+#: src/ui/config/tv_part.py
+msgid "Connect the TV by HDMI first, so that FastPad recognizes it."
+msgstr "Conecte a TV pelo HDMI primeiro, para o FastPad reconhecê-la."
+
+#: src/ui/config/tv_part.py
+msgid "Turn on when connected"
+msgstr "Ligar ao conectar"
+
+#: src/ui/config/tv_part.py
+#, python-brace-format
+msgid "{brand} TV"
+msgstr "TV {brand}"
+
+#: src/ui/config/tv_part.py
+#, python-brace-format
+msgid "Copy from {program}"
+msgstr "Copiar do {program}"
+
+#: src/ui/config/tv_part.py
+#, python-brace-format
+msgid "Uses the authorization that the {program} command already has"
+msgstr "Usa a autorização que o comando {program} já tem"
+
+#: src/ui/config/tv_part.py
+msgid "Not paired"
+msgstr "Não pareada"
+
+#: src/ui/config/tv_part.py
+msgid "Pair again"
+msgstr "Parear de novo"
+
+#: src/ui/config/tv_part.py
+#, python-brace-format
+msgid "The {program} command has no authorized TV."
+msgstr "O comando {program} não tem uma TV autorizada."
+
+#: src/ui/config/tv_part.py
+msgid "Looking for the TV…"
+msgstr "Procurando a TV…"
+
+#: src/ui/config/tv_part.py
+msgid "Could not look for the TV. Check the network of the computer."
+msgstr "Não foi possível procurar a TV. Confira a rede do computador."
+
+#: src/ui/config/tv_part.py
+#, python-brace-format
+msgid "No {brand} TV was found. Turn it on and connect it to the same network as the computer."
+msgstr "Nenhuma TV {brand} foi encontrada. Ligue-a e conecte-a à mesma rede do computador."
+
+#: src/ui/config/tv_part.py
+msgid "Waiting for the TV…"
+msgstr "Esperando a TV…"
+
+#: src/ui/config/tv_part.py
+msgid "Which TV?"
+msgstr "Qual TV?"
+
+#: src/ui/config/tv_part.py
+msgid "The address is in the network settings of the TV."
+msgstr "O endereço está nas configurações de rede da TV."
+
+#: src/ui/config/tv_part.py
+msgid "Accept the connection on the TV."
+msgstr "Aceite a conexão na TV."
+
+#: src/ui/config/tv_part.py
+msgid "The TV did not accept it. Try again, with the new code that it will show."
+msgstr "A TV não aceitou. Tente de novo, com o novo código que ela vai mostrar."
+
+#: src/ui/config/tv_part.py
+msgid "The TV did not answer. Check that it is on and try again."
+msgstr "A TV não respondeu. Confira se está ligada e tente de novo."
 
 #: src/ui/config/window.py
 msgid "Exit"
@@ -2074,6 +2657,56 @@ msgid "{left} / {right}: switch · {confirm}: confirm · {close}: don't ask agai
 msgstr "{left} / {right}: alternar · {confirm}: confirmar · {close}: não perguntar novamente · {back}: voltar"
 
 #: src/ui/hints.py
+#, python-brace-format
+msgid "← / →: choose · {confirm}: confirm · {back}: back"
+msgstr "← / →: escolher · {confirm}: confirmar · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{left} / {right}: choose · {confirm} or click: confirm · {back}: back"
+msgstr "{left} / {right}: escolher · {confirm} ou clique: confirmar · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "↑ / ↓: choose · {close}: close program · {edit}: sort by CPU · {back}: close the list"
+msgstr "↑ / ↓: escolher · {close}: fechar programa · {edit}: ordenar por CPU · {back}: fechar a lista"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "↑ / ↓: choose · {close}: close program · {edit}: sort by GPU · {back}: close the list"
+msgstr "↑ / ↓: escolher · {close}: fechar programa · {edit}: ordenar por GPU · {back}: fechar a lista"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "↑ / ↓: choose · {close}: close program · {edit}: sort by RAM · {back}: close the list"
+msgstr "↑ / ↓: escolher · {close}: fechar programa · {edit}: ordenar por RAM · {back}: fechar a lista"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{close}: open programs · {edit}: fewer details · {back}: back"
+msgstr "{close}: programas abertos · {edit}: menos detalhes · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{close}: open programs · {edit}: more details · {back}: back"
+msgstr "{close}: programas abertos · {edit}: mais detalhes · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "Bars: ↑ / ↓ · Options: ← / → · {confirm}: mute or apply · {back}: back"
+msgstr "Barras: ↑ / ↓ · Opções: ← / → · {confirm}: silenciar ou aplicar · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "Bars: {up} / {down} · Options: {left} / {right} · {confirm}: mute or apply · {back}: back"
+msgstr "Barras: {up} / {down} · Opções: {left} / {right} · {confirm}: silenciar ou aplicar · {back}: voltar"
+
+#: src/ui/hints.py
+#, python-brace-format
+msgid "{left} / {right}: choose · {confirm}: confirm · {back}: back"
+msgstr "{left} / {right}: escolher · {confirm}: confirmar · {back}: voltar"
+
+#: src/ui/hints.py
 msgid "Arrows"
 msgstr "Setas"
 
@@ -2149,17 +2782,78 @@ msgstr "Abrir {name}?"
 msgid "Do you want to launch this application?"
 msgstr "Deseja iniciar este aplicativo?"
 
-#: src/ui/launcher/confirmation.py
+#: src/ui/launcher/confirmation.py src/ui/launcher/power_menu.py
 msgid "YES"
 msgstr "SIM"
 
-#: src/ui/launcher/confirmation.py
+#: src/ui/launcher/confirmation.py src/ui/launcher/power_menu.py
 msgid "NO"
 msgstr "NÃO"
 
 #: src/ui/launcher/confirmation.py
 msgid "Don't ask again"
 msgstr "Não perguntar novamente"
+
+#: src/ui/launcher/levels_view.py
+msgid "Monitor"
+msgstr "Monitor"
+
+#: src/ui/launcher/levels_view.py
+msgid "Use as the main one"
+msgstr "Usar como principal"
+
+#: src/ui/launcher/levels_view.py
+msgid "Resolution"
+msgstr "Resolução"
+
+#: src/ui/launcher/levels_view.py
+msgid "Refresh rate"
+msgstr "Taxa de atualização"
+
+#: src/ui/launcher/levels_view.py
+msgid "Scale"
+msgstr "Escala"
+
+#: src/ui/launcher/levels_view.py
+msgid "Brightness of the laptop"
+msgstr "Brilho do notebook"
+
+#: src/ui/launcher/levels_view.py
+msgid "Brightness"
+msgstr "Brilho"
+
+#: src/ui/launcher/levels_view.py
+msgid "Brightness of the TV"
+msgstr "Brilho da TV"
+
+#: src/ui/launcher/levels_view.py
+msgid "Sound of the computer"
+msgstr "Som do computador"
+
+#: src/ui/launcher/levels_view.py
+msgid "Sound"
+msgstr "Som"
+
+#: src/ui/launcher/levels_view.py
+msgid "Sound of the TV"
+msgstr "Som da TV"
+
+#: src/ui/launcher/levels_view.py
+msgid "Scale: all screens"
+msgstr "Escala: todas as telas"
+
+#: src/ui/launcher/levels_view.py
+#, python-brace-format
+msgid "Scale: {monitor}"
+msgstr "Escala: {monitor}"
+
+#: src/ui/launcher/levels_view.py
+msgid "Yes"
+msgstr "Sim"
+
+#: src/ui/launcher/levels_view.py
+msgid "No"
+msgstr "Não"
 
 #: src/ui/launcher/mouse_notice.py
 msgid "Mouse mode on"
@@ -2219,6 +2913,55 @@ msgstr "Encerrado"
 msgid "Closing app..."
 msgstr "Fechando app..."
 
+#: src/ui/launcher/power_menu.py src/ui/login/conversation.py
+msgid "Suspend"
+msgstr "Suspender"
+
+#: src/ui/launcher/power_menu.py src/ui/login/conversation.py
+msgid "Restart"
+msgstr "Reiniciar"
+
+#: src/ui/launcher/power_menu.py
+msgid "Restart the computer?"
+msgstr "Reiniciar o computador?"
+
+#: src/ui/launcher/power_menu.py src/ui/login/conversation.py
+msgid "Shut down"
+msgstr "Desligar"
+
+#: src/ui/launcher/power_menu.py
+msgid "Shut down the computer?"
+msgstr "Desligar o computador?"
+
+#: src/ui/launcher/power_menu.py
+msgid "Log out"
+msgstr "Encerrar sessão"
+
+#: src/ui/launcher/power_menu.py
+msgid "Log out of the session?"
+msgstr "Encerrar a sessão?"
+
+#: src/ui/launcher/power_menu.py src/ui/login/conversation.py src/ui/login/screen.py
+msgid "Power"
+msgstr "Desligar"
+
+#: src/ui/launcher/power_menu.py
+msgid "What do you want to do?"
+msgstr "O que você quer fazer?"
+
+#: src/ui/launcher/power_menu.py
+msgid "Unsaved work in open programs may be lost."
+msgstr "O que não foi salvo nos programas abertos pode se perder."
+
+#: src/ui/launcher/power_menu.py
+msgid "Waiting for the system…"
+msgstr "Aguardando o sistema…"
+
+#: src/ui/launcher/power_menu.py
+#, python-brace-format
+msgid "The system refused the request: {error}"
+msgstr "O sistema recusou o pedido: {error}"
+
 #: src/ui/launcher/programs.py
 #, python-brace-format
 msgid "{name} is already in the quick menu. Press {button} again to remove it."
@@ -2264,6 +3007,128 @@ msgstr "Menu rápido"
 #: src/ui/launcher/screen.py
 msgid "Windows"
 msgstr "Janelas"
+
+#: src/ui/launcher/screen.py
+msgid "System usage"
+msgstr "Uso do sistema"
+
+#: src/ui/launcher/screen.py
+msgid "Screen and sound"
+msgstr "Tela e som"
+
+#: src/ui/launcher/screens.py
+msgid "Keep this configuration?"
+msgstr "Manter esta configuração?"
+
+#: src/ui/launcher/screens.py
+msgid "Go back"
+msgstr "Voltar"
+
+#: src/ui/launcher/screens.py
+msgid "Keep"
+msgstr "Manter"
+
+#: src/ui/launcher/screens.py
+msgid "These screens do not accept this configuration."
+msgstr "Estas telas não aceitam essa configuração."
+
+#: src/ui/launcher/screens.py
+msgid "To change the main monitor, choose the other one and turn this on in it."
+msgstr "Para trocar o monitor principal, escolha o outro e ligue esta opção nele."
+
+#: src/ui/launcher/screens.py
+msgid "Turning on the TV…"
+msgstr "Ligando a TV…"
+
+#: src/ui/launcher/usage.py src/ui/launcher/windows_view.py
+msgid "Closing…"
+msgstr "Fechando…"
+
+#: src/ui/launcher/usage.py
+#, python-brace-format
+msgid "Did not close. {close} again: force it"
+msgstr "Não fechou. {close} de novo: forçar"
+
+#: src/ui/launcher/usage.py
+msgid "Did not close"
+msgstr "Não fechou"
+
+#: src/ui/launcher/usage_view.py
+msgid "."
+msgstr ","
+
+#: src/ui/launcher/usage_view.py
+#, python-brace-format
+msgid "{used} of {total}"
+msgstr "{used} de {total}"
+
+#: src/ui/launcher/usage_view.py
+msgid "CPU"
+msgstr "CPU"
+
+#: src/ui/launcher/usage_view.py
+msgid "GPU"
+msgstr "GPU"
+
+#: src/ui/launcher/usage_view.py
+msgid "Asleep"
+msgstr "Em repouso"
+
+#: src/ui/launcher/usage_view.py
+msgid "RAM"
+msgstr "RAM"
+
+#: src/ui/launcher/usage_view.py
+#, python-brace-format
+msgid "of {total}"
+msgstr "de {total}"
+
+#: src/ui/launcher/usage_view.py
+#, python-brace-format
+msgid "Disk · {path}"
+msgstr "Disco · {path}"
+
+#: src/ui/launcher/usage_view.py
+msgid "Disk"
+msgstr "Disco"
+
+#: src/ui/launcher/usage_view.py
+#, python-brace-format
+msgid "{size} free"
+msgstr "{size} livres"
+
+#: src/ui/launcher/usage_view.py
+msgid "Network"
+msgstr "Rede"
+
+#: src/ui/launcher/usage_view.py
+msgid "Reads · writes"
+msgstr "Lê · grava"
+
+#: src/ui/launcher/usage_view.py
+msgid "Swap"
+msgstr "Swap"
+
+#: src/ui/launcher/usage_view.py
+#, python-brace-format
+msgid "GPU · {name}"
+msgstr "GPU · {name}"
+
+#: src/ui/launcher/usage_view.py
+msgid "Close the list"
+msgstr "Fechar a lista"
+
+#: src/ui/launcher/usage_view.py
+msgid "Open programs"
+msgstr "Programas abertos"
+
+#: src/ui/launcher/usage_view.py
+msgid "No open programs"
+msgstr "Nenhum programa aberto"
+
+#: src/ui/launcher/usage_view.py
+msgid "Reading the system usage..."
+msgstr "Lendo o uso do sistema..."
 
 #: src/ui/launcher/window.py
 #, python-brace-format
@@ -2361,10 +3226,6 @@ msgid "Did not close: it may be asking something. Press {confirm} to go to it."
 msgstr "Não fechou: talvez esteja perguntando algo. Aperte {confirm} para ir até ela."
 
 #: src/ui/launcher/windows_view.py
-msgid "Closing…"
-msgstr "Fechando…"
-
-#: src/ui/launcher/windows_view.py
 msgid "Minimized in another workspace. Confirm to go to it."
 msgstr "Minimizada em outra área de trabalho. Confirme para ir até ela."
 
@@ -2375,3 +3236,75 @@ msgstr "Esta janela não aceita mudanças."
 #: src/ui/launcher/windows_view.py
 msgid "What to do with this window?"
 msgstr "O que fazer com esta janela?"
+
+#: src/ui/login/button_hints.py
+msgid "Navigate"
+msgstr "Navegar"
+
+#: src/ui/login/button_hints.py
+msgid "Select"
+msgstr "Selecionar"
+
+#: src/ui/login/button_hints.py
+msgid "Shift"
+msgstr "Shift"
+
+#: src/ui/login/button_hints.py src/ui/login/keyboard_view.py
+msgid "Log in"
+msgstr "Entrar"
+
+#: src/ui/login/conversation.py
+msgid "Other user"
+msgstr "Outro usuário"
+
+#: src/ui/login/conversation.py
+msgid "Session"
+msgstr "Sessão"
+
+#: src/ui/login/conversation.py
+msgid "The system refused it."
+msgstr "O sistema recusou."
+
+#: src/ui/login/conversation.py
+msgid "Password"
+msgstr "Senha"
+
+#: src/ui/login/conversation.py
+msgid "No password needed. Press Enter to log in."
+msgstr "Não precisa de senha. Aperte Enter para entrar."
+
+#: src/ui/login/conversation.py
+msgid "Wrong password. Try again."
+msgstr "Senha incorreta. Tente de novo."
+
+#: src/ui/login/conversation.py
+msgid "Welcome"
+msgstr "Boas-vindas"
+
+#: src/ui/login/conversation.py
+msgid "The session could not be opened."
+msgstr "Não foi possível abrir a sessão."
+
+#: src/ui/login/lock_conversation.py
+msgid "Switch user"
+msgstr "Trocar usuário"
+
+#: src/ui/login/screen.py
+msgid "System screen"
+msgstr "Tela do sistema"
+
+#: src/ui/login/screen.py
+msgid "Show password"
+msgstr "Mostrar senha"
+
+#: src/ui/login/screen.py
+msgid "Hide password"
+msgstr "Ocultar senha"
+
+#: src/ui/login/screen.py
+msgid "Caps Lock is on"
+msgstr "Caps Lock ligado"
+
+#: src/ui/login/screen.py
+msgid "%a, %b %-d"
+msgstr "%a, %-d de %b"

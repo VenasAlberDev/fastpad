@@ -20,7 +20,7 @@ from devices.identity import controller_fingerprint, device_uniq, is_gamepad, ud
 from launcher.errors import StartupError
 from system import instance
 from system.instance import acquire_prompt_lock, release_prompt_lock
-from system.open_screen import TOGGLE_SIGNAL, announce
+from system.open_screen import RAISE_SIGNAL, TOGGLE_SIGNAL, announce
 from system.sounds import PLAYER
 
 # Runtime integrations are loaded after logging is initialized. This lets the
@@ -132,6 +132,9 @@ def open_launcher_once(device_path=None, input_mode_name=None):
             properties, selected_name, selected, selected_uniq)
     prompt_lock_fd = acquire_prompt_lock()
     if prompt_lock_fd is None:
+        if input_mode_name is None and instance.raise_open_screen():        # pedido pelo menu, não pelo configurador
+            LOG.info("A FastPad window is already open; bringing it to the front")
+            return 0
         LOG.info("The Launcher is already open; explicit request ignored")
         return instance.EXIT_LAUNCHER_ALREADY_OPEN
     try:
@@ -150,6 +153,11 @@ def open_launcher_once(device_path=None, input_mode_name=None):
         prompt.toggle_by_shortcut()
         return GLib.SOURCE_CONTINUE
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, TOGGLE_SIGNAL, on_shortcut)
+
+    def on_raise():
+        prompt.bring_back()
+        return GLib.SOURCE_CONTINUE
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, RAISE_SIGNAL, on_raise)
     announce(prompt_lock_fd)
     Gtk.main()
     PLAYER.drain()          # a janela e a trava já se foram; o processo só espera o último som
@@ -230,6 +238,11 @@ def main():
                 "Start FastPad from the Cinnamon session or check "
                 "the environment of the systemd --user service."
             ))
+        # Sem a tela o GTK não reclama, e o monitor ficaria vivo sem conseguir abrir nada: acontece quando o systemd o
+        # religa entre duas sessões, com a credencial da que terminou.
+        from ui.gtk import Gdk
+        if Gdk.Display.get_default() is None:
+            raise StartupError(_("Could not open the X11 display."))
 
         try:
             signal.signal(signal.SIGTERM, lambda *_: Gtk.main_quit() if Gtk.main_level() else None)

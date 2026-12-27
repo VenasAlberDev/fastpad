@@ -6,9 +6,9 @@ from .component import Component
 
 
 class Slider(Component, Gtk.Scale):
-    """Porcentagem entre `low` e `high`, escrita à direita da barra; `mark` ganha um traço (o valor normal).
+    """Porcentagem entre `low` e `high`, escrita à direita da barra (ou embaixo, se `vertical`); `mark` ganha um traço (o valor normal).
 
-    Com o foco nele, esquerda e direita mudam o valor (`adjust`), de `stride` em `stride`; com o mouse, de `SNAP` em
+    Com o foco nele, esquerda e direita (cima e baixo, na vertical) mudam o valor (`adjust`), de `stride` em `stride`; com o mouse, de `SNAP` em
     `SNAP`. Um valor de fora desses passos vale enquanto ninguém mexer.
     """
     STYLE = "slider-option"
@@ -16,14 +16,15 @@ class Slider(Component, Gtk.Scale):
     MARK_SIZE = (2, 13)
     KNOB_RADIUS = 9             # o da folha de estilo: perto da bolinha, o traço não aparece
 
-    def __init__(self, value, low, high, stride=25, mark=None, size=None, tooltip=None):
-        super().__init__(orientation=Gtk.Orientation.HORIZONTAL)
-        self.stride, self.mark = stride, mark
+    def __init__(self, value, low, high, stride=25, mark=None, size=None, tooltip=None, vertical=False):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL)
+        self.stride, self.mark, self.vertical = stride, mark, vertical
+        self.set_inverted(vertical)                 # o maior valor em cima
         self.set_adjustment(Gtk.Adjustment(value=value, lower=low, upper=high, step_increment=self.SNAP,
                                            page_increment=stride))
         self.set_digits(0)
         self.set_has_origin(True)                   # o trecho até a bolinha fica preenchido
-        self.set_value_pos(Gtk.PositionType.RIGHT)
+        self.set_value_pos(Gtk.PositionType.BOTTOM if vertical else Gtk.PositionType.RIGHT)
         if mark is not None:
             self.connect_after("draw", self._draw_mark)     # o `add_mark` do GTK não aparece com a nossa folha
         self.connect("format-value", lambda _scale, shown: f"{round(shown)}%")
@@ -39,10 +40,11 @@ class Slider(Component, Gtk.Scale):
         """Nada a confirmar: o valor já vale ao mudar."""
 
     def adjust(self, direction):
-        if direction not in ("left", "right"):
+        less, more = ("down", "up") if self.vertical else ("left", "right")
+        if direction not in (less, more):
             return False
         steps, rest = divmod(self.percent, self.stride)
-        if direction == "right":
+        if direction == more:
             steps += 1
         elif not rest:
             steps -= 1
@@ -52,12 +54,15 @@ class Slider(Component, Gtk.Scale):
     def _draw_mark(self, _scale, cr):
         bar, limits = self.get_range_rect(), self.get_adjustment()
         span = limits.get_upper() - limits.get_lower()
-        if abs(self.mark - self.get_value()) / span * bar.width < self.KNOB_RADIUS + 2:
+        length = bar.height if self.vertical else bar.width
+        if abs(self.mark - self.get_value()) / span * length < self.KNOB_RADIUS + 2:
             return False
-        width, height = self.MARK_SIZE
-        x = bar.x + (self.mark - limits.get_lower()) / span * bar.width
+        along, (thick, wide) = (self.mark - limits.get_lower()) / span * length, self.MARK_SIZE
         Gdk.cairo_set_source_rgba(cr, self.get_style_context().get_color(self.get_state_flags()))
-        cr.rectangle(round(x - width / 2), bar.y + (bar.height - height) // 2, width, height)
+        if self.vertical:
+            cr.rectangle(bar.x + (bar.width - wide) // 2, round(bar.y + length - along - thick / 2), wide, thick)
+        else:
+            cr.rectangle(round(bar.x + along - thick / 2), bar.y + (bar.height - wide) // 2, thick, wide)
         cr.fill()
         return False
 

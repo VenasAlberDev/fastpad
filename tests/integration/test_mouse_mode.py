@@ -751,3 +751,12 @@ def test_outro_controle_assume_e_o_espelho_nao_conta(config):
         assert first.grabbed and not second.grabbed, "o espelho (Steam Input) repetiu a mesma combinação"
         turn_on(service, second)
         assert second.grabbed and not first.grabbed
+
+
+def test_botoes_de_brilho_mudam_o_brilho():
+    called = []
+    with mock.patch.object(launcher_monitor.brightness, "up", lambda: called.append("up") or True), \
+            mock.patch.object(launcher_monitor.brightness, "down", lambda: called.append("down") or True):
+        launcher_monitor.ControllerLauncher.run_mouse_action(Action("system", "brightness_up"))
+        launcher_monitor.ControllerLauncher.run_mouse_action(Action("system", "brightness_down"))
+        wait(lambda: sorted(called) == ["down", "up"])

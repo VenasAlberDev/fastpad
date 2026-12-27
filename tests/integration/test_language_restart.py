@@ -26,7 +26,7 @@ SOURCE_CONTINUE, SOURCE_REMOVE = True, False
 
 
 def service(active_prompt=None):
-    return types.SimpleNamespace(active_prompt=active_prompt, stop_mouse_mode=mock.Mock())
+    return types.SimpleNamespace(active_prompt=active_prompt, stop_mouse_mode=mock.Mock(), stop_lock_screen=mock.Mock())
 
 
 def configure(language):
@@ -206,7 +206,7 @@ def test_configuracoes_reabrem_sem_soltar_a_trava(monkeypatch):
         def __init__(self, **_kwargs):
             self.restart_for_language, self.closed_by_shortcut = True, False
             self.input_tracker = types.SimpleNamespace(mode="gamepad")
-            self.toggle_by_shortcut = None
+            self.toggle_by_shortcut = self.bring_back = None
 
     monkeypatch.setattr(config_main, "load_editor", lambda: FakeEditor)
     monkeypatch.setattr(config_main, "Gtk", types.SimpleNamespace(main=lambda: None))

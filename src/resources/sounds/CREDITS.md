@@ -34,3 +34,10 @@ All of them were modified: leading silence trimmed, volume adjusted, a short fad
 | `mouse_on.ogg` | Kenney | `confirmation_001.ogg` | — |
 | `mouse_off.ogg` | Kenney | `confirmation_001.ogg` | notes in reverse order, with an echo |
 | `press.ogg` | Noah Kühne | `Menu_Sound_V2_SoG_CLICK.wav` | cut at 32 ms |
+| `erase.ogg` | Noah Kühne | `TEXT_SOUND_LETTER_SHORT.wav` | played backwards, 1 ms fade in, up to 60 ms fade out, pitch gliding from +8 to -18 semitones |
+| `reveal_on.ogg` | Kenney | `glass_001.ogg` | cut at 200 ms, 1 ms fade in, up to 60 ms fade out |
+| `reveal_off.ogg` | Kenney | `glass_001.ogg` | 5 semitones down, cut at 200 ms, 1 ms fade in, up to 60 ms fade out |
+| `page.ogg` | Noah Kühne | `Menu_Sounds_V2_Metallic_HOVER_SHORT_TWO.wav` | 1 ms fade in, up to 60 ms fade out |
+| `shift_on.ogg` | Kenney | `switch_007.ogg` | 1 ms fade in, up to 60 ms fade out |
+| `shift_lock.ogg` | Kenney | `switch_007.ogg` | 4 semitones up, 1 ms fade in, up to 60 ms fade out |
+| `shift_off.ogg` | Kenney | `switch_007.ogg` | 5 semitones down, 1 ms fade in, up to 60 ms fade out |

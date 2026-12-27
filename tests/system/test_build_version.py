@@ -30,6 +30,10 @@ def commit(tree: Path) -> str:
     return git(tree, "rev-parse", "--short=7", "HEAD")
 
 
+def write_versions(tree: Path, released: str, following: str) -> None:
+    (tree / "src/app_info.py").write_text(f'APP_VERSION = "{released}"\nNEXT_VERSION = "{following}"\n', encoding="utf-8")
+
+
 @pytest.fixture
 def plain(tmp_path) -> Path:
     """Só o que a versão lê, sem git."""
@@ -37,7 +41,7 @@ def plain(tmp_path) -> Path:
     for name in ("tools", "src", "po", "debian"):
         (tree / name).mkdir(parents=True)
     shutil.copy2(ROOT / "tools/build-version.sh", tree / "tools")
-    (tree / "src/app_info.py").write_text('APP_VERSION = "1.1.0"\n', encoding="utf-8")
+    write_versions(tree, "1.1.0", "1.2.0")
     return tree
 
 
@@ -69,28 +73,38 @@ def test_main_e_commit_com_a_etiqueta_sao_a_oficial(tree):
     assert version(tree) == "1.1.0"
 
 
-@pytest.mark.parametrize("branch, name", [("feature/sons", "sons"), ("feature/mouse-v2", "mouse.v2"),
+@pytest.mark.parametrize("branch, name", [("feature/sons", "sons"), ("feature/mouse-v2", "mouse.v2"), ("fix/direcao", "direcao"),
                                           ("local_dev", "local.dev")])
 def test_branch_e_commit_no_nome(tree, branch, name):
     git(tree, "switch", "-q", "-c", branch)
     sha = commit(tree)
-    assert version(tree) == f"1.1.0+{name}.2.{sha}"
+    assert version(tree) == f"1.2.0~{name}.2.{sha}"
 
 
 def test_ordem_no_dpkg(tree):
-    """Commit novo é atualização, não volta de versão; a versão seguinte passa por cima."""
+    """Commit novo é atualização, não volta de versão; vem depois das lançadas e a versão em andamento passa por cima."""
     git(tree, "switch", "-q", "-c", "feature/sons")
     names = []
     for _ in range(11):                  # passa de 9 para 10 commits
         commit(tree)
         names.append(version(tree))
-    order = ["1.1.0", *names, "1.1.1"]
+    order = ["1.1.0", "1.1.0+sons.99.abcdef0", "1.1.1", *names, "1.2.0"]       # com "+", o nome de antes de 2026-12-26
     assert all(is_older(first, second) for first, second in zip(order, order[1:]))
+
+
+def test_entre_lancar_uma_versao_e_abrir_a_seguinte(tree):
+    """Com as duas iguais, "~" poria o pacote antes da versão já lançada."""
+    write_versions(tree, "1.2.0", "1.2.0")
+    git(tree, "switch", "-q", "-c", "local_dev")
+    git(tree, "add", ".")
+    sha = commit(tree)
+    assert version(tree) == f"1.2.0+local.dev.2.{sha}"
+    assert is_older("1.2.0", version(tree)) and is_older(version(tree), "1.2.1")
 
 
 def test_mudanca_por_commitar_aparece(tree):
     (tree / "src/novo.py").write_text("", encoding="utf-8")
-    assert version(tree).endswith(".dirty") and version(tree).startswith("1.1.0+main.")
+    assert version(tree).endswith(".dirty") and version(tree).startswith("1.2.0~main.")
 
 
 def test_programa_do_pacote_mostra_a_versao_do_pacote(tmp_path):
@@ -103,7 +117,7 @@ def test_programa_do_pacote_mostra_a_versao_do_pacote(tmp_path):
     git(tree, "add", ".")
     commit(tree)
     expected = version(tree)
-    assert "+sons.1." in expected
+    assert "sons.1." in expected
     deb = tmp_path / "fastpad.deb"
     subprocess.run([str(tree / "tools/build-deb.sh"), str(deb)], check=True, capture_output=True, env=ENV)
     field = subprocess.run(["dpkg-deb", "-f", str(deb), "Version"], check=True, capture_output=True, text=True).stdout

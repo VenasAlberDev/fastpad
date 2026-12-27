@@ -12,6 +12,7 @@ from ui.components.check_option import CheckOption  # noqa: E402
 from ui.components.component import Component, contains, on_focus_moved  # noqa: E402
 from ui.components.dialog import Dialog, MessageDialog  # noqa: E402
 from ui.components.dropdown import Dropdown  # noqa: E402
+from ui.components.info_button import InfoButton  # noqa: E402
 from ui.components.section import Section  # noqa: E402
 from ui.components.shortcut_field import ShortcutField  # noqa: E402
 from ui.components.slider import Slider  # noqa: E402
@@ -28,6 +29,7 @@ KINDS = {                       # cada tipo, montado do jeito mais simples
     "chave deslizante": lambda: Switch("Texto"),
     "campo de texto": lambda: TextField("Texto"),
     "lista suspensa": lambda: Dropdown("Escolha", "Nada"),
+    "informação": lambda: InfoButton("Texto"),
     "controle deslizante": lambda: Slider(100, 25, 300),
     "tabela": lambda: Table(Gtk.ListStore(str), (Column("Nome", 0),), lambda _row: None),
 }
@@ -150,6 +152,31 @@ def test_lista_suspensa_usa_os_textos_de_quem_a_criou():
     assert (menu.get_active(), menu.value_label.get_text()) == (-1, "Escolha")
 
 
+def test_a_explicacao_aparece_com_o_foco_ou_com_o_mouse_e_some_sem_eles(window):
+    info, other = InfoButton("Pode deixar os jogos mais lentos"), Button("Outro")
+    window.box.add(other)
+    window.box.add(info)
+    window.show_all()
+    other.grab_focus()
+    gui_support.wait_shown(window)
+    shown = info.popover.get_visible
+    assert not shown()
+    info.grab_focus()
+    assert shown() and info.popover.get_child().get_text() == "Pode deixar os jogos mais lentos"
+    assert window.get_focus() is info, "a explicação não toma o foco"
+    other.grab_focus()
+    assert gui_support.pump_until(lambda: not shown(), 2000)
+    pointer = Gdk.Event.new(Gdk.EventType.ENTER_NOTIFY)
+    pointer.window = info.get_event_window()
+    info.emit("enter-notify-event", pointer)
+    assert shown()
+    info.emit("leave-notify-event", pointer)
+    assert gui_support.pump_until(lambda: not shown(), 2000)
+    info.grab_focus()
+    info.hide()
+    assert not shown()
+
+
 def test_controle_deslizante_anda_em_passos_e_para_nas_pontas():
     slider = Slider(110, 25, 300, mark=100)
     assert slider.percent == 110 and not slider.adjust("up") and slider.percent == 110
@@ -161,6 +188,9 @@ def test_controle_deslizante_anda_em_passos_e_para_nas_pontas():
     slider.set_value(110)
     slider.adjust("left")
     assert slider.percent == 100
+    standing = Slider(110, 25, 300, vertical=True)
+    assert not standing.adjust("right") and standing.adjust("up") and standing.percent == 125
+    assert standing.adjust("down") and standing.percent == 100
     slider.confirm()
     slider.emit("change-value", Gtk.ScrollType.JUMP, 137.8)
     assert slider.percent == 140, "arrastando, de 5 em 5"

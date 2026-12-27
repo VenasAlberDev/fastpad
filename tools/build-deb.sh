@@ -8,8 +8,8 @@ set -eu
 # app_info.py do pacote e no control vira 1.0.0~beta.N.
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 APP_VERSION="$(/bin/sh "$ROOT/tools/build-version.sh")"
-# Com "-" o dpkg consideraria 1.0.0-beta.1 maior que 1.0.0; "~" ordena antes.
-VERSION="$(printf '%s' "$APP_VERSION" | sed 's/-/~/')"
+# Com "-" o dpkg consideraria 1.0.0-beta.1 maior que 1.0.0; "~" ordena antes. O mesmo vale para a beta 1.3.0b.
+VERSION="$(printf '%s' "$APP_VERSION" | sed 's/-/~/; s/\([0-9]\)b$/\1~b/')"
 PKG_ARCH="$(awk -F': *' '$1 == "Architecture" {print $2; exit}' "$ROOT/debian/DEBIAN/control")"
 OUTPUT="${1:-$ROOT/miscellaneous/fastpad_${VERSION}_${PKG_ARCH}.deb}"
 STAGE="$(mktemp -d)"

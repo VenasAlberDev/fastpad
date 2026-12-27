@@ -38,9 +38,12 @@ class MouseButton(unittest.TestCase):
     def lit(dialog):
         return dialog.mouse_button.get_style_context().has_class("on")
 
-    def test_no_canto_esquerdo_espelhando_a_engrenagem(self):
+    def test_os_dois_cantos_se_espelham(self):
         dialog = self.open()
-        button, gear = dialog.mouse_button, dialog.settings_button
+        for button, mirrored in ((dialog.mouse_button, dialog.bluetooth_button), (dialog.power_button, dialog.settings_button)):
+            self.check_mirrored(dialog, button, mirrored)
+
+    def check_mirrored(self, dialog, button, gear):
         header = dialog.root.get_children()[0]
         x, y = button.translate_coordinates(header, 0, 0)
         gear_x, gear_y = gear.translate_coordinates(header, 0, 0)
@@ -81,13 +84,16 @@ class MouseButton(unittest.TestCase):
             self.assertFalse(dialog.mouse_button.get_sensitive())
             dialog.focus_target = "bluetooth"
             dialog.move_toward("left")
+            self.assertEqual(dialog.focus_target, "power", "a seleção passa por cima dele")
+            dialog.move_toward("right")
             self.assertEqual(dialog.focus_target, "bluetooth")
             dialog.close()
 
     def test_alcancavel_pela_esquerda_e_volta(self):
         dialog = self.open()
-        for direction, expected in (("up", "bluetooth"), ("left", "mouse"), ("left", "mouse"), ("right", "bluetooth"),
-                                    ("right", "settings"), ("left", "bluetooth"), ("left", "mouse"), ("down", "apps")):
+        for direction, expected in (("up", "bluetooth"), ("left", "mouse"), ("left", "power"), ("left", "power"), ("right", "mouse"),
+                                    ("right", "bluetooth"), ("right", "settings"), ("left", "bluetooth"), ("left", "mouse"),
+                                    ("down", "apps")):
             dialog.move_toward(direction)
             self.assertEqual(dialog.focus_target, expected)
         for direction in ("up", "left"):

@@ -17,13 +17,14 @@ from i18n import _
 from input import keyboard as keyboard_mapping
 from input import mode as inputmode
 from input.gamepad import PadShortcut, normalize_pad_combo
-from system import instance
+from system import instance, system_setup
 from system.desktop import detect as detect_desktop
 from system.sounds import PLAYER
 from ui.common import app_identity, theme, timers
 from ui.common.dialogs import UI_GAP_L, UI_GAP_S, install_window_title_bar
 from ui.common.focus_navigator import FocusNavigator
 from ui.common.pointer import PointerVisibility
+from ui.common.screen_follow import ScreenFollower, work_area
 from ui.common.widgets import version_label
 from ui.components.button import Button
 from ui.components.component import on_focus_moved
@@ -35,6 +36,7 @@ from ui.config.apps_section import AppsSectionMixin
 from ui.config.behavior_section import BehaviorSectionMixin
 from ui.config.categories_section import CategoriesSectionMixin
 from ui.config.devices_section import DevicesSectionMixin
+from ui.config.displays_section import DisplaysSectionMixin
 from ui.config.help_dialog import HelpDialogMixin
 from ui.config.launcher_search import LauncherSearchMixin
 from ui.config.mouse_section import MouseSectionMixin
@@ -42,8 +44,10 @@ from ui.config.navigation import NavigationMixin
 from ui.config.onscreen_keyboard import OnScreenKeyboardMixin
 from ui.config.remap.capture import CaptureMixin
 from ui.config.remap.dialog import RemapDialogMixin
+from ui.config.screens_section import ScreensSectionMixin
 from ui.config.scrolling import ScrollingMixin
 from ui.config.sounds_section import SoundsSectionMixin
+from ui.config.system_setup import SystemSetupMixin
 from ui.gtk import Gdk, GLib, Gtk, Pango
 
 LOG = logging.getLogger("fastpad.config")
@@ -51,9 +55,10 @@ LOG = logging.getLogger("fastpad.config")
 
 class Editor(
     ActionsSectionMixin, AppDialogMixin, AppShortcutsMixin, AppsSectionMixin, BehaviorSectionMixin,
-    CaptureMixin, CategoriesSectionMixin, DevicesSectionMixin, HelpDialogMixin, LauncherSearchMixin, MouseSectionMixin,
-    NavigationMixin, OnScreenKeyboardMixin, RemapDialogMixin, ScrollingMixin,
+    CaptureMixin, CategoriesSectionMixin, DevicesSectionMixin, DisplaysSectionMixin, HelpDialogMixin, LauncherSearchMixin,
+    MouseSectionMixin, NavigationMixin, OnScreenKeyboardMixin, RemapDialogMixin, ScreensSectionMixin, ScrollingMixin,
     SoundsSectionMixin,
+    SystemSetupMixin,
 ):
     # Modo de entrada compartilhado com o Launcher (ver input/mode.py). O atributo
     # keyboard_mouse_active continua existindo como propriedade sobre o rastreador.
@@ -76,7 +81,8 @@ class Editor(
         app_identity.set_tooltips_enabled(Gtk, self.input_tracker.mode != inputmode.GAMEPAD)
         return GLib.SOURCE_REMOVE
 
-    def __init__(self, device_path=None, edit_app_index=None, input_mode=None, focus=None, open_bluetooth=False):
+    def __init__(self, device_path=None, edit_app_index=None, input_mode=None, focus=None, open_bluetooth=False,
+                 open_setup=False):
         # Ícone de controle e WM_CLASS ligado ao .desktop (antes: engrenagem genérica na barra).
         app_identity.apply_app_identity(app_identity.PROGRAM_CONFIG, Gtk, GLib)
         self.requested_input_mode = input_mode  # "keyboard" | "gamepad" | None
@@ -95,6 +101,7 @@ class Editor(
         self.launcher_hotkey_name = str(self.data.get("launcher_hotkey_name", "") or "")
         self.launcher_hotkey_combo = keyboard_mapping.normalize_combo(self.data.get("launcher_hotkey_combo"))
         self.desktop = detect_desktop()
+        self.setup_state = system_setup.read_state()    # o que falta no sistema: o AppImage não instala nada sozinho
         self.hotkey_draft = self.current_hotkey()
         self.launcher_pad_combo = normalize_pad_combo(self.data.get("launcher_pad_combo"))   # 0.12.0
         self.pad_combo_draft = list(self.launcher_pad_combo)
@@ -115,6 +122,7 @@ class Editor(
         self.remap_dialog_widget = None
         self.initial_edit_index = edit_app_index
         self.initial_bluetooth = bool(open_bluetooth)
+        self.initial_setup = bool(open_setup)
         self.active_bluetooth_dialog = None
         self.nav_path = find_gamepad(device_path)
         self.device_fingerprint = fingerprint_for_path(self.nav_path)
@@ -149,7 +157,7 @@ class Editor(
         self.header_control_box = None
         self.scroll_animation_source = None
         self.scroll_animation_state = None
-        self.direct_edit_mode = self.initial_edit_index is not None or self.initial_bluetooth
+        self.direct_edit_mode = self.initial_edit_index is not None or self.initial_bluetooth or self.initial_setup
         self.device_scan_lock = threading.Lock()
         self.device_scan_pending = False
         self.device_scan_shutdown = False
@@ -157,15 +165,7 @@ class Editor(
         self.win = Gtk.Window(title="FastPad")
         self.pointer = PointerVisibility(self.win, may_hide=lambda: not self.nav_stop.is_set(),
                                          on_motion=self.on_mouse_motion, on_use=self.on_mouse_motion)
-        screen = Gdk.Screen.get_default()
-        monitor = screen.get_primary_monitor() if screen is not None else 0
-        workarea = screen.get_monitor_workarea(monitor) if screen is not None else None
-        if workarea is not None:
-            width = min(1040, max(760, int(workarea.width * 0.90)))
-            height = max(420, min(760, int(workarea.height * 0.82)))
-        else:
-            width, height = 1040, 760
-        self.win.set_default_size(width, height)
+        self.win.set_default_size(*self._size_for(work_area()))
         self.win.set_position(Gtk.WindowPosition.CENTER)
         self.win.set_resizable(True)
         self.win.set_border_width(0)
@@ -217,7 +217,9 @@ class Editor(
         self._build_categories_section(root)
         self._build_behavior_section(root)
         self._build_sounds_section(root)
+        self._build_screens_section(root)
         self._build_devices_section(root)
+        self._build_displays_section(root)
         self._build_mouse_section(root)
         self._build_actions_section(root)
 
@@ -227,6 +229,8 @@ class Editor(
         self.status = Gtk.Label(label=self.idle_status())
         self.status.set_xalign(0)
         self.status.set_hexpand(True)
+        self.status.set_line_wrap(True)     # duas linhas cabem na altura dos botões
+        self.status.set_lines(2)
         self.status.set_ellipsize(Pango.EllipsizeMode.END)
         self.close_button = Button(_("Exit"), self.exit_editor, size=(130, 48))
         self.save_button = Button(_("Open Launcher"), self.open_launcher, size=(170, 48))
@@ -249,6 +253,8 @@ class Editor(
             self.win.hide()
         else:
             self.win.show_all()
+            self.screen_follower = ScreenFollower(self.win, self._fit_screen)
+            self.displays_section.start()
         self.set_header_controls_visible(False)
         # Initial focus follows the visual order: the application table is first.
         # The direct per-app editor owns focus in this mode; the settings view
@@ -268,6 +274,24 @@ class Editor(
             GLib.idle_add(self.open_initial_app_editor)
         elif self.initial_bluetooth:
             GLib.idle_add(self.open_initial_bluetooth)
+        elif self.initial_setup:
+            GLib.idle_add(self.open_initial_setup)
+        elif focus is None and system_setup.should_offer(self.setup_state):
+            GLib.idle_add(self.offer_system_setup)
+
+    @staticmethod
+    def _size_for(area):
+        """O tamanho da janela numa tela com essa área útil."""
+        if area is None:
+            return 1040, 760
+        return min(1040, max(760, int(area.width * 0.90))), max(420, min(760, int(area.height * 0.82)))
+
+    def _fit_screen(self, area):
+        """As telas mudaram: o tamanho que ela teria se abrisse agora. Maximizada, quem a ajusta é o Cinnamon."""
+        if self.win.is_maximized():
+            return False
+        self.win.resize(*self._size_for(area))
+        return True
 
     def _sound_when_drawn(self):
         """O som de abrir, o mesmo do Launcher, sai com o primeiro desenho da janela: pedido ao montá-la, vinha bem antes
@@ -294,6 +318,7 @@ class Editor(
         if not self.closing_sounded and not self.restart_for_language:
             PLAYER.play("launcher_close")
         self.device_scan_shutdown = True
+        self.displays_section.close()
         app_identity.set_tooltips_enabled(Gtk, True)
         self.nav_stop.set()
         self.right_scroll_source = timers.cancel(self.right_scroll_source)
@@ -356,6 +381,7 @@ class Editor(
             "keyboard_mapping": dict(self.keyboard_mapping),
             **self.collect_mouse_config(),
             **self.collect_sounds_config(),
+            **self.collect_screens_config(),
             "button_mappings": {
                 str(device_id): normalize_button_mapping(mapping)
                 for device_id, mapping in (self.data.get("button_mappings", {}) or {}).items()

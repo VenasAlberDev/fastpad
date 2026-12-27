@@ -47,6 +47,15 @@ entry:focus { border-color: #93c5fd; }
 treeview.view:selected { color: #ffffff; background-color: #245fc4; }
 .settings-section.focused { border: 2px solid #60a5fa; }
 """,
+    "login": """
+window, .background, menu { background-color: #0a121c; color: #f2f5f8; }
+.login { background-color: #0a121c; color: #f2f5f8; font-size: 22px; }
+.login button { color: #f2f5f8; background-color: #1b2430; background-image: none; border: 2px solid #3a4656;
+    box-shadow: none; text-shadow: none; }
+.login button.selected { background-color: #23883b; }
+.login .password { background-color: #0a121c; border: 3px solid #5fd878; }
+.login .message.error { color: #ff8a8f; }
+""",
 }
 
 

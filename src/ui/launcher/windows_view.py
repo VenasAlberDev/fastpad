@@ -518,10 +518,7 @@ class WindowsMixin:
         self.root.pack_start(_label("window-title", window.title, 0.5), False, False, 0)
         self.add_hint("window-adjust")
         self.launcher_place = tuple(self.window.get_size()), tuple(self.window.get_position())
-        display = Gdk.Display.get_default()
-        area = display.get_monitor_at_window(self.window.get_window()).get_workarea()
-        self._fit_launcher(STRIP_SIZE, (area.x + (area.width - STRIP_SIZE[0]) // 2,
-                                        area.y + area.height - STRIP_SIZE[1] - 16))
+        self._fit_strip(Gdk.Display.get_default().get_monitor_at_window(self.window.get_window()).get_workarea())
         if window.fullscreen:
             self._ask_windows("set_fullscreen", window.xid, False)
         self._ask_windows("set_maximized", window.xid, False)       # também desfaz o encaixe na metade da tela
@@ -533,6 +530,15 @@ class WindowsMixin:
         self.adjust_ticked, self.adjust_gaps = time.monotonic(), []
         self.adjust_followed, self.adjust_check, self.adjust_stops = True, None, ()
         self.adjust_source = self.window.add_tick_callback(self._adjust_tick)
+
+    def _fit_strip(self, area):
+        self._fit_launcher(STRIP_SIZE, (area.x + (area.width - STRIP_SIZE[0]) // 2, area.y + area.height - STRIP_SIZE[1] - 16))
+
+    def follow_screen_in_adjust(self, area):
+        """As telas mudaram no meio do ajuste: a faixa vai para a principal, e o Launcher volta depois ao meio dela."""
+        width, height = self.window_size
+        self.launcher_place = self.window_size, (area.x + (area.width - width) // 2, area.y + (area.height - height) // 2)
+        self._fit_strip(area)
 
     def _settle_adjust(self):
         """Espera a janela ser restaurada, guarda o lugar que ela tinha e só então a põe onde estava à vista.
@@ -670,9 +676,9 @@ class WindowsMixin:
         self._log_pace()
         self._fit_launcher(*self.launcher_place)
 
-    def _fit_launcher(self, size, place):
+    def _fit_launcher(self, size, place=None):
         """Põe o Launcher neste tamanho e lugar, insistindo: o pedido feito enquanto o conteúdo troca esbarra no tamanho
-        mínimo do conteúdo anterior."""
+        mínimo do conteúdo anterior. Sem `place`, quem cuida do lugar é o `ScreenFollower`."""
         self.fit_source = timers.cancel(self.fit_source)
         left = [FIT_TRIES]
 
@@ -682,7 +688,8 @@ class WindowsMixin:
                 return GLib.SOURCE_REMOVE
             left[0] -= 1
             self.window.resize(*size)
-            self.window.move(*place)
+            if place is not None:
+                self.window.move(*place)
             return GLib.SOURCE_CONTINUE
         fit()
         self.fit_source = GLib.timeout_add(FIT_MS, fit)

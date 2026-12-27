@@ -87,6 +87,15 @@ class Regras(unittest.TestCase):
         self.assertEqual(spatial.first({key: ("lista", rect) for key, (_, rect) in items.items()}, areas), "a")
         self.assertIsNone(spatial.first({}, {}))
 
+    def test_no_meio_de_dois_descer_vai_a_direita_e_subir_a_esquerda(self):
+        """Linhas deslocadas em meio item, como num teclado: cada um desce para o seu, e subir volta a ele."""
+        for error in (-1, 0, 1):            # o arredondamento do tamanho não pode decidir
+            above = {f"a{n}": Rect(n * 100, 0, 90, 40) for n in range(4)}
+            below = {f"b{n}": Rect(50 + n * 100 + error, 50, 90, 40) for n in range(3)}
+            rects = {**above, **below}
+            self.assertEqual([spatial.neighbor(rects, f"a{n}", "down") for n in range(3)], ["b0", "b1", "b2"], error)
+            self.assertEqual([spatial.neighbor(rects, f"b{n}", "up") for n in range(3)], ["a0", "a1", "a2"], error)
+
     def test_grade_de_tres_colunas(self):
         rects = {n: Rect(n % 3 * 100, n // 3 * 50, 90, 40) for n in range(11)}
         steps = [(1, "down", 4), (2, "down", 5), (4, "up", 1), (5, "right", None), (0, "left", None),

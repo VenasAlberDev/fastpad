@@ -205,6 +205,18 @@ class BluetoothService:
         self._arm_battery_poll()
         return self._snapshot
 
+    def retry(self) -> BluetoothSnapshot:
+        """Tenta de novo quando o serviço não respondeu ao abrir: o BlueZ pode ter sido instalado depois."""
+        if self._closed or self._available:
+            return self._snapshot
+        self._started = False
+        return self.start()
+
+    def refresh_ssp_workaround(self) -> None:
+        """Relê se o contorno está instalado, depois de "Preparar o sistema"."""
+        self._ssp_workaround_enabled = is_ssp_workaround_enabled(self._ssp_unit_path)
+        self._rebuild_and_emit()
+
     def close(self) -> None:
         """Encerra busca própria, timers, agente D-Bus e conexão privada."""
         if self._closed:

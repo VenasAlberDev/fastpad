@@ -55,15 +55,15 @@ class Tabs(TabsCase):
     def test_lb_e_rb_param_nas_pontas_e_a_barra_fica_parada(self):
         dialog = self.make()
         bar, seen, places = dialog.tab_bar, [], set()
-        for code in (LB, LB, RB, RB, RB):
+        for code in (LB, LB, LB, RB, RB, RB, RB, RB):
             self.tap(dialog, code)
             seen.append((bar.current_title, dialog.mode))
             places.add((bar.get_allocation().x, *(each.get_allocation().x for each in bar.keys)))
-        self.assertEqual(seen, [("Janelas", "windows"), ("Janelas", "windows"), ("Menu rápido", "picker"),
-                                ("Todos os aplicativos", "programs"), ("Todos os aplicativos", "programs")])
+        self.assertEqual(seen, [("Tela e som", "levels"), ("Janelas", "windows"), ("Janelas", "windows"), ("Tela e som", "levels"), ("Menu rápido", "picker"),
+                                ("Todos os aplicativos", "programs"), ("Uso do sistema", "usage"), ("Uso do sistema", "usage")])
         self.assertIs(dialog.tab_bar, bar)
         self.assertEqual(len(places), 1, "nem a barra nem LB e RB saem do lugar")
-        self.assertEqual([b.get_style_context().has_class("current") for b in bar.buttons], [False, False, True])
+        self.assertEqual([b.get_style_context().has_class("current") for b in bar.buttons], [False, False, False, False, True])
 
     def test_a_barra_so_tem_icones_e_o_nome_fica_na_dica_do_mouse(self):
         dialog = self.make(mode="keyboard")
@@ -71,22 +71,22 @@ class Tabs(TabsCase):
             if isinstance(widget, Gtk.Label):
                 return [widget.get_text()]
             return [text for child in widget.get_children() for text in labels(child)] if isinstance(widget, Gtk.Container) else []
-        self.assertEqual([labels(button) for button in dialog.tab_bar.buttons], [[], [], []])
+        self.assertEqual([labels(button) for button in dialog.tab_bar.buttons], [[], [], [], [], []])
         self.assertEqual(len({button.get_allocated_width() for button in dialog.tab_bar.buttons}), 1)
         self.assertEqual([button.get_tooltip_text() for button in dialog.tab_bar.buttons],
-                         ["Janelas", "Menu rápido", "Todos os aplicativos"])
+                         ["Janelas", "Tela e som", "Menu rápido", "Todos os aplicativos", "Uso do sistema"])
 
     def test_a_barra_tem_fundo_diferente_do_da_janela(self):
         dialog = self.make()
         background = lambda widget: widget.get_style_context().get_background_color(Gtk.StateFlags.NORMAL)  # noqa: E731
-        bar, current = background(dialog.tab_bar), background(dialog.tab_bar.buttons[1])
+        bar, current = background(dialog.tab_bar), background(dialog.tab_bar.buttons[2])
         self.assertEqual(bar.alpha, 1)
         self.assertFalse(bar.equal(background(dialog.window)))
         self.assertFalse(bar.equal(current), "a aba atual continua visível sobre a barra")
 
     def test_a_barra_aparece_mesmo_sem_categorias(self):
         dialog = self.make(launcher_tabs=[])
-        self.assertEqual(len(dialog.tab_bar.buttons), 3)
+        self.assertEqual(len(dialog.tab_bar.buttons), 5)
         self.assertIsNone(dialog.category_rail)
 
     def test_b_volta_ao_menu_rapido_e_so_nele_sai(self):
@@ -100,7 +100,7 @@ class Tabs(TabsCase):
             self.assertTrue(dialog.closed)
 
     def test_nos_botoes_do_canto_confirmar_vale_o_mesmo_em_todas(self):
-        for steps in ((), (LB,), (RB,)):
+        for steps in ((), (LB,), (LB, LB), (RB,), (RB, RB)):
             dialog = self.make(launcher_tabs=[])
             opened = []
             dialog.open_settings = lambda *_args: opened.append(dialog.mode)
@@ -120,7 +120,7 @@ class Tabs(TabsCase):
         self.assertEqual([each.get_text() for each in dialog.tab_bar.keys], ["PGUP", "PGDN"])
         self.assertTrue(self.press_key(dialog, "Page_Down"))
         self.assertEqual(dialog.mode, "programs")
-        dialog.tab_bar.buttons[1].clicked()
+        dialog.tab_bar.buttons[2].clicked()
         self.assertEqual(dialog.mode, "picker")
         self.tap(dialog, RB)
         self.assertEqual([each.get_text() for each in dialog.tab_bar.keys], ["LB", "RB"], "agora no modo controle")
@@ -168,9 +168,9 @@ class Tabs(TabsCase):
         with mock.patch("ui.launcher.app_editor.instance.start", lambda _command: Finished()):
             dialog.open_bluetooth()
         self.tap(dialog, RB)
-        self.assertEqual(dialog.mode, "windows", "com outra janela por cima, nada troca")
+        self.assertEqual(dialog.mode, "levels", "com outra janela por cima, nada troca")
         self.assertTrue(gui_support.pump_until(lambda: not dialog.app_editor_active))
-        self.assertEqual(dialog.mode, "windows")
+        self.assertEqual(dialog.mode, "levels")
 
     def test_aba_acrescentada_recebe_direcoes_e_botoes(self):
         dialog = self.make(screens=[screen_module.QuickMenu, Example], launcher_tabs=[])
@@ -201,11 +201,11 @@ class Tabs(TabsCase):
             dialog = self.make(size=size)
             real = lambda: (dialog.window.get_allocated_width(), dialog.window.get_allocated_height())  # noqa: E731
             sizes = [real()]
-            for code in (LB, RB, RB):
+            for code in (LB, LB, RB, RB, RB, RB):
                 self.tap(dialog, code)
                 gui_support.pump(250)
                 sizes.append(real())
-            self.assertEqual(sizes, [size] * 4)
+            self.assertEqual(sizes, [size] * 7)
             bar, corner = dialog.tab_bar, dialog.bluetooth_button
             right = bar.translate_coordinates(dialog.window, 0, 0)[0] + bar.get_allocated_width()
             self.assertLessEqual(right, corner.translate_coordinates(dialog.window, 0, 0)[0])

@@ -17,7 +17,7 @@ X, Y, Z, RX, RY, RZ, GAS, BRAKE, HAT_X = 0, 1, 2, 3, 4, 5, 9, 10, 16
 STICK, TRIGGER = (0, 255), (0, 255)
 DS4 = {X: STICK, Y: STICK, Z: TRIGGER, RX: STICK, RY: STICK, RZ: TRIGGER, HAT_X: (-1, 1)}
 ANDROID = {X: STICK, Y: STICK, Z: STICK, RZ: STICK, GAS: TRIGGER, BRAKE: TRIGGER}
-HOME, A, L3, R3, KEY_Y = 316, 304, 317, 318, 308
+HOME, A, L3, R3, KEY_Y, DOWN = 316, 304, 317, 318, 308, 545
 
 
 def engine(ranges=DS4, **kwargs):
@@ -265,12 +265,12 @@ def test_mapa_inicial_pedido():
         "R3": ("keys", (56, 62)), "L3": ("system", "minimize"),
         "RB": ("system", "next_window"), "LB": ("system", "previous_window"),
         "SELECT": ("keys", (29, 46)), "START": ("keys", (29, 47)),
-        "X": ("keys", (14,)), "B": ("keys", (29, 44)),
+        "A": ("keys", (28,)), "X": ("keys", (14,)), "B": ("keys", (29, 44)),
         "Y": ("keys", (28,)), "HOME": ("button", MIDDLE_CLICK)}
 
 
 def test_segurar_repeticao_e_soltar():
-    made = engine()
+    made = engine(settings=MouseSettings({code: action for code, action in DEFAULT_ACTIONS.items() if code != A}))
     assert made.key(R3, True) and made.key(R3, True) == [], "a repetição não aperta de novo"
     assert made.key(R3, False) == [(DEFAULT_ACTIONS[R3], False)]
     assert made.key(A, True) == [], "botão livre não faz nada"
@@ -292,7 +292,7 @@ def test_home_sozinho_age_ao_ser_solto():
 
 
 def test_home_com_outro_botao_nao_age():
-    for first, second in ((HOME, A), (A, HOME), (HOME, KEY_Y), (KEY_Y, HOME)):
+    for first, second in ((HOME, DOWN), (DOWN, HOME), (HOME, KEY_Y), (KEY_Y, HOME)):     # DOWN: sem função
         for order in ((first, second), (second, first)):
             made = awaiting((HOME, KEY_Y))
             made.key(first, True)
@@ -317,6 +317,18 @@ def test_mapa_do_formato_15_recebe_o_home_e_quem_o_tira_depois_fica_sem():
         assert actions_from_json(actions) == {A: Action("button", 1), HOME: Action("button", MIDDLE_CLICK)}
     assert data["mouse_profiles"]["vazio"] == {}
     assert normalize({**data, "mouse_actions": custom})["mouse_actions"] == custom
+
+
+def test_mapa_do_formato_16_recebe_o_enter_no_a_so_onde_ele_estava_livre():
+    enter = {"kind": "keys", "value": [28]}
+    free = {code: action for code, action in actions_to_json(DEFAULT_ACTIONS).items() if code != "304"}
+    click, few = {"304": {"kind": "button", "value": 1}}, {"308": {"kind": "keys", "value": [1]}}
+    data = normalize({"config_version": 16, "mouse_rules": [], "mouse_actions": free,
+                      "mouse_profiles": {"livre": free, "clique": click, "poucos": few, "vazio": {}}})
+    assert actions_from_json(data["mouse_actions"]) == actions_from_json(data["mouse_profiles"]["livre"]) == DEFAULT_ACTIONS
+    assert data["mouse_profiles"]["clique"] == click and data["mouse_profiles"]["vazio"] == {}
+    assert data["mouse_profiles"]["poucos"] == {**few, "304": enter}, "o HOME sem função continua sem"
+    assert normalize({**data, "mouse_actions": free})["mouse_actions"] == free, "tirar o A depois disso é escolha do usuário"
 
 
 def test_home_segurado_suspende_as_acoes():
@@ -395,7 +407,7 @@ def test_outro_botao_nao_passa_na_frente_do_que_espera():
 
 
 def test_quem_vem_da_110_sem_personalizar_recebe_x_b_e_y():
-    old = {code: action for code, action in actions_to_json(DEFAULT_ACTIONS).items() if code not in ("305", "307", "308", "316")}
+    old = {code: action for code, action in actions_to_json(DEFAULT_ACTIONS).items() if code not in ("304", "305", "307", "308", "316")}
     custom = {**old, "304": {"kind": "button", "value": 1}}
     base = {"applications": [], "mouse_actions": old, "mouse_profiles": {"igual": old, "outro": custom, "vazio": {}}}
     data = normalize(base)

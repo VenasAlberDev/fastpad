@@ -4,16 +4,19 @@ Aplicadas a todo o `src/`, cujos módulos são importados direto (`from input.ga
 verificador é provado contra uma árvore sintética com violações conhecidas.
 
 Camadas (pelo caminho dentro de `src/`):
-1. regras puras (`input/`, `config/schema.py`, `devices/bluetooth/rules.py` e, em `launcher/`, os de `LAYERS`): sem
+1. regras puras (`input/`, `config/schema.py`, `devices/bluetooth/rules.py`, `system/displays/rules.py`,
+   `system/displays/automation_rules.py`, `system/usage/rules.py`, `system/usage/program_rules.py` e, em `launcher/`, os de `LAYERS`): sem
    `gi`, `evdev`, `pyudev`, `dbus`, `subprocess`, `fcntl` e sem tocar arquivos;
 2. integração com o sistema (`devices/`, `system/`, `config/store.py`, `launcher/app_actions.py`): sem `gi`;
 3. interface (`ui/`): sem `subprocess` e sem gravar arquivos; acima dela, só o serviço (`launcher/monitor.py`);
    nenhuma camada importa uma de cima, e todo módulo de `launcher/` tem camada;
-4. pontos de entrada (`monitor_main.py`, `config_main.py`): nenhum módulo os importa;
+4. pontos de entrada (`monitor_main.py`, `config_main.py`, `login_main.py`, `lock_main.py`): nenhum módulo os importa;
 5. `ui/launcher` não importa `ui/config` e vice-versa; `ui/components` não importa nenhum dos dois;
 6. só `ui/components` cria ou herda os itens de tela do GTK (`COMPONENT_WIDGETS`): as telas usam os componentes;
 7. ninguém importa os nomes antigos dos programas; na raiz de `src/` só ficam os módulos de `ROOT_MODULES`;
-8. GTK e GDK só entram por `ui/gtk.py`, que fixa a versão 3 antes do import (beta.13: antes, texto procurado no código).
+8. GTK e GDK só entram por `ui/gtk.py`, que fixa a versão 3 antes do import (beta.13: antes, texto procurado no código);
+9. um módulo (pasta) de `modules/` só importa a si mesmo, `paths` e, se é de TV, o contrato (`modules/tv_contract.py`), que não importa nada
+   do FastPad; de fora, só se importa a porta dele (`modules.<nome>`), e a de um módulo de TV, só `modules/tvs.py`.
 """
 from __future__ import annotations
 
@@ -24,13 +27,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DIR = ROOT / "src"
 
+PURE_MODULES = ("config.schema", "launcher.rules", "devices.bluetooth.rules", "system.displays.rules",
+                "system.displays.automation_rules")
+CONTRACT, CHOOSER = "modules.tv_contract", "modules.tvs"
 PURE_FORBIDDEN = {"gi", "evdev", "pyudev", "dbus", "subprocess", "fcntl"}
 FILE_READ_WRITE = {"read_text", "write_text", "read_bytes", "write_bytes", "mkdir", "unlink",
                    "rmdir", "touch", "rename"}
 FILE_WRITE = {"write_text", "write_bytes", "mkdir", "unlink", "rmdir", "touch", "rename"}
 # Nomes dos programas até a 1.0.0-beta.5: não voltam.
 LOOSE_MODULES = {"controller_launcher", "config_gui"}
-ENTRY_POINTS = {"monitor_main", "config_main"}
+ENTRY_POINTS = {"monitor_main", "config_main", "login_main", "lock_main"}
 ROOT_MODULES = ENTRY_POINTS | {"app_info", "diagnostics", "i18n", "logging_setup", "paths"}
 
 COMPONENT_WIDGETS = {"Button", "ToggleButton", "CheckButton", "RadioButton", "MenuButton", "Entry", "SearchEntry",
@@ -48,10 +54,12 @@ def module_name(path: Path, package_dir: Path) -> str:
 # De baixo para cima. Vale o caminho mais específico; módulo novo de `launcher/` entra aqui.
 ORDER = ("pure", "system", "ui", "service")
 LAYERS = {
-    "input": "pure", "config.schema": "pure", "devices.bluetooth.rules": "pure",
+    "input": "pure", "config.schema": "pure", "devices.bluetooth.rules": "pure", "system.displays.rules": "pure", "system.displays.automation_rules": "pure",
+    "system.usage.rules": "pure", "system.usage.program_rules": "pure",
     "launcher.rules": "pure", "launcher.window_rules": "pure", "launcher.tabs": "pure", "launcher.categories": "pure",
     "launcher.catalog": "pure", "launcher.process_identity": "pure", "launcher.errors": "pure",
     "devices": "system", "system": "system", "config.store": "system", "launcher.app_actions": "system",
+    "modules": "system",
     "ui": "ui",
     "launcher.monitor": "service",
 }
@@ -138,10 +146,39 @@ def loose_gtk(tree: ast.AST) -> list[str]:
     return found
 
 
+def tv_modules(package_dir: Path) -> set[str]:
+    """As pastas de `modules/` que importam o contrato de TV."""
+    return {f"modules.{folder.name}" for folder in (package_dir / "modules").glob("*/") for path in folder.rglob("*.py")
+            if CONTRACT in imported_modules(ast.parse(path.read_text(encoding="utf-8")), module_name(path, package_dir), path.name == "__init__.py")}
+
+
+def module_boundary(module: str, imports: set[str], package_dir: Path, brands: set[str]) -> list[str]:
+    """`modules/<nome>/` é separado: por dentro, não conhece o FastPad; por fora, só se vê a porta."""
+    own = ".".join(module.split(".")[:2]) if module.startswith("modules.") else None
+    if own and own != CONTRACT and not package_dir.joinpath(*own.split(".")).is_dir():
+        own = None                           # um arquivo solto, como o que escolhe o módulo
+    found = []
+    if module != CHOOSER:
+        found.extend(f"{module}: importa {name}, um módulo de TV, sem passar por {CHOOSER}"
+                     for name in sorted(imports & brands) if name != own)
+    for name in sorted(imports):
+        parts = name.split(".")
+        if name == "modules" or name == CONTRACT or name.startswith(CONTRACT + "."):
+            continue
+        if own is None or name != own and not name.startswith(own + "."):
+            inside = package_dir.joinpath(*parts[:3])
+            if parts[0] == "modules" and len(parts) > 2 and (inside.with_suffix(".py").is_file() or inside.is_dir()):
+                found.append(f"{module}: importa {name}, de dentro de um módulo")
+            elif own and ((package_dir / parts[0]).is_dir() or (package_dir / f"{parts[0]}.py").is_file()) and parts[0] != "paths":
+                found.append(f"{module}: módulo importa {name}, do FastPad")
+    return found
+
+
 def violations(package_dir: Path) -> list[str]:
     problems: list[str] = []
     if not package_dir.is_dir():
         return problems
+    brands = tv_modules(package_dir)
     for path in sorted(package_dir.rglob("*.py")):
         module = module_name(path, package_dir)
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -160,6 +197,7 @@ def violations(package_dir: Path) -> list[str]:
             higher = {name for name in imports if layer(name) in above}
             for name in sorted(name for name in higher if not any(name.startswith(each + ".") for each in higher)):
                 problems.append(f"{module}: {kind} importa {name}, de uma camada acima")
+        problems.extend(module_boundary(module, imports, package_dir, brands))
         if kind == "system" and "gi" in tops:
             problems.append(f"{module}: integração com o sistema importa gi")
         if kind == "ui":
@@ -220,6 +258,14 @@ def test_verificador_aceita_um_pacote_que_segue_as_regras(tmp_path):
         "ui/launcher/window.py": "from ui.gtk import Gtk\nfrom ..common import style\n"
                                  "from config import store\nopen('x').read()\n",
         "monitor_main.py": "from ui.launcher import window\nfrom devices import reader\n",
+        "modules/tv/__init__.py": "from .wire import Wire\nimport paths\n",
+        "modules/tv/wire.py": "import socket\nfrom modules.tv import Wire\n",
+        "system/tv.py": "from modules.tv import Wire\nfrom modules import tv\n",
+        "modules/tv_contract.py": "from abc import ABC\n",
+        "modules/acme/__init__.py": "from .wire import Wire\n",
+        "modules/acme/wire.py": "from ..tv_contract import Session\nfrom modules.tv_contract import Look\nimport paths\n",
+        "modules/tvs.py": "from . import acme\nfrom .tv_contract import Session\n",
+        "system/tv2.py": "from modules import tvs\nfrom modules.tv_contract import Look\n",
     })
     assert violations(package_dir) == []
 
@@ -247,6 +293,16 @@ def test_verificador_acusa_cada_regra_quebrada(tmp_path):
         "input/up.py": "from ui.common import theme\n",
         "devices/up.py": "import launcher.monitor\n",
         "ui/common/up.py": "from launcher.monitor import x\n",
+        "modules/tv/__init__.py": "",
+        "modules/tv/wire.py": "from system import power\n",
+        "system/tv.py": "from modules.tv.wire import Wire\n",
+        "system/tv2.py": "from modules.tv import wire\n",
+        "modules/tv_contract.py": "import paths\nfrom system import power\nfrom . import acme\n",
+        "modules/acme/__init__.py": "from ..tv_contract import Look\nfrom .. import tvs, tv\n",
+        "modules/tvs.py": "from .acme.wire import Wire\n",
+        "modules/acme/wire.py": "",
+        "system/tv3.py": "from modules import acme\n",
+        "ui/config/tv.py": "from modules.acme import Look\n",
     })
     found = "\n".join(violations(package_dir))
     for expected in (
@@ -280,6 +336,16 @@ def test_verificador_acusa_cada_regra_quebrada(tmp_path):
         "input.up: pure importa ui.common, de uma camada acima",
         "devices.up: system importa launcher.monitor, de uma camada acima",
         "ui.common.up: ui importa launcher.monitor, de uma camada acima",
+        "modules.tv.wire: módulo importa system.power, do FastPad",
+        "system.tv: importa modules.tv.wire, de dentro de um módulo",
+        "system.tv2: importa modules.tv.wire, de dentro de um módulo",
+        "modules.tv_contract: módulo importa system.power, do FastPad",
+        "modules.tv_contract: importa modules.acme, um módulo de TV, sem passar por modules.tvs",
+        "modules.acme: módulo importa modules.tvs, do FastPad",
+        "modules.acme: módulo importa modules.tv, do FastPad",
+        "modules.tvs: importa modules.acme.wire, de dentro de um módulo",
+        "system.tv3: importa modules.acme, um módulo de TV, sem passar por modules.tvs",
+        "ui.config.tv: importa modules.acme, um módulo de TV, sem passar por modules.tvs",
         "ui.config.raw: usa Gtk.Dialog na linha 2, e não o componente",
         "ui.config.raw: usa Gtk.Button na linha 3, e não o componente",
         "ui.config.raw: usa Gtk.CheckButton na linha 4, e não o componente",

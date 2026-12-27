@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from i18n import _
 from input import keyboard as keyboard_mapping, mode as inputmode
+from system.system_setup import SHORTCUT
 from ui.common.button_labels import friendly_button_label, pad_shortcut_text
 from ui.common.dialogs import UI_GAP_M, UI_GAP_S
 from ui.components.button import Button
@@ -60,6 +61,8 @@ class ActionsSectionMixin:
                 item.set_halign(Gtk.Align.START)
             action_grid.attach(item, column_index, row_index, span, 1)
         self.button_actions_section.pack_start(action_grid, False, False, 0)
+        self.shortcut_notice = self.setup_notice(SHORTCUT)
+        self.button_actions_section.pack_start(self.shortcut_notice, False, False, 0)
         # Start in keyboard/mouse mode: do not leave gamepad-only labels visible
         # until the first pointer or keyboard event happens.
         self.keyboard_mouse_active = True
@@ -90,5 +93,9 @@ class ActionsSectionMixin:
             if self._shown_action_labels.get(key) != text:
                 self._shown_action_labels[key] = text
                 label.set_label(text)
+        # Só o do teclado depende da permissão: com o controle, o mesmo botão mostra o atalho dele, que funciona.
+        reason = self.setup_reason(SHORTCUT) if keyboard_mode else None
+        self.launcher_hotkey_button.set_sensitive(reason is None)
+        self.shortcut_notice.show_reason(reason)
         self.update_table_hint()
         return GLib.SOURCE_REMOVE

@@ -53,8 +53,9 @@ def test_configuracao_real_da_0132_so_perde_os_campos_obsoletos():
     expected["language"] = "system"
     expected.update({"mouse_pad_combo": [], "mouse_pointer_speed": 100, "mouse_scroll_speed": 100, "mouse_profiles": {},
                      "mouse_actions": mouse.actions_to_json(mouse.DEFAULT_ACTIONS),
-                         "mouse_rules": mouse.rules_to_json(mouse.DEFAULT_RULES)})
-    expected.update({"sounds_enabled": True, "sounds_volume": 85})
+                         "mouse_rules": mouse.rules_to_json(mouse.DEFAULT_RULES),
+                     "display_rules": []})
+    expected.update({"sounds_enabled": True, "sounds_volume": 85, "lock_screen": False, "login_background": ""})
     expected["applications"] = [
         {**{key: value for key, value in app.items() if key != "autostart_device"},
          "shortcut_keys": [], "shortcut_buttons": [], "tab": ""} for app in raw["applications"]]
@@ -182,7 +183,7 @@ def test_formato_13_ganha_o_idioma_do_sistema_e_nao_perde_nada():
     old.pop("language")
     data = schema.normalize(old)
     assert data == {**old, "config_version": schema.CONFIG_VERSION, "language": "system"}
-    assert schema.CONFIG_VERSION == 16
+    assert schema.CONFIG_VERSION == 17
 
 
 @pytest.mark.parametrize("value, expected", [

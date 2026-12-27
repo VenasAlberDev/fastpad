@@ -13,6 +13,12 @@ if ! MANAGER_ENV="$(/usr/bin/systemctl --user show-environment 2>&1)"; then
     exit 1
 fi
 
+# Installed after an AppImage: its unit and autostart, in the user's folder, would take the place of the package's.
+# The AppImage carries a copy of this script, which must not do it.
+case "$0" in
+    /usr/lib/fastpad/*) /bin/sh /usr/lib/fastpad/resources/setup/retire-appimage.sh || true ;;
+esac
+
 # Import only graphical variables actually present in this process. During
 # postinst, the graphical variables may be absent; in that case preserve the
 # environment already stored by the user's systemd manager.
@@ -36,7 +42,9 @@ fi
 
 /usr/bin/systemctl --user daemon-reload
 /usr/bin/systemctl --user reset-failed "$UNIT" >/dev/null 2>&1 || true
-if ! /usr/bin/systemctl --user enable --now "$UNIT"; then
+# Sempre um monitor novo: entre duas sessões o systemd religa o que caiu com a anterior, ainda sem a tela e sem a leitura do
+# controle, e ele não tenta de novo.
+if ! { /usr/bin/systemctl --user enable "$UNIT" && /usr/bin/systemctl --user restart "$UNIT"; }; then
     echo "FastPad: $(msg "ERROR: systemd could not enable/start $UNIT." "ERRO: o systemd não conseguiu habilitar/iniciar $UNIT.")" >&2
     /usr/bin/systemctl --user status "$UNIT" --no-pager -l >&2 || true
     /usr/bin/journalctl --user -u "$UNIT" -n 40 --no-pager -o cat >&2 || true

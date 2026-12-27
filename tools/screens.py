@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -256,8 +258,10 @@ def capture_config(camera):
     import gui_support
     from config import schema
     from config_support import write_config
+    from display_support import FakeDisplayService, FakeTvService, laptop_only, tv
     from input.mouse import Action
-    from ui.config import devices_section, icon_picker
+    from system.displays.autorandr import Profile
+    from ui.config import devices_section, displays_section, icon_picker
     from ui.config import window as config_window
     from ui.config.file_picker import FilePicker
     from ui.config.onscreen_keyboard import OnScreenKeyboard
@@ -267,7 +271,10 @@ def capture_config(camera):
 
     def editor(data, height):
         write_config(data)
-        opened = config_window.Editor()
+        displays = FakeDisplayService(laptop_only(tv()), profiles=[Profile("notebook", True, True)])
+        with mock.patch.object(displays_section, "DisplayService", lambda _call_soon: displays), \
+                mock.patch.object(displays_section, "TvService", lambda _call_soon: FakeTvService(paired=True)):
+            opened = config_window.Editor()
         opened.win.resize(1040, height)
         camera.pump(500)
         return opened
@@ -283,12 +290,13 @@ def capture_config(camera):
     empty.win.destroy()
     main = editor(sample_data(), 760)
     camera.shoot("config-rolagem", main.win, states=False)
-    main.win.resize(1040, 2000)                         # tudo à vista, sem rolar
+    main.win.resize(1040, 3000)                         # tudo à vista, sem rolar
     camera.pump(400)
     camera.shoot("config", main.win)
     for name, section, item in (
             ("aplicativos", main.apps_section, main.view), ("categorias", main.categories_section, main.category_table.add_button),
             ("controles", main.device_section, main.device_view),
+            ("monitores", main.displays_section, main.displays_section.tv.pair_button),
             ("comportamento", main.behavior_section, main.confirm),
             ("sons", main.sounds_section, main.sounds_enabled),
             ("modo-mouse", main.mouse_section, main.mouse_combo_button),
@@ -324,6 +332,14 @@ def capture_config(camera):
     programs = [(f"Programa {number:02}", icon) for number in range(14)]
     with mock.patch.object(icon_picker, "program_icon_files", lambda: programs):
         shoot("icones", icon_picker.IconPicker(main.win, icon))
+    from system.system_setup import FIX, ITEMS, LOGIN, MISSING, READY, State
+    from ui.common.setup_dialog import SetupDialog
+    from ui.config.login_setup import LoginSetupDialog
+    for name, items in (("preparar", dict.fromkeys(ITEMS, MISSING)), ("preparar-pronto", dict.fromkeys(ITEMS, READY)),
+                        ("preparar-sem-gerenciador", {**dict.fromkeys(ITEMS, MISSING), FIX: READY})):
+        state = State(items, None if name.endswith("gerenciador") else "apt", name.endswith("pronto"))
+        shoot(name, SetupDialog(main.win, read_state=lambda state=state: state))
+    shoot("tela-de-login", LoginSetupDialog(main.win, read_state=lambda: State({LOGIN: READY}, "apt", False)))
     shoot("teclado-virtual", OnScreenKeyboard(main.win, Gtk.Entry(text="texto")))
     for page in ("gamepad", "keyboard"):
         shoot(f"remapear-{page}", main.build_remap_dialog(page))
@@ -347,6 +363,52 @@ def capture_config(camera):
     with camera.shoot_running_dialogs("captura-tecla"):
         main._begin_keyboard_capture("confirm")
     gui_support.pump(50)
+
+
+def shoot_screens_tab(camera, dialog):
+    """A aba Tela e som com duas telas inventadas, e "Manter?", que toma o lugar dela."""
+    from display_support import FakeDisplayService, laptop, laptop_only, place, state, tv
+    from modules import lgtv
+    from system import sound
+    from system.displays import guard
+    from ui.launcher import screens
+    service = FakeDisplayService(laptop_only(tv()), profiles=[])
+    with mock.patch.object(screens, "DisplayService", lambda _call_soon: service):
+        dialog.show_screen(next(each for each in dialog.screens if each.id == "levels"))
+    camera.pump(600)                                    # a leitura do brilho e do som
+    camera.shoot("launcher-tela-e-som", dialog.window)
+    dialog.level_chosen = "modes"
+    dialog.move_toward("right")
+    camera.pump(300)
+    camera.shoot("launcher-tela-e-som-tv", dialog.window)
+    dialog.level_chosen = "modes"
+    dialog.move_toward("right")
+    dialog.level_chosen = "apply"
+    dialog._mark_level()
+    camera.pump(300)
+    camera.shoot("launcher-tela-e-som-estender", dialog.window)
+    dialog.perform("open-selected")
+    service.trials[-1].on_event(guard.APPLIED, "")
+    with mock.patch("ui.launcher.screens.countdown_text", lambda _ends: "Sem resposta, as telas voltam sozinhas em 15 s."):
+        camera.pump(600)
+        camera.shoot("launcher-manter-telas", dialog.window)
+    dialog.answer_question(False)
+    camera.pump(400)
+    # Com a TV LG pareada e as duas telas acesas: a luz de cada uma.
+    both = state(laptop(), tv("3840x2160@60.0"), layout=[place("eDP-1-1", "1920x1080@144.0"), place("HDMI-0", "3840x2160@60.0", x=1920, primary=False)])
+    with mock.patch.object(lgtv.MODULE, "known", lambda: lgtv.Tv("192.0.2.1", "")), \
+            mock.patch.object(dialog.tv_levels, "read", lambda _monitor: {"tv-light": 96, "tv-volume": sound.Level(21, False)}):
+        service.state = both
+        service.refresh()
+        dialog.apply_levels({"brightness": 80, "volume": sound.Level(60, False), "tv-light": 96, "tv-volume": sound.Level(21, False)})
+        camera.pump(300)
+        camera.shoot("launcher-tela-e-som-lg-fechada", dialog.window)
+        for arrow in ("more-light", "more-sound"):
+            dialog.toggle_more(arrow)
+        camera.pump(300)
+        camera.shoot("launcher-tela-e-som-lg", dialog.window)
+    dialog.handle_back()
+    camera.pump(300)
 
 
 def shoot_windows(camera, dialog):
@@ -390,11 +452,13 @@ def capture_launcher(camera):
     import monitor_main
     from config import schema
     from launcher import app_actions
-    from system import mouse_mode
-    from ui.launcher import window as launcher_window
+    from system import brightness, mouse_mode, sound
+    from ui.launcher import usage, window as launcher_window
+    from usage_support import FULL, FixedUsage, fake_windows
     monitor_main.initialize_runtime_dependencies()
     Dialog = launcher_window.ControllerDialog
     Dialog.refresh_running_apps = lambda self, *_args: False          # nada do sistema real entra na imagem
+    brightness.read, sound.read = lambda: 80, lambda: sound.Level(60, False)
     data = sample_data()
     data["applications"] = [{"name": name, "command": "/bin/true", "arguments": ""}
                             for name in ("Um", "Dois", "Três", "Quatro")]
@@ -446,6 +510,14 @@ def capture_launcher(camera):
     camera.shoot("launcher-modo-mouse", dialog.window)
     mouse_mode.publish("")
     dialog.device_path = None
+    dialog.open_power_menu()
+    camera.pump(1200)
+    camera.shoot("launcher-energia", dialog.window)
+    dialog.choose_power(2)
+    camera.pump(1200)
+    camera.shoot("launcher-energia-confirmar", dialog.window)
+    dialog.back_to_picker()
+    camera.pump(600)
     from launcher import catalog
     from ui.launcher import programs
     found = [catalog.Program(name, catalog.quick_menu_app(name, f"/bin/{name}"), "applications-other")
@@ -465,7 +537,28 @@ def capture_launcher(camera):
     camera.shoot("launcher-todos-categoria", dialog.window)
     dialog.handle_back()
     camera.pump(300)
+    shoot_screens_tab(camera, dialog)
     shoot_windows(camera, dialog)
+    with mock.patch.object(usage, "UsageSampler", FixedUsage):          # números fixos, e não os desta máquina
+        fake_windows(dialog)
+        dialog.show_screen(next(each for each in dialog.screens if each.id == "usage"))
+        for step in range(40):                      # um minuto inventado, para os gráficos
+            dialog.usage_view.show_usage(replace(FULL, cpu=replace(FULL.cpu, percent=23.4 + 15 * math.sin(step / 3)),
+                                                 network=replace(FULL.network, incoming=1e6 * (1 + math.sin(step / 5)))))
+        dialog.usage_view.show_usage(FULL)
+        camera.pump(600)
+        camera.shoot("launcher-uso", dialog.window)
+        dialog.usage_action("edit")
+        camera.pump(600)
+        camera.shoot("launcher-uso-detalhado", dialog.window)
+        dialog.usage_action("confirm")
+        dialog.usage_refused = frozenset(("firefox",))
+        dialog._show_programs()
+        camera.pump(600)
+        camera.shoot("launcher-uso-programas", dialog.window)
+        dialog.usage_action("back")
+        dialog.handle_back()
+    camera.pump(300)
     dialog.current_app = dialog.apps[0]
     dialog.render_confirmation()
     camera.pump(1200)

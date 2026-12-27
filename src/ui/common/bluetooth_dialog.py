@@ -20,7 +20,9 @@ from devices.bluetooth.rules import (
 )
 from devices.bluetooth.service import BluetoothService
 from i18n import _
+from system.system_setup import BLUETOOTH, FIX
 from ui.common.dialogs import UI_GAP_M, UI_GAP_S, UI_GAP_XS
+from ui.common.setup_dialog import SetupNotice
 from ui.components.button import Button
 from ui.components.component import on_focus_moved
 from system.sounds import PLAYER
@@ -114,6 +116,8 @@ class BluetoothDialog(Dialog):
         open_keyboard: Callable[[TextField, Gtk.Window], None] | None = None,
         on_hint_change: Callable[[], object] | None = None,
         owns_service: bool = True,
+        setup_reason: Callable[[str], str | None] = lambda _item: None,
+        open_setup: Callable[[str, Gtk.Window], None] | None = None,
     ):
         super().__init__(
             parent,
@@ -128,10 +132,13 @@ class BluetoothDialog(Dialog):
         self._open_keyboard = open_keyboard
         self._on_hint_change = on_hint_change
         self._owns_service = owns_service
+        self._setup_reason = setup_reason
+        self._open_setup = open_setup
         self._syncing_ui = False
         self._filter_mode: DeviceFilter = "peripherals"
         self._devices_by_address: dict[str, BluetoothDevice] = {}
         self._last_error_seen: BluetoothError | None = None
+        self._service_problem = ""             # a frase sobre o serviço ou o adaptador que está na tela
         self._pending_ssp_target: bool | None = None
         self._pairing_dialog: Dialog | None = None
         self._pairing_code_label: Gtk.Label | None = None
@@ -143,9 +150,12 @@ class BluetoothDialog(Dialog):
             self.connect("key-press-event", on_key_press)
 
         box = self.get_content_area()
+        self.bluez_notice = SetupNotice(lambda *_: self._install(BLUETOOTH))
+        box.pack_start(self.bluez_notice, False, False, 0)
         self._build_top_bar(box)
         self._build_table(box)
         self._build_action_bar(box)
+        self._sync_setup()
 
         self._unsubscribe = self._service.subscribe(self._apply_snapshot)
         self.connect("destroy", self._on_destroy)
@@ -259,15 +269,41 @@ class BluetoothDialog(Dialog):
             ),
         )
         box.pack_start(self.ssp_switch, False, False, 0)
+        self.ssp_notice = SetupNotice(lambda *_: self._install(FIX))
+        box.pack_start(self.ssp_notice, False, False, 0)
 
         self.status_label = Gtk.Label(label="", xalign=0)
         self.status_label.set_line_wrap(True)
         self.status_label.set_ellipsize(Pango.EllipsizeMode.END)
         box.pack_start(self.status_label, False, False, 0)
 
+    # --- o que falta no sistema (AppImage e instalação manual) ----------------------------------------
+    def _sync_setup(self) -> None:
+        """Sem o BlueZ, a janela inteira fica apagada; sem o serviço da correção, só a chave dela."""
+        bluez, fix = self._setup_reason(BLUETOOTH), self._setup_reason(FIX)
+        self.bluez_notice.show_reason(bluez)
+        # Um aviso por vez: a correção também precisa do BlueZ.
+        self.ssp_notice.show_reason(None if bluez else fix)
+        for widget in (self.power_check, self.scan_button, self.filter_dropdown, self.table, *self.table.row_actions):
+            widget.set_sensitive(bluez is None)
+        self._sync_ssp_switch()
+
+    def _sync_ssp_switch(self) -> None:
+        """Ligada por outra versão do FastPad, a correção ainda pode ser desligada daqui; ligar pede o serviço em dia."""
+        self.ssp_switch.set_sensitive(self._setup_reason(BLUETOOTH) is None and (
+            self._setup_reason(FIX) is None or self._service.snapshot.ssp_workaround_enabled))
+
+    def _install(self, item: str) -> None:
+        self._open_setup(item, self)
+        self._sync_setup()
+        self._service.retry()
+        self._service.refresh_ssp_workaround()
+
     def focus_initial(self) -> None:
         """Posiciona o foco inicial: na tabela se houver dispositivos, senão na chave de energia."""
-        if any(row[4] for row in self.device_store):
+        if self.bluez_notice.get_visible():
+            self.bluez_notice.button.grab_focus()
+        elif any(row[4] for row in self.device_store):
             self.table.grab_focus()
             self.table.set_cursor(Gtk.TreePath.new_from_indices([0]))
         else:
@@ -300,6 +336,7 @@ class BluetoothDialog(Dialog):
                 self.ssp_switch.set_active(snapshot.ssp_workaround_enabled)
             self.power_check.set_busy(snapshot.power_busy)
             self.ssp_switch.set_busy(snapshot.ssp_workaround_busy)
+            self._sync_ssp_switch()
 
             filtered = self._service.devices(self._filter_mode)
             self._devices_by_address = {d.address: d for d in filtered}
@@ -387,12 +424,14 @@ class BluetoothDialog(Dialog):
                 PLAYER.play("error")
         elif snapshot.last_error is None:
             self._last_error_seen = None
+            problem = ""
             if not snapshot.available:
-                self.status_label.set_text(
-                    _("Bluetooth service unavailable. Make sure BlueZ is installed and running.")
-                )
+                problem = _("Bluetooth service unavailable. Make sure BlueZ is installed and running.")
             elif snapshot.adapter is None:
-                self.status_label.set_text(_("No Bluetooth adapter was found on this computer."))
+                problem = _("No Bluetooth adapter was found on this computer.")
+            if problem or (self._service_problem and self.status_label.get_text() == self._service_problem):
+                self.status_label.set_text(problem)         # vazio: o serviço ou o adaptador chegou depois
+            self._service_problem = problem
 
     def _sync_ssp_status(self, snapshot: BluetoothSnapshot) -> None:
         if self._pending_ssp_target is None:

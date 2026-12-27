@@ -61,7 +61,7 @@ class TabsMixin:
     def show_screen(self, target, sound="tab"):
         """Troca de aba: só o conteúdo muda, a barra fica parada. `sound`: None pelo clique, que já tem o do botão."""
         if (self.closed or self.mode not in TAB_MODES or self.view_transitioning or self.app_editor_active
-                or target is self.screen):
+                or target is self.screen or self.changing_displays):
             return GLib.SOURCE_REMOVE
         PLAYER.play(sound)
         self.screen.hidden()

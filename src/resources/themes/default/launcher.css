@@ -19,6 +19,7 @@ window, .background, menu { background-color: @app_window_background; color: @ap
 .body { font-size: 16px; color: @app_text_body; }
 .button-caption { font-size: 11px; color: #f1f5f9; }
 .choice-title { font-size: 28px; font-weight: 800; color: @app_text_strong; }
+.power-title { font-size: 18px; font-weight: 800; color: @app_text_strong; }
 .checkbox-caption { color: @app_text_control; font-size: 13px; }
 .button-glyph {
     min-width: 21px; min-height: 21px; padding: 1px;
@@ -67,7 +68,16 @@ button.choice.selected.no:backdrop {
     color: @app_text_strong; background-color: @app_choice_no; background-image: none;
     border: 0; box-shadow: none; text-shadow: none;
 }
-/* Botões do canto (modo mouse, Bluetooth e engrenagem): o mesmo contorno; o tamanho é o de ui/launcher/corner_button.py. */
+button.choice.selected.back, button.choice.selected.back:hover, button.choice.selected.back:active,
+button.choice.selected.back:focus, button.choice.selected.back:backdrop {
+    color: @app_text_strong; background-color: #2563eb; background-image: none; border: 0; box-shadow: none; text-shadow: none;
+}
+/* Menu de energia: quatro lado a lado, mais estreitos que SIM e NÃO. */
+button.choice.power, button.choice.power:hover, button.choice.power:active, button.choice.power:focus,
+button.choice.power:backdrop { min-width: 100px; padding: 5px 2px; }
+button.choice.power.selected, button.choice.power.selected:hover, button.choice.power.selected:active,
+button.choice.power.selected:focus, button.choice.power.selected:backdrop { background-color: #2563eb; }
+/* Botões do canto (energia, modo mouse, Bluetooth e engrenagem): o mesmo contorno; o tamanho é o de ui/launcher/corner_button.py. */
 button.corner-button,
 button.corner-button:hover,
 button.corner-button:active,
@@ -108,6 +118,51 @@ button.mouse-button.on, button.mouse-button.on:hover, button.mouse-button.on:bac
 }
 button.bluetooth-button.on.focused, button.mouse-button.on.focused { color: #7cc0ff; }
 button.mouse-button:disabled { color: #5b6472; opacity: 0.45; }
+/* Uso do sistema: os cartões, as medidas de baixo e a lista de programas. */
+.usage-card { background-color: #20262f; border-radius: 12px; padding: 10px 14px; }
+.usage-arc { color: #3b9eff; }
+.usage-arc.high { color: #f59e0b; }
+.usage-percent { font-size: 25px; font-weight: 800; color: @app_text_strong; }
+.usage-name { font-size: 15px; font-weight: 700; color: @app_text_soft; }
+.usage-highlight { font-size: 25px; font-weight: 800; color: #9fd0ff; }
+.usage-highlight.warm { color: #f59e0b; }
+.usage-highlight.hot { color: #f87171; }
+.usage-detail { font-size: 14px; color: @app_text_body; }
+.usage-value { font-size: 15px; font-weight: 800; color: @app_text_strong; }
+.small .usage-percent { font-size: 21px; }
+.small .usage-highlight { font-size: 22px; }
+.smaller .usage-percent { font-size: 16px; }
+.smaller .usage-highlight { font-size: 18px; }
+.usage.compact .usage-card { padding: 4px 9px; border-radius: 9px; }
+.usage.compact .usage-value, .usage.compact .usage-detail, .usage.compact .usage-name { font-size: 12px; }
+.usage.compact .usage-highlight { font-size: 16px; }
+.usage.compact .usage-percent { font-size: 15px; }
+.usage progressbar trough, .usage progressbar progress { min-height: 9px; border: none; border-radius: 5px; }
+.usage.compact progressbar trough, .usage.compact progressbar progress { min-height: 6px; }
+.usage progressbar trough { background-color: #2b323d; background-image: none; }
+.usage progressbar progress { background-color: #3b9eff; background-image: none; }
+.usage progressbar.high progress { background-color: #f59e0b; }
+.usage-title { font-size: 18px; font-weight: 800; color: @app_text_strong; }
+.usage.compact .usage-title { font-size: 14px; }
+.usage-head { font-size: 13px; font-weight: 700; color: @app_text_hint; }
+.usage-head.sorted { color: #7cc0ff; }
+button.usage-menu, button.usage-menu:hover, button.usage-menu:active, button.usage-menu:backdrop,
+button.usage-close, button.usage-close:hover, button.usage-close:active, button.usage-close:backdrop {
+    min-width: 0; min-height: 0; padding: 0 14px; font-size: 15px; font-weight: 700; color: @app_text_control; background-image: none;
+    background-color: transparent; border: 2px solid transparent; border-radius: 9px; box-shadow: none; text-shadow: none;
+}
+.usage.compact button.usage-menu { font-size: 13px; padding: 0 10px; }
+button.usage-menu:hover { background-color: @app_control_hover; }
+button.usage-menu.selected, button.usage-menu.selected:hover, button.usage-menu.selected:backdrop {
+    background-color: #3b4655; border-color: @app_text_soft;
+}
+button.usage-close, button.usage-close:backdrop { padding: 0; font-size: 17px; color: white; background-color: #b91c1c; }
+button.usage-close:hover, button.usage-close:active { padding: 0; font-size: 17px; color: white; background-color: #dc2626; }
+button.usage-close.selected, button.usage-close.selected:hover, button.usage-close.selected:backdrop {
+    background-color: #dc2626; border-color: white;
+}
+button.usage-row, button.usage-row:hover, button.usage-row:active, button.usage-row:backdrop { padding: 5px 10px; }
+.usage.compact button.usage-row { padding: 1px 8px; }
 /* Tela "Janelas": as linhas da lista e os botões de ação. */
 button.window-row, button.window-row:hover, button.window-row:active, button.window-row:backdrop,
 button.window-action, button.window-action:hover, button.window-action:active, button.window-action:backdrop {
@@ -191,7 +246,7 @@ button.program-row.selected, button.program-row.selected:hover, button.program-r
     color: @app_text_strong; background-color: #3b4655; border-color: @app_text_soft; font-weight: 700;
 }
 /* A seleção está nos botões do canto: a linha escolhida fica só marcada. */
-.away button.program-row.selected, .away button.window-row.selected { background-color: #262c36; border-color: transparent; }
+.away button.program-row.selected, .away button.window-row.selected, .away button.usage-menu.selected, .away button.usage-close.selected { background-color: #262c36; border-color: transparent; }
 .program-mark { font-size: 11px; color: #7cc0ff; font-weight: 400; }
 .program-status { font-size: 13px; color: @app_text_soft; }
 
@@ -201,3 +256,82 @@ window.mouse-notice-window { background-color: transparent; }
     padding: 14px 24px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18);
     background-color: rgba(23,26,32,0.78); color: @app_text_strong; font-size: 17px; font-weight: 700;
 }
+
+/* Aba "Tela e som": as barras do brilho e do som, em pé, e as linhas das telas. A barra é a mesma das configurações, sem moldura. */
+.level-row, button.level-row, button.level-row:hover, button.level-row:active, button.level-row:backdrop {
+    min-width: 0; min-height: 0; padding: 0 16px; border: 2px solid transparent; border-radius: 11px; color: @app_text_control;
+    background-color: #232830; background-image: none; box-shadow: none; text-shadow: none; transition: none;
+    font-size: 16px; font-weight: 700;
+}
+.levels.compact .level-row { font-size: 13px; padding: 0 10px; }
+button.level-row:hover { background-color: @app_control_hover; }
+.level-row.selected, button.level-row.selected, button.level-row.selected:hover, button.level-row.selected:backdrop {
+    color: @app_text_strong; background-color: #3b4655; border-color: @app_text_soft;
+}
+/* As barras não têm moldura: a escolhida muda de cor. */
+.level-row.level-bar, .level-row.level-bar.selected, .away .level-row.level-bar.selected, .levels.compact .level-row.level-bar {
+    padding: 4px 0; border-color: transparent; background-color: transparent; color: @app_text_hint;
+}
+.level-row.level-bar.selected, .levels.compact .level-row.level-bar.selected { color: #3b9eff; }
+.away .level-row.level-bar.selected { color: @app_text_hint; }
+.level-bar scale highlight, .away .level-bar.selected scale highlight { background-color: #8592a6; }
+.level-bar.selected scale highlight, .level-bar.selected scale slider { background-color: #3b9eff; }
+.away .level-bar.selected scale slider { background-color: @app_text_control; }
+.level-bar scale value { font-size: 12px; }
+.away .level-row.selected, .away button.level-row.selected { background-color: #262c36; border-color: transparent; }
+button.level-row { color: @app_text_hint; }
+button.level-row.ready, button.level-row.ready:hover, button.level-row.ready:backdrop { color: @app_text_strong; background-color: #1d4ed8; }
+button.level-row.ready.selected, button.level-row.ready.selected:hover, button.level-row.ready.selected:backdrop { background-color: #2563eb; }
+.away button.level-row.ready.selected { background-color: #1d4ed8; }
+.level-row.display-modes { padding: 4px; }
+.levels.compact .level-row.display-modes { padding: 0 2px; }
+button.level-arrow, button.level-arrow:hover, button.level-arrow:active, button.level-arrow:disabled, button.level-arrow:backdrop,
+button.display-mode, button.display-mode:hover, button.display-mode:active, button.display-mode:backdrop {
+    min-width: 34px; min-height: 0; padding: 0; border: 2px solid transparent; border-radius: 8px; color: @app_text_control;
+    background-color: transparent; background-image: none; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; transition: none;
+}
+button.level-arrow { font-size: 20px; }
+/* Ao lado do ícone, abre e fecha a segunda barra. */
+button.level-row.level-more, button.level-row.level-more:hover, button.level-row.level-more:backdrop,
+.levels.compact button.level-row.level-more, .away button.level-row.level-more.selected {
+    padding: 5px 0; border: none; border-radius: 6px; font-size: 20px; color: @app_text_control; background-color: transparent;
+}
+button.level-row.level-more:hover { background-color: @app_control_hover; }
+button.level-row.level-more.selected, .levels.compact button.level-row.level-more.selected { color: #3b9eff; background-color: #2b323d; }
+button.display-mode { padding: 1px 6px; font-size: 13px; color: @app_text_hint; }
+/* O desenho tem metade da altura do quadrado que o GTK reserva para ele: a sobra afastaria o nome. */
+button.display-mode image { margin-bottom: -25px; }
+.levels.compact button.display-mode { padding: 1px 2px; font-size: 12px; }
+.levels.compact button.display-mode image { margin-bottom: -16px; }
+button.level-arrow:hover, button.display-mode:hover { background-color: @app_control_hover; }
+button.display-mode.current, button.display-mode.current:hover, button.display-mode.current:backdrop {
+    color: @app_text_strong; background-color: #2b323d; border-color: #3b9eff;
+}
+/* O modo em que as telas estão: cheio. O apenas escolhido, acima, só tem o contorno. */
+button.display-mode.in-use, button.display-mode.in-use:hover, button.display-mode.in-use:backdrop {
+    color: @app_text_strong; background-color: #1d4ed8;
+}
+/* Usa a TV, que está apagada ou noutro aplicativo: apagado, mas pode ser escolhido, e aplicar a liga. */
+button.display-mode.asleep, button.display-mode.asleep:hover, button.display-mode.asleep:backdrop { color: #7a8494; }
+/* Um modo que estas telas não permitem agora; o em uso continua cheio, mesmo sem outro para escolher. */
+button.display-mode:disabled { color: #5b6472; background-color: transparent; }
+button.display-mode.in-use:disabled { color: @app_text_strong; background-color: #1d4ed8; }
+.levels undershoot, .levels overshoot { background: none; border: none; box-shadow: none; }
+/* No canto de baixo, longe das opções: vale para todas as telas, e não para o que se está escolhendo. */
+button.level-row.level-reset, .levels.compact button.level-row.level-reset { min-height: 0; padding: 3px 12px; font-size: 13px; }
+.level-status { font-size: 13px; color: @app_text_soft; }
+.level-row.muted scale highlight, .level-row.muted.selected scale highlight { background-color: #5b6472; }
+scale { background-color: transparent; min-height: 26px; min-width: 20px; padding: 0 4px; margin: 0; }
+scale trough {
+    background-color: #3a424f; background-image: none; border: 0; border-radius: 3px;
+    min-height: 6px; margin: 0; padding: 0; box-shadow: none; outline: none;
+}
+scale.vertical { min-height: 0; padding: 4px 0; }
+scale.vertical trough, scale.vertical highlight { min-width: 6px; min-height: 0; }
+scale highlight { background-color: #3b9eff; background-image: none; border: 0; border-radius: 3px; min-height: 6px; margin: 0; }
+scale slider {
+    background-color: @app_text_control; background-image: none; border: 0; border-radius: 50%;
+    min-width: 18px; min-height: 18px; margin: -6px; box-shadow: none;
+}
+scale value { color: @app_text_strong; font-size: 14px; margin: 0 0 0 12px; }
+scale.vertical value { margin: 8px 0 0 0; }

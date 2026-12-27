@@ -134,9 +134,9 @@ class BackWithChanges(unittest.TestCase):
         parent = self.editor.build_mouse_buttons()
         self.addCleanup(parent.destroy)
         self.drive(lambda dialog: dialog.choice.set_active(3), SAVE)
-        self.editor.choose_mouse_action(parent, 304)
+        self.editor.choose_mouse_action(parent, 545)
         self.assertEqual(self.questions, 1)
-        self.assertEqual(parent.actions[304], Action("button", MIDDLE_CLICK))
+        self.assertEqual(parent.actions[545], Action("button", MIDDLE_CLICK))
 
 
 if __name__ == "__main__":

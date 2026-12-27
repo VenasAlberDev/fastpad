@@ -174,28 +174,28 @@ class MouseSection(unittest.TestCase):
 
     def test_sem_as_teclas_ou_o_comando_avisa_e_nao_fecha(self):
         for kind in (KEYS_TYPE, SCRIPT_TYPE):
-            parent = self.choose(lambda dialog: dialog.type.choose(kind),
+            parent = self.choose(lambda dialog: dialog.type.choose(kind), DOWN,
                                  answers=(Gtk.ResponseType.OK, Gtk.ResponseType.CANCEL))
             self.assertEqual(self.warnings, 1)
-            self.assertNotIn(A, parent.actions)
+            self.assertNotIn(DOWN, parent.actions)
 
     def test_funcao_de_midia_e_escolhida_pelo_nome(self):
         index = [action for action, _text in FIXED_ACTIONS].index(PLAY_PAUSE)
-        parent = self.choose(lambda dialog: dialog.choice.choose(index))
-        self.assertEqual(parent.actions[A], PLAY_PAUSE)
-        dialog = self.e.build_mouse_action(parent, A, PLAY_PAUSE)
+        parent = self.choose(lambda dialog: dialog.choice.choose(index), DOWN)
+        self.assertEqual(parent.actions[DOWN], PLAY_PAUSE)
+        dialog = self.e.build_mouse_action(parent, DOWN, PLAY_PAUSE)
         self.addCleanup(dialog.destroy)
         self.assertEqual(dialog.choice.get_active(), index, "reabre no nome, não como combinação de teclas")
         self.assertEqual(dialog.type.get_active(), ACTION_TYPE)
 
-    def test_enter_e_escolhido_na_lista_de_teclas_e_e_o_inicial_de_y(self):
+    def test_enter_e_escolhido_na_lista_de_teclas_e_e_o_inicial_de_a_e_y(self):
         def enter(dialog):
             dialog.type.choose(KEYS_TYPE)
             dialog.keys.choose([action for action, _text in KEY_ACTIONS].index(ENTER))
-        parent = self.choose(enter)
-        self.assertEqual(parent.actions[A], ENTER)
-        self.assertEqual(parent.rows[A].get_child().get_text(), parent.rows[Y].get_child().get_text())
-        dialog = self.e.build_mouse_action(parent, A, ENTER)
+        parent = self.choose(enter, DOWN)
+        self.assertEqual(parent.actions[DOWN], ENTER)
+        self.assertEqual({parent.rows[code].get_child().get_text() for code in (DOWN, A, Y)}, {parent.rows[DOWN].get_child().get_text()})
+        dialog = self.e.build_mouse_action(parent, DOWN, ENTER)
         self.addCleanup(dialog.destroy)
         self.assertEqual((dialog.type.get_active(), dialog.keys.get_active()), (KEYS_TYPE, 0))
 

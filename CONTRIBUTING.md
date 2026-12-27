@@ -1,52 +1,49 @@
-# Contribuir
+# Contributing
 
-[English](CONTRIBUTING.en.md)
+The code (comments and docstrings) is in Portuguese; text shown to the user is written in English and translated.
+The documents are in English only.
+Start with the [documentation](docs/README.md): the [overview](docs/architecture/overview.md) says which module
+does what, and the [decisions](docs/architecture/decisions.md) say why things are the way they are.
 
-O código (comentários e docstrings) é em português; o texto que aparece ao usuário é escrito em inglês e traduzido. Os
-documentos públicos existem nos dois idiomas: cada `NOME.md` em português tem um `NOME.en.md` em inglês ao lado.
-Comece pela [documentação](docs/README.md): a [visão geral](docs/architecture/visao-geral.md) diz que módulo faz o quê,
-e as [decisões](docs/architecture/decisoes.md) dizem por que algo é como é.
+## Translation
 
-## Tradução
+- Every text shown to the user goes in `_("English")` (`from i18n import _`), with placeholders and never concatenated:
+  `_("Open {name}?").format(name=name)`. Names saved in the JSON and log messages stay out.
+- After changing texts: `python3 tools/translations.py update` and translate what was left empty in `po/pt_BR.po`;
+  `python3 tools/translations.py check` points out what is missing. The `.mo` is generated at install time and does not
+  go into git.
 
-- Todo texto que aparece ao usuário vai em `_("inglês")` (`from i18n import _`), com marcadores e nunca concatenado:
-  `_("Open {name}?").format(name=nome)`. Nomes gravados no JSON e mensagens de log ficam fora.
-- Depois de mudar textos: `python3 tools/translations.py update` e traduza o que ficou vazio no `po/pt_BR.po`;
-  `python3 tools/translations.py check` aponta o que falta. O `.mo` é gerado na instalação e não vai para o git.
+## Documents
 
-## Documentos
+- The change that makes a document false updates it in the same commit.
+- [Guidelines](docs/guidelines/README.md) say how to do things the way the project does them.
+- `tests/system/test_docs_links.py` checks that the links point to files and headings that exist.
 
-- Um documento público muda nos dois idiomas, no mesmo commit. Os links de um documento inglês apontam para os
-  documentos ingleses.
-- `tests/system/test_public_docs_languages.py` confere que cada documento público tem as duas versões e que os links
-  levam a arquivos que existem.
+## Layers
 
-## Camadas
+The modules live in `src/` and are imported from there (`from config.store import STORE`). Who may import whom is in the
+[overview](docs/architecture/overview.md) and is checked by `tests/system/test_dependency_rules.py`; a new file
+in `src/` goes into that table. Only `config/store.py` reads and writes `config.json`; changing its format requires a
+migration and tests.
 
-Os módulos ficam em `src/` e são importados de lá (`from config.store import STORE`). Quem pode importar quem está na
-[visão geral](docs/architecture/visao-geral.md) e é conferido por `tests/system/test_dependency_rules.py`; um arquivo
-novo em `src/` entra nessa tabela. Só `config/store.py` lê e grava o `config.json`; mudar o formato dele exige
-migração e testes.
+## Tests
 
-## Testes
-
-- Toda correção ou função nova ganha teste, que confere comportamento (não procura texto no código). Onde pôr cada teste
-  e os perfis estão na [estratégia de testes](docs/testing/estrategia.md).
-- Os testes de tela rodam só num `Xvfb`, com `HOME` e `XDG_RUNTIME_DIR` isolados: não tocam a sua configuração nem a
-  sua tela. Os que criam um controle virtual (`uinput`) só rodam com `GAMEPAD_TEST_UINPUT=1`.
-- Comandos:
+- Every fix or new feature gets a test, which checks behaviour (it does not search for text in the code). Where to put
+  each test and the profiles are in the [testing strategy](docs/testing/strategy.md).
+- Screen tests run only in an `Xvfb`, with isolated `HOME` and `XDG_RUNTIME_DIR`: they touch neither your configuration
+  nor your screen. Those that create a virtual controller (`uinput`) only run with `GAMEPAD_TEST_UINPUT=1`.
+- Commands:
 
 ```bash
-python3 -m pytest                                  # só os testes sem tela, rápido
-python3 tools/run-tests.py --affected              # o que depende do que mudou no git
-python3 tools/run-tests.py -j 8                    # a suíte completa
-tools/tests-validate.sh                            # sintaxe, suíte completa, .deb e ZIP temporários
+python3 -m pytest                                  # only the tests without a screen, fast
+python3 tools/run-tests.py --affected              # what depends on what changed in git
+python3 tools/run-tests.py -j 8                    # the full suite
+tools/tests-validate.sh                            # syntax, full suite, temporary .deb and ZIP
 ```
 
-`tools/run-limited.py COMANDO` roda o comando deixando parte da CPU livre, para usar o computador enquanto os testes
-rodam.
+`tools/run-limited.py COMMAND` runs the command leaving part of the CPU free, so you can use the computer while the tests
+run. If the machine is busy, it waits for room and starts by itself.
 
-## Padrões locais
+## Local defaults
 
-Para rodar a partir do código-fonte com outros padrões que os de uma instalação nova, veja o
-[dev/README.md](dev/README.md).
+To run from the source code with defaults other than those of a fresh install, see [dev/README.md](dev/README.md).

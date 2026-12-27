@@ -158,12 +158,12 @@ class TabAndCategorySounds(TabsCase):
     def test_trocar_de_aba_soa_e_na_ponta_nao(self):
         dialog = self.make()
         self.heard()
-        for code, expected in ((RB, ["tab"]), (RB, []), (B, ["back"]), (LB, ["tab"]), (LB, [])):
+        for code, expected in ((RB, ["tab"]), (RB, ["tab"]), (RB, []), (B, ["back"]), (LB, ["tab"]), (LB, ["tab"]), (LB, [])):
             self.tap(dialog, code)
             self.assertEqual(self.heard(), expected, code)
         dialog.tab_bar.buttons[0].clicked()
         self.assertEqual(self.heard(), ["press"], "já está nela, mas o aperto soa")
-        dialog.tab_bar.buttons[1].clicked()
+        dialog.tab_bar.buttons[2].clicked()
         self.assertEqual((dialog.screen.id, self.heard()), ("quick-menu", ["press"]), "pelo mouse, só o do botão")
 
     def test_trocar_de_categoria_soa_como_andar_entre_itens(self):

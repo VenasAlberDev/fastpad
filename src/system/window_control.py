@@ -4,7 +4,9 @@ Nada aqui espera o gerenciador: quem pede confere depois, relendo a lista. Medid
 from __future__ import annotations
 
 import ctypes
+import ctypes.util
 import os
+import struct
 from dataclasses import dataclass
 
 from system.x11_focus import WindowReader, _Cookie
@@ -19,6 +21,7 @@ REMOVE, ADD = 0, 1
 HAS_MINIMUM, MINIMUM_AT = 1 << 4, 5    # no WM_NORMAL_HINTS: PMinSize e onde ficam a largura e a altura mínimas
 MAXIMIZED = ("_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ")
 OWN_PROGRAMS = ("fastpad",)
+RESOURCE_LOCAL_PID = 2                 # XCB_RES_CLIENT_ID_MASK_LOCAL_CLIENT_PID
 
 
 @dataclass(frozen=True)
@@ -69,6 +72,13 @@ class WindowControl(WindowReader):
         ):
             function = getattr(self._xcb, name)
             function.restype, function.argtypes = result, arguments
+        self._resources = None
+        extension = ctypes.util.find_library("xcb-res")
+        if extension:                           # sem ela, só não se sabe de quem é a janela
+            self._resources = ctypes.CDLL(extension)
+            ask, answer = self._resources.xcb_res_query_client_ids, self._resources.xcb_res_query_client_ids_reply
+            ask.restype, ask.argtypes = _Cookie, [pointer, u32, ctypes.c_char_p]
+            answer.restype, answer.argtypes = pointer, [pointer, _Cookie, pointer]
 
     # --- leitura ------------------------------------------------------------------------------------
     def windows(self) -> list[OpenWindow]:
@@ -101,6 +111,25 @@ class WindowControl(WindowReader):
             fullscreen=self._atom("_NET_WM_STATE_FULLSCREEN") in states,
             can_resize=can("RESIZE", "MOVE"), can_maximize=can("MAXIMIZE_VERT", "MAXIMIZE_HORZ"),
             can_minimize=can("MINIMIZE"), can_fullscreen=can("FULLSCREEN"))
+
+    def process_of(self, xid) -> int | None:
+        """O processo dono da janela, dito pelo servidor X (extensão X-Resource); None se ele não souber dizer.
+
+        O `_NET_WM_PID` quem escreve é o programa: num Flatpak, é o número dentro da caixa, que aqui fora é de outro processo."""
+        if self._resources is None:
+            return None
+        self._open()
+        cookie = self._resources.xcb_res_query_client_ids(self._connection, 1, struct.pack("=II", xid, RESOURCE_LOCAL_PID))
+        reply = self._resources.xcb_res_query_client_ids_reply(self._connection, cookie, None)
+        if not reply:
+            return None
+        try:
+            count = struct.unpack_from("=I", ctypes.string_at(reply, 12), 8)[0]
+            # Depois do cabeçalho de 32 bytes: cliente, tipo, tamanho em bytes e o número.
+            _client, _kind, length, pid = struct.unpack("=IIII", ctypes.string_at(reply + 32, 16)) if count else (0, 0, 0, 0)
+            return pid if length >= 4 and pid > 0 else None
+        finally:
+            self._libc.free(reply)
 
     def exists(self, xid) -> bool:
         return xid in self._windows("_NET_CLIENT_LIST")

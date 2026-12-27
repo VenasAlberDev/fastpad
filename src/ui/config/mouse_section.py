@@ -8,7 +8,8 @@ from pathlib import Path
 from i18n import _
 from input import app_shortcuts, keyboard as keyboard_mapping
 from input.mouse import (
-    ASSIGNABLE, BACK, BACKSPACE, CLOSE_WINDOW, COPY, CUT, DEFAULT_ACTIONS, DELETE, ENTER, ESCAPE, FORWARD, HOME,
+    ASSIGNABLE, BACK, BACKSPACE, BRIGHTER, CLOSE_WINDOW, COPY, CUT, DARKER, DEFAULT_ACTIONS, DELETE, ENTER, ESCAPE,
+    FORWARD, HOME,
     LEFT_CLICK, MAXIMIZE, MAX_SPEED, MIDDLE_CLICK, MINIMIZE, MIN_SPEED, MUTE, NEXT_TRACK, NEXT_WINDOW, NOTHING, PASTE,
     PLAY_PAUSE, PREVIOUS_TRACK, PREVIOUS_WINDOW, RIGHT_CLICK, SELECT_ALL, SPACE, TAB, TOGGLE_COMBO, UNDO, VOLUME_DOWN,
     VOLUME_UP, Action, Rule, actions_to_json, normalize_combo, normalize_rule_combo, rules_to_json,
@@ -51,6 +52,8 @@ FIXED_ACTIONS = (
     (MUTE, _("Mute or unmute")),
     (VOLUME_UP, _("Volume up")),
     (VOLUME_DOWN, _("Volume down")),
+    (Action("system", BRIGHTER), _("Brightness up")),
+    (Action("system", DARKER), _("Brightness down")),
 )
 # Numa regra por programa, o botão que ela não muda fica com a função normal; não fazer nada é uma escolha à parte.
 RULE_ACTIONS = ((None, _("Normal function")), (NOTHING, _("None")), *FIXED_ACTIONS[1:])

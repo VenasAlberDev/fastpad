@@ -7,6 +7,7 @@ import time
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
@@ -27,6 +28,18 @@ from config_support import sample_config, write_config  # noqa: E402
 
 cl.initialize_runtime_dependencies()
 CTRL_L, CTRL_R, ALT_L, SHIFT_L, META_L, KEY_L, KEY_A = 29, 97, 56, 42, 125, 38, 30
+
+
+class PermissaoQueChegaDepois(unittest.TestCase):
+    def test_teclado_e_aberto_quando_a_permissao_muda(self):
+        """"Preparar o sistema" dá a permissão com o monitor já aberto: o udev avisa com "change", não com "add"."""
+        monitor = types.SimpleNamespace(register_global_key_device="teclado", register_gamepad="controle")
+        for action, expected in (("change", ["teclado"]), ("add", ["teclado", "controle"]), ("bind", [])):
+            device = types.SimpleNamespace(device_node="/dev/input/event7", subsystem="input", action=action,
+                                           properties={"ID_INPUT_JOYSTICK": "1"})
+            with mock.patch.object(launcher_monitor.GLib, "idle_add") as idle_add:
+                launcher_monitor.ControllerLauncher._process_udev_event(monitor, device)
+            self.assertEqual([call.args[0] for call in idle_add.call_args_list], expected, action)
 
 
 class ComboLogic(unittest.TestCase):

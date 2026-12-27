@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from app_info import APP_VERSION  # noqa: E402
+from app_info import APP_VERSION, NEXT_VERSION  # noqa: E402
 
 
 def read(name):
@@ -21,12 +21,13 @@ def read(name):
 
 def debian_version(app_version):
     """1.0.0-beta.1 -> 1.0.0~beta.1; versões sem sufixo ficam iguais."""
-    return app_version.replace("-", "~", 1)
+    return re.sub(r"(\d)b$", r"\1~b", app_version.replace("-", "~", 1))
 
 
 class Version(unittest.TestCase):
     def test_versao_debian_das_betas(self):
         self.assertEqual(debian_version("1.0.0-beta.1"), "1.0.0~beta.1")
+        self.assertEqual(debian_version("1.3.0b"), "1.3.0~b")
         self.assertEqual(debian_version("0.13.2"), "0.13.2")
         self.assertEqual(debian_version("1.0.0"), "1.0.0")
 
@@ -35,7 +36,12 @@ class Version(unittest.TestCase):
         changelog = re.search(r"^## \[?([0-9][^\s\]]*)", read("CHANGELOG.md"), re.M).group(1)
         # Betas: 1.0.0-beta.N no app, no CHANGELOG e na tag; 1.0.0~beta.N no .deb. Versão final: igual.
         self.assertEqual(app, changelog, "APP_VERSION x primeira entrada do CHANGELOG")
-        self.assertRegex(app, r"^\d+\.\d+\.\d+(-beta\.\d+)?$")
+        self.assertRegex(app, r"^\d+\.\d+\.\d+(b|-beta\.\d+)?$")
+
+    def test_versao_em_andamento_nao_fica_atras_da_lancada(self):
+        numbers = lambda version: tuple(map(int, version.split("-")[0].rstrip("b").split(".")))  # noqa: E731
+        self.assertRegex(NEXT_VERSION, r"^\d+\.\d+\.\d+(-beta\.\d+)?$")
+        self.assertGreaterEqual(numbers(NEXT_VERSION), numbers(APP_VERSION), "abrir uma versão muda NEXT_VERSION")
 
     def test_changelog_mantem_o_historico(self):
         """O histórico não se perde ao mexer no CHANGELOG (regra do CLAUDE.md). Antes (até a beta.13), uma entrada

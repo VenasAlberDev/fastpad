@@ -60,8 +60,10 @@ def dialog_self(autostart):
         window=SimpleNamespace(show_all=lambda: None, set_keep_above=lambda _v: None, is_active=lambda: False),
         revealer=SimpleNamespace(set_reveal_child=lambda _v: None),
         start_focus_acquisition=lambda: None,
-        start_gamepads=lambda: None, start_bluetooth_watch=lambda: None, reader=SimpleNamespace(active="/dev/input/event7"),
+        start_gamepads=lambda: None, start_bluetooth_watch=lambda: None, start_level_watch=lambda: None,
+        reader=SimpleNamespace(active="/dev/input/event7"),
         _release_keep_above_if_unfocused=lambda: False,
+        prompt_lock_fd=None, offer_system_setup=lambda: False,
     )
     fake.autostart_app_for_connected_device = lambda: False
     return fake

@@ -38,7 +38,7 @@ def read_folder(folder, every_file=False):
 def program_icon_files():
     """(nome do programa, arquivo do ícone) dos programas do menu, em ordem alfabética e sem ícone repetido."""
     theme, seen, found = Gtk.IconTheme.get_default(), set(), []
-    for name, _executable, icon in read_installed_programs(visible_only=True):
+    for name, _executable, icon, *_identifiers in read_installed_programs(visible_only=True):
         info = theme.lookup_by_gicon(icon, IconPicker.LOOKUP_SIZE, 0) if icon is not None else None
         path = info.get_filename() if info is not None else None
         if path and path not in seen:

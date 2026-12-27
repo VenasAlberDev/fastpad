@@ -32,6 +32,8 @@ SRC = TESTS.parent / "src"          # os módulos do programa: um arquivo de tes
 for _path in (SRC, SUPPORT):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
+import setup_support  # noqa: E402
+
 _REAL_HOME = pwd.getpwuid(os.getuid()).pw_dir
 
 # --- 1. isolamento da sessão (executa na importação do conftest, antes da coleta) -------------
@@ -47,7 +49,13 @@ os.environ.update(
     XDG_DATA_HOME=str(_SESSION_HOME / ".local" / "share"),
     XDG_STATE_HOME=str(_SESSION_HOME / ".local" / "state"),
     XDG_CACHE_HOME=str(_SESSION_HOME / ".cache"),
+    FASTPAD_NO_POWER="1",          # o logind é o do sistema real: nenhum teste suspende nem desliga o computador
+    # O barramento da sessão real alcança o Cinnamon (trocaria as telas e o brilho de quem desenvolve): endereço morto.
+    # Quem precisa de D-Bus sobe um `dbus-daemon` privado.
+    DBUS_SESSION_BUS_ADDRESS=f"unix:path={_SESSION_RUNTIME}/no-session-bus",
+    PULSE_SERVER=f"unix:{_SESSION_RUNTIME}/no-sound",       # nem o volume real
     CANBERRA_DRIVER="null",        # nenhum teste faz som: a libcanberra não abre a saída de áudio
+    FASTPAD_SYSTEM_ROOT=str(setup_support.prepared_system(Path(_SESSION_TMP) / "system")),    # não o desta máquina
     FASTPAD_LOCAL_DEFAULTS="",     # dev/local-defaults.json de quem desenvolve não vale em teste
 )
 for _name in ("DISPLAY", "WAYLAND_DISPLAY"):
@@ -124,6 +132,8 @@ def isolated_env(request):
     for name in ISOLATED_VARS:
         if _is_real_location(os.environ.get(name)):
             pytest.fail(f"{name} aponta para o sistema real ({os.environ.get(name)!r})")
+    if f"/run/user/{os.getuid()}/" in os.environ.get("DBUS_SESSION_BUS_ADDRESS", "/run/user/%d/" % os.getuid()):
+        pytest.fail("DBUS_SESSION_BUS_ADDRESS aponta para o barramento da sessão real")
     yield
     os.environ.clear()
     os.environ.update(saved)

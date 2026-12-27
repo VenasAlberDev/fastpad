@@ -136,3 +136,10 @@ def test_comando_bluetooth_direto_usa_opcoes_que_o_configurador_aceita(monkeypat
     assert args.input_mode == "gamepad"
     assert args.device == device
     assert args.edit_app_index is None
+
+
+def test_comando_de_preparar_o_sistema_usa_opcoes_que_o_configurador_aceita(monkeypatch):
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
+    args = parse_with_main(config_main, instance.setup_command("keyboard"), monkeypatch)
+    assert args.system_setup is True and args.bluetooth is False
+    assert args.input_mode == "keyboard" and args.device is None

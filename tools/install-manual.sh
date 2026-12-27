@@ -129,8 +129,14 @@ set --
 [ -n "${WAYLAND_DISPLAY:-}" ] && set -- "$@" WAYLAND_DISPLAY
 [ -n "${XAUTHORITY:-}" ] && set -- "$@" XAUTHORITY
 [ "$#" -eq 0 ] || systemctl --user import-environment "$@" >/dev/null 2>&1 || true
+# O serviço que um AppImage criou na pasta do usuário valeria no lugar deste.
+/bin/sh /usr/local/lib/fastpad/resources/setup/retire-appimage.sh || true
 systemctl --user daemon-reload
-systemctl --user enable --now fastpad.service
+systemctl --user reset-failed fastpad.service >/dev/null 2>&1 || true
+# Sempre um monitor novo: entre duas sessões o systemd religa o que caiu com a anterior, ainda sem a tela e sem a leitura do
+# controle, e ele não tenta de novo.
+systemctl --user enable fastpad.service
+systemctl --user restart fastpad.service
 EOF
     } > "$D$LIB/start-service.sh"
 else
@@ -146,7 +152,7 @@ chmod 0755 "$D$LIB/start-service.sh"
 sed 's|/usr/lib/fastpad/start-service.sh|/usr/local/lib/fastpad/start-service.sh|g' \
     "$ROOT/debian/etc/xdg/autostart/fastpad-autostart.desktop" \
     > "$D/etc/xdg/autostart/fastpad-autostart.desktop"
-sed 's|Exec=fastpad-config|Exec=/usr/local/bin/fastpad-config|g; /X-AppInstall-Package=/d' \
+sed 's|Exec=fastpad-monitor|Exec=/usr/local/bin/fastpad-monitor|g; /X-AppInstall-Package=/d' \
     "$ROOT/debian/usr/share/applications/fastpad-config.desktop" \
     > "$D$PREFIX/share/applications/fastpad-config.desktop"
 install -m 0644 "$ROOT/debian/usr/share/icons/hicolor/scalable/apps/fastpad.svg" \
@@ -207,6 +213,10 @@ if [ -n "$DESTDIR" ]; then
     exit 0
 fi
 
+# A tela de login, pronta e desligada (ou como já estava). Sem ela, o resto do programa funciona.
+/bin/sh "$LIB/resources/setup/setup.sh" prepare-login >/dev/null 2>&1 || \
+    echo "$(msg "WARNING: the login screen could not be prepared." "AVISO: não foi possível preparar a tela de login.")"
+
 if [ "$SYSTEMD_AVAILABLE" -eq 1 ]; then
     systemctl --user daemon-reload >/dev/null 2>&1 || true
     if [ -n "${SUDO_USER:-}" ]; then
@@ -216,7 +226,7 @@ if [ "$SYSTEMD_AVAILABLE" -eq 1 ]; then
         if [ -n "$user_home" ] && [ -S "$runtime/bus" ]; then
             runuser -u "$SUDO_USER" -- env HOME="$user_home" USER="$SUDO_USER" LOGNAME="$SUDO_USER" \
                 XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus" \
-                /bin/sh -c 'systemctl --user daemon-reload && systemctl --user enable --now fastpad.service' \
+                /bin/sh -c '/bin/sh /usr/local/lib/fastpad/resources/setup/retire-appimage.sh; systemctl --user daemon-reload && systemctl --user enable --now fastpad.service' \
                 || echo "$(msg "WARNING: the service did not start in this session; autostart will try at the next login." "AVISO: o serviço não iniciou nesta sessão; o autostart tentará no próximo login.")"
         fi
     fi

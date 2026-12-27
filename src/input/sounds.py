@@ -10,6 +10,7 @@ EVENTS = (
     "switch_on", "switch_off", "check_on", "check_off", "window_open", "window_close",
     "app_open", "app_close", "launcher_open", "launcher_close", "error",
     "item_up", "item_down", "item_side", "mouse_on", "mouse_off", "press",
+    "erase", "reveal_on", "reveal_off", "page", "shift_on", "shift_lock", "shift_off",       # teclado do login e do bloqueio
 )
 
 # O volume tem um switch próprio para desligar: a barra não chega ao silêncio.

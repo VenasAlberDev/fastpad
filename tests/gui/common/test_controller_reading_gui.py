@@ -84,6 +84,13 @@ class ConfigReading(ConfigCase):
         self.assertEqual(self.after(lambda: self.pad.move(Y, -FULL)), [(go, "move", "up")])
         self.assertEqual(self.after(lambda: self.pad.move(RX, FULL)), [], "o eixo X direito não navega")
 
+    def test_na_diagonal_so_o_eixo_mais_empurrado_navega(self):
+        """Descer com o analógico inclinado também andava para o lado."""
+        def tilted():
+            self.pad.move(Y, FULL)
+            self.pad.move(X, int(FULL * 0.6))
+        self.assertEqual(self.after(tilted), [("dispatch_navigation", "move", "down")])
+
     def test_direcao_segurada_logo_apos_o_centro_vale_sem_novo_evento(self):
         self.after(lambda: self.pad.move(X, FULL))
         got = self.after(lambda: self.pad.send((ecodes.EV_ABS, X, 0), (ecodes.EV_ABS, X, -FULL)), 300)

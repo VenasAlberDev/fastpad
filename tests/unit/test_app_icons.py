@@ -93,3 +93,13 @@ def test_env_before_the_program_does_not_match_other_programs_that_use_env():
     search, _reads = finder([("Editor do Wine", "env", wine), ("Meu Jogo", "/opt/jogo/run", game)])
     assert search.find("Meu Jogo", "env --chdir=/opt/jogo /opt/jogo/run")[0] is game
     assert search.find("Outro nome", "env A=1 /opt/jogo/run")[0] is game
+
+
+def test_nome_de_quem_divide_o_executavel_com_outros():
+    office = [(f"LibreOffice {name}", "libreoffice", None, f"libreoffice-{name.lower()}", f"libreoffice-{name.lower()}")
+              for name in ("Calc", "Writer")]
+    found = finder([*office, ("Planilhas", "sheets", None, "org.sheets", "Sheets-App"), *PROGRAMS])[0]
+    assert found.name_of("libreoffice-writer", "libreoffice") == "LibreOffice Writer"
+    assert found.name_of("libreoffice-startcenter", "libreoffice") is None, "não se sabe qual: melhor nenhum do que o errado"
+    assert found.name_of("sheets-app") == "Planilhas"
+    assert found.name_of("desconhecido", "other") == "Outro Steam"

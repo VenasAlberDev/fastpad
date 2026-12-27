@@ -25,7 +25,7 @@ try:
     import logging_setup
     import paths
     from config.store import ConfigStore, migrate_legacy_folder
-    from system import instance, open_screen
+    from system import instance, open_screen, system_setup
     from system.sounds import PLAYER
 except Exception as exc:
     print(_("ERROR: the settings window modules were not loaded: {error}").format(error=exc), file=sys.stderr)
@@ -75,13 +75,26 @@ def main():
     parser.add_argument("--edit-app-index", type=int, help=_("opens the launcher entry editor directly at the given index"))
     parser.add_argument(instance.BLUETOOTH_OPTION, action="store_true",
                         help=_("opens the Bluetooth devices window directly"))
+    parser.add_argument(instance.SETUP_OPTION, action="store_true", help=_("opens the Prepare the system window directly"))
     parser.add_argument("--input-mode", choices=("keyboard", "gamepad"),
                         help=_("initial input mode of the hints (inherited from the Launcher that opened this window)"))
     parser.add_argument("--debug", action="store_true", help=_("logs detailed focus, navigation and closing events"))
+    parser.add_argument("--prepare", metavar="ITEMS", help=_(
+        "installs from the terminal what is missing in the system, comma-separated: {items}").format(
+            items=", ".join(system_setup.CHOICES)))
+    parser.add_argument("--undo-prepare", metavar="ITEMS", nargs="?", const="", help=_(
+        "removes the keyboard permission and the Bluetooth service installed by --prepare, or only the given items"))
     # Ocultas: a janela reaberta depois de trocar o idioma, com a trava herdada do processo anterior.
     parser.add_argument("--focus", choices=("language",), help=argparse.SUPPRESS)
     parser.add_argument("--config-lock-fd", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    for action, given in (("undo", args.undo_prepare), ("install", args.prepare)):
+        if given is None:
+            continue
+        items = [item.strip() for item in given.split(",") if item.strip()]
+        if (not items and action == "install") or set(items) - set(system_setup.CHOICES):
+            parser.error(_("--prepare accepts: {items}").format(items=", ".join(system_setup.CHOICES)))
+        return system_setup.run_in_terminal(action, items if action == "install" else [system_setup.item_name(item) for item in items])
     configure_logging(force_debug=bool(args.debug))
     if migration:
         LOG.log(*migration)
@@ -93,8 +106,9 @@ def main():
     editor = None
     try:
         editor = Editor(device_path=args.device, edit_app_index=args.edit_app_index, input_mode=args.input_mode,
-                        focus=args.focus, open_bluetooth=bool(args.bluetooth))
+                        focus=args.focus, open_bluetooth=bool(args.bluetooth), open_setup=bool(args.system_setup))
         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, open_screen.TOGGLE_SIGNAL, editor.toggle_by_shortcut)
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, open_screen.RAISE_SIGNAL, editor.bring_back)
         open_screen.announce(config_lock_fd)
         LOG.info("CONFIG_WINDOW gtk-main-enter")
         Gtk.main()

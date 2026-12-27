@@ -17,7 +17,7 @@ from config.schema import (
 # Códigos evdev (linux/input-event-codes.h) que os controles comuns usam para o botão HOME.
 BTN_MODE = 316
 KEY_HOMEPAGE = 172
-TAB_MODES = ("picker", "programs", "windows")               # as abas: o menu rápido, todos os aplicativos e janelas
+TAB_MODES = ("picker", "programs", "windows", "usage", "levels")      # as abas: o menu rápido, todos os aplicativos, janelas, uso do sistema e tela e som
 PROFILE_KEYS = ("button_mappings", "mouse_profiles")        # o que a configuração guarda por controle
 
 
@@ -56,8 +56,8 @@ def navigation_step(mode, focus, direction, content=True):
     """O que uma direção faz no Launcher, igual para o controle e o teclado.
 
     -1 ou 1 anda entre os itens, que ficam lado a lado ("apps"). As abas e as categorias não recebem a seleção: trocam
-    por botões próprios (`launcher/tabs.py`). No alto, numa linha só, os botões do modo mouse ("mouse"), do Bluetooth ("bluetooth") e a
-    engrenagem ("settings"). `content`: há item a selecionar. 0 não faz nada.
+    por botões próprios (`launcher/tabs.py`). No alto, numa linha só, os botões de energia ("power"), do modo
+    mouse ("mouse"), do Bluetooth ("bluetooth") e a engrenagem ("settings"). `content`: há item a selecionar. 0 não faz nada.
     """
     if mode == "picker" and focus == "none":
         return 1                                    # depois do B, qualquer direção só restaura a seleção
@@ -69,7 +69,7 @@ def navigation_step(mode, focus, direction, content=True):
     if direction == "down":
         return "apps" if content else 0
     return {("bluetooth", "left"): "mouse", ("bluetooth", "right"): "settings", ("settings", "left"): "bluetooth",
-            ("mouse", "right"): "bluetooth"}.get((focus, direction), 0)
+            ("mouse", "right"): "bluetooth", ("mouse", "left"): "power", ("power", "right"): "mouse"}.get((focus, direction), 0)
 
 
 def step_confirmation_selection(current, direction):
@@ -110,13 +110,13 @@ def controller_button_action(code: int, mode: str, mapping=None) -> str | None:
         return "back"
     if code == buttons["select"] and mode in TAB_MODES:
         return "settings"
-    if code == buttons["edit"] and mode == "picker":
+    if code == buttons["edit"] and mode in ("picker", "usage"):
         return "edit-app"
     if code == buttons["edit"] and mode == "programs":
         return "toggle-quick-menu"
     if code == buttons["close"] and mode == "confirm":
         return "toggle-confirm"
-    if code == buttons["close"] and mode == "picker":
+    if code == buttons["close"] and mode in ("picker", "usage"):
         return "close-app"
     if mode == "windows" and code in (buttons["close"], buttons["edit"]):
         return "close-window" if code == buttons["close"] else "window-actions"
@@ -132,10 +132,10 @@ def keyboard_key_action(key_action: str | None, mode: str) -> str | None:
     if mode in WINDOW_MODES:
         return {"close": "close-window", "edit": "window-actions"}.get(key_action) if mode == "windows" else None
     if key_action == "close":
-        return {"confirm": "toggle-confirm", "picker": "close-app"}.get(mode)
+        return {"confirm": "toggle-confirm", "picker": "close-app", "usage": "close-app"}.get(mode)
     if mode == "programs":
         return "toggle-quick-menu" if key_action == "edit" else None
-    if mode == "picker":
+    if mode in ("picker", "usage"):
         return "edit-app" if key_action == "edit" else None
     return None
 
@@ -144,14 +144,20 @@ def action_intent(action: str | None, mode: str, selection: int) -> str | None:
     """O que a ação pede nesta tela. Confirmar e START dependem de onde está a seleção (0 é SIM)."""
     if action not in ("confirm", "start"):
         return action
-    if mode == "picker":
+    if mode in ("picker", "usage", "levels"):        # as abas de uso e de tela e som atendem às próprias (`Screen.perform`)
         return "open-selected"
+    if mode == "power":
+        return "choose-power"
+    if mode == "power-confirm":
+        return "run-power" if selection == 0 else "return-to-power"
     if mode == "programs":
         return "open-program"
     if mode in WINDOW_MODES:
         return "window-confirm"
     if mode == "choose-category":
         return "add-to-category"
+    if mode == "question":
+        return "answer"
     return "launch" if selection == 0 else "return-to-picker"
 
 

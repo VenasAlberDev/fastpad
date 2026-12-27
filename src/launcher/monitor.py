@@ -23,7 +23,7 @@ from i18n import _
 from input import app_shortcuts, keyboard as keyboard_mapping
 from input.buttons import reference_code
 from input.gamepad import normalize_pad_combo, pad_combo_pressed
-from input.mouse import CLOSE_WINDOW, MAXIMIZE, MINIMIZE, settings_for
+from input.mouse import BRIGHTER, CLOSE_WINDOW, DARKER, MAXIMIZE, MINIMIZE, settings_for
 from launcher import app_actions
 from launcher.errors import StartupError
 from launcher.rules import (
@@ -32,14 +32,19 @@ from launcher.rules import (
     shortcuts_to_await, should_trigger_autolaunch,
 )
 from paths import config_window_lock_path, mouse_request_path, prompt_lock_path
-from system import mouse_mode, processes, user_tools, x11_windows
+from system import brightness, login_files, mouse_mode, processes, user_tools, x11_windows
+from system.displays.automation import DisplayAutomation
+from system.displays.automation_rules import rules_from_json
+from system.displays.tv_automation import TvAutomation, old_script_active
 from system.instance import (
-    RESTARTED_FOR_LANGUAGE, acquire_prompt_lock, config_window_is_open, release_prompt_lock, replace_current_process,
+    RESTARTED_FOR_LANGUAGE, acquire_prompt_lock, config_window_is_open, lock_screen_is_shown, release_prompt_lock,
+    replace_current_process,
 )
+from system.lock_service import LockService
 from system.mouse_emitter import XTestEmitter
 from system.x11_focus import WindowReader
 from system.open_apps import OpenAppsTracker
-from system.open_screen import lock_in_use, request_toggle
+from system.open_screen import RAISE_SIGNAL, lock_in_use, request_toggle
 from system.sounds import PLAYER
 from ui.gtk import Gio, GLib, Gtk
 from ui.launcher.mouse_notice import show_mouse_notice
@@ -53,6 +58,7 @@ GLOBAL_SHORTCUT_DUPLICATE_SECONDS = 0.25
 # Beta.15: o idioma escolhido nas configurações só vale para o que é traduzido depois; o serviço confere o gravado a
 # cada tanto e, se mudou, se reexecuta (mesmo PID) assim que o Launcher dele não estiver aberto.
 LANGUAGE_CHECK_SECONDS = 2
+SCREENS_CHECK_SECONDS = 2          # a opção da tela de bloqueio, e o fundo e a foto da de login
 
 
 class ControllerLauncher:
@@ -61,6 +67,8 @@ class ControllerLauncher:
     last_app_shortcut = (None, 0.0)         # comando e hora do último aplicativo aberto pelo próprio atalho
 
     active_prompt = None                    # o Launcher aberto por este processo
+    lock_service = None                     # a tela de bloqueio, um processo deste (ver check_screens)
+    published = None                        # o que já foi copiado para a tela de login
     last_mouse_toggle = (None, 0.0)         # controle e hora da última combinação do modo mouse
 
     # Reiniciado pela troca de idioma: os controles já conectados não abrem o Launcher (ver check_language).
@@ -114,8 +122,9 @@ class ControllerLauncher:
             GLib.idle_add(self.remove_gamepad, devnode, properties)
             GLib.idle_add(self.remove_global_key_device, devnode)
             return
-        if action == "add":
+        if action in ("add", "change"):     # "change": a permissão do teclado pode ter chegado agora (Preparar o sistema)
             GLib.idle_add(self.register_global_key_device, devnode)
+        if action == "add":
             if properties.get("ID_INPUT_JOYSTICK") == "1":
                 GLib.idle_add(self.register_gamepad, devnode, properties, False)
 
@@ -284,7 +293,8 @@ class ControllerLauncher:
 
     def fastpad_screen_open(self):
         """Há uma tela do FastPad aberta, neste processo ou em outro? O controle é dela."""
-        return self.active_prompt is not None or lock_in_use(prompt_lock_path()) or config_window_is_open()
+        return self.active_prompt is not None or lock_in_use(prompt_lock_path()) or config_window_is_open() \
+            or lock_screen_is_shown()
 
     def toggle_mouse_mode(self, devnode, session):
         """A combinação do modo mouse, na thread do controle. Repetida no mesmo instante, não conta: pelo mesmo controle,
@@ -344,12 +354,13 @@ class ControllerLauncher:
     def run_mouse_action(action):
         """Função do sistema ou comando pedido por um botão no modo mouse; numa thread, para não parar o ponteiro."""
         system = {MINIMIZE: x11_windows.minimize_active_window, MAXIMIZE: x11_windows.toggle_maximize_active_window,
-                  CLOSE_WINDOW: x11_windows.close_active_window}
+                  CLOSE_WINDOW: x11_windows.close_active_window, BRIGHTER: brightness.up, DARKER: brightness.down}
 
         def run():
             if action.kind == "system":
                 if not system[action.value]():
-                    LOG.warning("Mouse mode action %s failed; are xdotool and wmctrl installed?", action.value)
+                    LOG.warning("Mouse mode action %s failed (windows need xdotool and wmctrl; brightness, an "
+                                "adjustable screen)", action.value)
                 return
             try:
                 code = user_tools.run_command(action.value)
@@ -714,12 +725,33 @@ class ControllerLauncher:
         self.stop_mouse_mode()
         LOG.info("Language changed from %s to %s; restarting the service", i18n.current_language(), language)
         os.environ[RESTARTED_FOR_LANGUAGE] = "1"
+        self.stop_lock_screen()                 # o processo novo a abre no idioma novo
         try:
             replace_current_process()
         except OSError:
             os.environ.pop(RESTARTED_FOR_LANGUAGE, None)
             LOG.exception("Could not restart the service; the new language applies at the next start")
         return GLib.SOURCE_REMOVE
+
+    def check_screens(self):
+        """Mantém a tela de bloqueio conforme a opção e copia o fundo, a foto e o volume para a de login quando mudam."""
+        try:
+            config = STORE.load()
+            if self.lock_service is None:
+                self.lock_service = LockService()
+            self.lock_service.keep(config["lock_screen"])
+            wanted = config["login_background"], config["sounds_volume"] if config["sounds_enabled"] else 0
+            signature = login_files.signature(*wanted)
+            if signature != self.published:
+                self.published = signature
+                login_files.publish(*wanted)
+        except Exception:
+            LOG.exception("Could not take care of the login and lock screens")
+        return GLib.SOURCE_CONTINUE
+
+    def stop_lock_screen(self):
+        if self.lock_service is not None:
+            self.lock_service.stop()
 
     def prompt_closed(self, prompt):
         if self.active_prompt is prompt:
@@ -745,6 +777,12 @@ class ControllerLauncher:
             self._decide_open_on_connect(devnode, props, fingerprint, name, True, is_new_physical)
         return GLib.SOURCE_REMOVE
 
+    def raise_prompt(self):
+        """O FastPad foi pedido de novo pelo menu do sistema, com o Launcher aberto por este processo."""
+        if self.active_prompt is not None:
+            self.active_prompt.bring_back()
+        return GLib.SOURCE_CONTINUE
+
     def run(self):
         LOG.info("Monitoring controller connections through udev")
         try:
@@ -761,10 +799,22 @@ class ControllerLauncher:
                   self.open_apps_stop),
         ).start()
         self.watch_mouse_requests()
+        tv_automation = TvAutomation()
+        display_automation = DisplayAutomation(
+            lambda: rules_from_json(STORE.load().get("display_rules")), paused=old_script_active, tv=lambda: tv_automation.view)
+        tv_automation.on_change, tv_automation.awaited = display_automation.wake, display_automation.awaits_tv
+        tv_automation.start()
+        display_automation.start()
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, RAISE_SIGNAL, self.raise_prompt)
         GLib.idle_add(self.scan_existing_gamepads)
         GLib.timeout_add_seconds(LANGUAGE_CHECK_SECONDS, self.check_language)
+        self.check_screens()
+        GLib.timeout_add_seconds(SCREENS_CHECK_SECONDS, self.check_screens)
         LOG.info("udev monitor and controller global shortcut active")
         Gtk.main()
+        self.stop_lock_screen()
+        display_automation.stop()
+        tv_automation.stop()
         self.stop_mouse_mode()
         mouse_mode.withdraw()
         self.open_apps_stop.set()

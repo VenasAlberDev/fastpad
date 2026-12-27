@@ -1,0 +1,49 @@
+#!/bin/sh
+# Entrada do AppImage. Sem argumentos, abre o Launcher e deixa o serviço do monitor pronto.
+#   monitor [opções]    o fastpad-monitor (ex.: monitor --check, monitor --open-launcher)
+#   config [opções]     o fastpad-config
+#   --install-service, --remove-service, --start-service    o serviço da sessão (appimage-service.sh)
+set -eu
+APPDIR="$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd -P)"
+export APPDIR
+LIB="$APPDIR/usr/lib/fastpad"
+
+case "${1:-}" in
+    --install-service|--remove-service|--start-service) exec "$LIB/appimage-service.sh" "${1#--}" ;;
+    monitor) shift; PROGRAM=monitor_main.py ;;
+    config) shift; PROGRAM=config_main.py ;;
+    "") PROGRAM=monitor_main.py
+        set -- --open-launcher
+        # À parte, para não atrasar a janela; antes do ambiente abaixo, que é só do Python do pacote.
+        ( "$LIB/appimage-service.sh" ensure </dev/null >/dev/null 2>&1 & ) ;;
+    *) PROGRAM=config_main.py ;;
+esac
+
+# O que muda aqui vale só para o FastPad: o valor de antes fica em FASTPAD_ORIG_*, e o sitecustomize.py o devolve aos
+# programas que ele abre (Steam, scripts), que não podem receber as bibliotecas do pacote.
+use() {
+    unset "FASTPAD_ORIG_$1"
+    eval "[ -z \"\${$1+x}\" ] || export FASTPAD_ORIG_$1=\"\$$1\""
+    if [ -n "$2" ]; then export "$1=$2"; else unset "$1"; fi
+}
+ARCH_LIB="$APPDIR/usr/lib/x86_64-linux-gnu"
+use PATH "$APPDIR/bin:${PATH:-/usr/local/bin:/usr/bin:/bin}:$APPDIR/usr/bin"
+use LD_LIBRARY_PATH "$ARCH_LIB:$ARCH_LIB/gdk-pixbuf-2.0/2.10.0/loaders:$ARCH_LIB/libcanberra-0.30"
+use LD_PRELOAD ""
+use PYTHONHOME ""
+use PYTHONPATH ""
+use PYTHONNOUSERSITE 1
+use PYTHONDONTWRITEBYTECODE 1
+use GI_TYPELIB_PATH "$ARCH_LIB/girepository-1.0:$APPDIR/usr/lib/girepository-1.0"
+use GDK_PIXBUF_MODULE_FILE "$ARCH_LIB/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+use GSETTINGS_SCHEMA_DIR "$APPDIR/usr/share/glib-2.0/schemas"
+use XDG_DATA_DIRS "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$APPDIR/usr/share"
+# Módulos do GTK e do GIO instalados no sistema são de outra versão da biblioteca.
+use GIO_MODULE_DIR "$ARCH_LIB/empty"
+use GIO_EXTRA_MODULES ""
+use GTK_MODULES ""
+use GTK_PATH ""
+use GTK_EXE_PREFIX "$APPDIR/usr"
+use GTK_IM_MODULE_FILE "$ARCH_LIB/empty/immodules.cache"
+
+exec "$APPDIR/usr/bin/python3" "$LIB/$PROGRAM" "$@"

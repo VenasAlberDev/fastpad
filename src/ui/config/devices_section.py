@@ -328,6 +328,8 @@ class DevicesSectionMixin:
             open_keyboard=self.open_virtual_keyboard,
             on_hint_change=lambda: GLib.idle_add(self.update_table_hint),
             owns_service=owns_service,
+            setup_reason=self.setup_reason,
+            open_setup=lambda item, dialog: self.open_system_setup(only=(item,), parent=dialog),
         )
 
     def open_bluetooth_dialog(self, *_args, direct=False, service=None):

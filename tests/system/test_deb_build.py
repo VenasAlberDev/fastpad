@@ -88,10 +88,11 @@ def test_depends_e_recommends(deb):
     """`python3-cairo` e `python3-dbus` são obrigatórios; janelas, teclado virtual, menu do Mint, `bluez`
     (computadores sem Bluetooth instalam normalmente) e a biblioteca de som são opcionais: `Recommends`."""
     for name in ("python3", "python3-gi", "gir1.2-gtk-3.0", "python3-evdev", "python3-pyudev",
-                 "systemd", "udev", "procps", "python3-cairo", "python3-gi-cairo", "python3-dbus", "libxtst6"):
+                 "systemd", "udev", "procps", "python3-cairo", "python3-gi-cairo", "python3-dbus", "libxtst6",
+                 "gir1.2-lightdm-1"):
         assert name in depends(deb, "Depends"), name
     assert sorted(depends(deb, "Recommends")) == sorted(["xdotool", "wmctrl", "x11-utils", "onboard", "bluez",
-                                                               "gir1.2-cmenu-3.0", "libcanberra0t64"])
+                                                               "gir1.2-cmenu-3.0", "libcanberra0t64", "libxcb-res0"])
     field = subprocess.run(["dpkg-deb", "-f", str(deb), "Recommends"], capture_output=True, text=True, check=True).stdout
     assert "libcanberra0t64 | libcanberra0" in field, "nome novo no Ubuntu 24.04 e no Mint 22; o antigo, antes deles"
 

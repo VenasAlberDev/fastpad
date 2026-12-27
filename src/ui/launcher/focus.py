@@ -22,6 +22,8 @@ class FocusMixin:
         """Keep other processes from receiving this controller while the Launcher is active."""
         return self.reader is not None and self.reader.set_grabbed(enabled and not self.closed)
 
+    warning = None                      # o aviso aberto sobre a tela (`warn`), que fica com o controle
+
     # Instantes (ms, acumulados) das verificações de foco depois do pedido inicial.
     FOCUS_CHECKS_MS = (150, 250, 400, 600, 800)
 
@@ -67,6 +69,12 @@ class FocusMixin:
             self.close_by_shortcut()
             return
         LOG.info("Global shortcut: bringing the Launcher back to focus")
+        self.bring_back()
+
+    def bring_back(self):
+        """De volta ao foco. Com outra janela do FastPad por cima, quem vem para a frente é ela, a pedido de quem chamou."""
+        if self.closed or self.app_editor_active:
+            return
         self.focus_acquired = False
         self.start_focus_acquisition()
 
@@ -181,6 +189,8 @@ class FocusMixin:
         return False
 
     def on_window_focus_out(self, *_args):
+        if self.warning is not None:
+            return False                    # o foco foi para o aviso do próprio Launcher, que precisa do controle
         self.window.set_keep_above(False)   # fora de foco não pode ficar em primeiro plano
         self._release_keyboard()
         started = time.monotonic()

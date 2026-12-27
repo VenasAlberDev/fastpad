@@ -1,4 +1,4 @@
-"""Quando conectar um controle abre o menu (regra em docs/architecture/decisoes.md).
+"""Quando conectar um controle abre o menu (regra em docs/architecture/decisions.md).
 
 Só abre sozinho sem aplicativo do Launcher (nem programa iniciado por ele) em execução e quando os controles
 conectados passam de nenhum para um. O atalho global abre sempre. Cada caso decidido na beta.5 tem um teste.

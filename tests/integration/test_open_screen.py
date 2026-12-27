@@ -19,6 +19,8 @@ sys.path.insert(0, sys.argv[2])
 from system import open_screen
 if sys.argv[3] == "trata":
     signal.signal(open_screen.TOGGLE_SIGNAL, lambda *_: os.write(1, b"sinal\\n"))
+if sys.argv[3] == "volta":
+    signal.signal(open_screen.RAISE_SIGNAL, lambda *_: os.write(1, b"volta\\n"))
 descriptor = os.open(sys.argv[1], os.O_CREAT | os.O_RDWR, 0o600)
 fcntl.flock(descriptor, fcntl.LOCK_EX)
 open_screen.announce(descriptor)
@@ -51,9 +53,18 @@ def test_quem_tem_a_tela_aberta_recebe_o_pedido(owner, tmp_path):
     assert process.poll() is None
 
 
+def test_pedido_de_voltar_ao_foco_nao_se_confunde_com_o_de_fechar(owner, tmp_path):
+    process = owner("volta")
+    assert open_screen.request_toggle(tmp_path / "lock") is False
+    assert open_screen.request_raise(tmp_path / "lock") is True
+    assert process.stdout.readline() == "volta\n"
+    assert process.poll() is None
+
+
 def test_processo_que_nao_trata_o_sinal_nao_e_encerrado(owner, tmp_path):
     process = owner("ignora")
     assert open_screen.request_toggle(tmp_path / "lock") is False
+    assert open_screen.request_raise(tmp_path / "lock") is False
     assert process.poll() is None
 
 

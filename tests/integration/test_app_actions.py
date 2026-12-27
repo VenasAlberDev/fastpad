@@ -21,6 +21,8 @@ APP = {"name": "Jogo", "command": "jogo --tela cheia", "arguments": "'arquivo 1'
 @pytest.fixture
 def started(monkeypatch):
     calls = []
+    for name in ("_launched_at", "_launched"):      # o que um teste abriu não é "ainda abrindo" no seguinte
+        monkeypatch.setattr(app_actions, name, {})
 
     class Child:
         pid = 4242
@@ -31,6 +33,7 @@ def started(monkeypatch):
 
 @pytest.fixture
 def no_window(monkeypatch):
+    monkeypatch.setattr(app_actions, "_launched_at", {})
     monkeypatch.setattr(processes, "application_process_pids", lambda app: [1])
     monkeypatch.setattr(x11_windows, "find_app_window_ids", lambda *a, **k: [])
     monkeypatch.setattr(x11_windows, "activate_window_by_title", lambda title: False)
@@ -59,6 +62,13 @@ def test_bring_to_front_falls_back_to_the_title(started, no_window, monkeypatch)
 def test_bring_to_front_without_window_runs_the_command_again(started, no_window):
     assert app_actions.bring_to_front(APP) is True
     assert started[0][0][0] == "jogo"
+
+
+def test_ainda_abrindo_sem_janela_nao_inicia_outra_copia(started, no_window):
+    """Iniciado por aqui e escolhido de novo no Launcher antes de a janela aparecer."""
+    app_actions.launch(APP)
+    assert app_actions.bring_to_front(APP) is None
+    assert len(started) == 1
 
 
 def test_bring_to_front_stops_when_no_longer_wanted(started, no_window, monkeypatch):

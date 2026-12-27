@@ -10,7 +10,7 @@ from devices.gamepad_group import GamepadGroup
 from devices.gamepad_reader import HAT_AXES
 from devices.identity import ecodes, evdev
 from i18n import _
-from input.gamepad import PadShortcut
+from input.gamepad import PadShortcut, leading_axis
 from input.keyboard import key_label
 from input.mouse import HAT_BUTTONS
 from input.sounds import navigation_event
@@ -109,6 +109,8 @@ class NavigationMixin:
             LOG.info("Global shortcut ignored: key or button capture")
         elif self.closed_by_shortcut:
             LOG.debug("Global shortcut ignored: the window is already closing")
+        elif self.any_window_active() and getattr(self.active_window(), "busy", False):
+            LOG.info("Global shortcut ignored: an installation is in progress")      # fecharia sozinha ao terminar, sem o resultado
         elif self.any_window_active():
             LOG.info("Global shortcut: closing the settings window and going back to the Launcher")
             self.closed_by_shortcut = True
@@ -117,6 +119,12 @@ class NavigationMixin:
             LOG.info("Global shortcut: bringing the settings window back to focus")
             self.bring_to_front(self.active_window())
         return GLib.SOURCE_CONTINUE         # é também o tratador do sinal enviado pelo monitor
+
+    def bring_back(self):
+        """O FastPad foi pedido de novo pelo menu do sistema, com esta janela aberta."""
+        if not self.closed_by_shortcut:
+            self.bring_to_front(self.active_window())
+        return GLib.SOURCE_CONTINUE
 
     def _toggle_from_pad(self):
         self.toggle_by_shortcut()
@@ -534,7 +542,8 @@ class NavigationMixin:
                 if abs(event.normalized) > 0.075:
                     self.hide_pointer_from_controller()
                     GLib.idle_add(self.set_header_controls_visible, False)
-            elif event.code != ecodes.ABS_RX and event.transition in (-1, 1):
+            elif (event.code != ecodes.ABS_RX and event.transition in (-1, 1) and leading_axis(
+                    event.code, {**(self.nav_reader.axis_values() if self.nav_reader else {}), event.code: event.normalized})):
                 # Movimento deliberado do analógico também é "usar o controle".
                 self.hide_pointer_from_controller()
                 names = ("left", "right") if event.code == ecodes.ABS_X else ("up", "down")

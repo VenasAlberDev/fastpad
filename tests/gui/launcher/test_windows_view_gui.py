@@ -69,14 +69,15 @@ class WindowsView(WindowsViewCase):
     def test_ida_e_volta_entre_as_abas_guarda_a_janela_escolhida(self):
         dialog = self.open("Um", "Dois")
         self.key("Down")
-        for _step in range(2):
+        for _step in range(3):
             self.key("Page_Down")
         self.settled("programs")
         dialog.input_tracker.note_gamepad()                     # refaz as legendas e as dicas dos botões que houver
         dialog.input_tracker.note_keyboard()
         self.key("Page_Up")
         self.settled("picker")
-        self.key("Page_Up")
+        for _step in range(2):
+            self.key("Page_Up")
         self.settled("windows")
         self.assertEqual(self.selected(), "Um")
 

@@ -88,5 +88,5 @@ class Identity(unittest.TestCase):
         desktop = (ROOT / "debian/usr/share/applications/fastpad-config.desktop").read_text(encoding="utf-8")
         match = re.search(r"^StartupWMClass=(\S+)", desktop, re.M)
         self.assertIsNotNone(match, "falta StartupWMClass no .desktop: o painel não agrupa a janela no ícone")
-        self.assertEqual(match.group(1).lower(), app_identity.PROGRAM_CONFIG)
+        self.assertEqual(match.group(1).lower(), app_identity.PROGRAM_MONITOR)
         self.assertEqual(re.search(r"^Icon=(\S+)", desktop, re.M).group(1), app_identity.ICON_NAME)

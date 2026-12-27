@@ -16,6 +16,7 @@ from ui.common import theme  # noqa: E402
 from ui.components.button import Button  # noqa: E402
 from ui.components.check_option import CheckOption  # noqa: E402
 from ui.components.dropdown import Dropdown  # noqa: E402
+from ui.components.info_button import InfoButton  # noqa: E402
 from ui.components.section import Section  # noqa: E402
 from ui.components.slider import Slider  # noqa: E402
 from ui.components.switch import Switch  # noqa: E402
@@ -41,6 +42,7 @@ COMPONENTS = {                                  # nome: (widget, classes de esti
     "opção": (CheckOption, ()),
     "chave deslizante": (Switch, ()),
     "controle deslizante": (Slider, ()),
+    "informação": (InfoButton, ()),
 }
 
 
@@ -57,7 +59,7 @@ def gallery(request):
     (window.get_content_area() if isinstance(window, Gtk.Dialog) else window).add(box)
     found = {}
     for name, (kind, classes) in COMPONENTS.items():
-        widget = found[name] = (Slider(100, 25, 300) if kind is Slider else kind() if kind in (TextField, Dropdown)
+        widget = found[name] = (Slider(100, 25, 300) if kind is Slider else kind() if kind in (TextField, Dropdown, InfoButton)
                                 else kind(label=name))
         for style_class in classes:
             widget.get_style_context().add_class(style_class)
@@ -138,6 +140,7 @@ MEASURES = {
     "função": (38, (5, 9, 5, 9)),
     "barra de título": (30, (0, 0, 0, 0)),
     "lista suspensa": (42, (7, 14, 7, 14)),
+    "informação": (42, (7, 14, 7, 14)),
     "item da lista": (38, (6, 10, 6, 10)),
     "opção": (44, (7, 10, 7, 10)),
     "chave deslizante": (42, (7, 14, 7, 14)),
@@ -411,6 +414,8 @@ MAY_CHANGE = {
     ".app-dropdown image": "a seta da lista suspensa: sem a moldura do tema; não recebe foco",
     "popover.app-dropdown-popover": "moldura do menu; não recebe foco",
     "popover.app-dropdown-popover > contents": "idem",
+    "popover.info-popover": "moldura da explicação; não recebe foco",
+    "popover.info-popover > contents": "idem",
 }
 NOT_VARIATIONS = {".settings-section", ".settings-content", ".settings-scroll",      # seção e página são tipos próprios
                   "treeview.view", "scrollbar.vertical", "scrollbar.vertical slider",

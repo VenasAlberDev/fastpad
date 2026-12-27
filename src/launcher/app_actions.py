@@ -64,11 +64,13 @@ def open_or_bring_to_front(app):
     if not processes.is_application_running(app):
         launch(app)
         return True
+    return bring_to_front(app)
+
+
+def _is_starting(app):
+    """Iniciado por aqui há pouco: pode ainda não ter mostrado a janela."""
     launched = _launched_at.get((app.get("command"), app.get("arguments")))
-    starting = launched is not None and time.monotonic() - launched < STARTING_SECONDS
-    if bring_to_front(app, relaunch=not starting):
-        return True
-    return None if starting else False
+    return launched is not None and time.monotonic() - launched < STARTING_SECONDS
 
 
 def running_indices(apps):
@@ -83,12 +85,12 @@ def running_indices(apps):
     return running
 
 
-def bring_to_front(app, relaunch=True, wanted=lambda: True):
-    """Ativa a janela do aplicativo já aberto, em vez de iniciar outro; False se não conseguiu.
+def bring_to_front(app, wanted=lambda: True):
+    """Ativa a janela do aplicativo já aberto, em vez de iniciar outro; False se não conseguiu, None se ainda está abrindo.
 
     Procura também pela classe e pelo PID: a Steam em Big Picture tem o título "Steam", não
     "Steam (Big Picture)". Sem janela encontrada, relança o comando: um aplicativo de instância única
-    repassa a ativação ao processo que já existe. `relaunch=False` deixa de fazer isso.
+    repassa a ativação ao processo que já existe. Um que ainda está abrindo não é relançado: seria outra cópia.
     `wanted()`: se ainda o querem, conferido antes de cada passo que muda a tela; False se deixaram de querer.
     """
     name = str(app.get("name", "")).strip()
@@ -108,11 +110,11 @@ def bring_to_front(app, relaunch=True, wanted=lambda: True):
     if x11_windows.activate_window_by_title(name):
         LOG.info("Existing window activated: %s", name)
         return True
-    if not relaunch:
-        LOG.info("%s is still opening; nothing to activate", name)
-        return False
     if not wanted():
         return False
+    if _is_starting(app):
+        LOG.info("%s is still opening; nothing to activate", name)
+        return None
     try:
         _popen(_argv(app))
     except (OSError, ValueError) as exc:

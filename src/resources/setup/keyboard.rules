@@ -1,0 +1,3 @@
+# FastPad, "Prepare the system": the active local user's session may read the keyboards, for the global keyboard shortcuts.
+# Same rule as 70-fastpad-keyboard.rules, from the Debian package, in a file of its own: neither removes the other's.
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"

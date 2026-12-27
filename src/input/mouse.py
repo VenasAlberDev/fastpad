@@ -14,7 +14,7 @@ from input.gamepad import normalize_pad_combo
 
 ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ, ABS_GAS, ABS_BRAKE = 0, 1, 2, 3, 4, 5, 9, 10
 HAT_BUTTONS = {16: (546, 547), 17: (544, 545)}      # direcional por eixo: (negativo, positivo) como botões
-LT, RT, L3, R3, B, X, Y, HOME = 312, 313, 317, 318, 305, 307, 308, 316
+LT, RT, L3, R3, A, B, X, Y, HOME = 312, 313, 317, 318, 304, 305, 307, 308, 316
 LEFT, RIGHT = 546, 547
 LB, RB, SELECT, START = 310, 311, 314, 315
 
@@ -50,15 +50,15 @@ MUTE, VOLUME_DOWN, VOLUME_UP, NEXT_TRACK, PLAY_PAUSE, PREVIOUS_TRACK = MEDIA_ACT
 ENTER, BACKSPACE, DELETE, ESCAPE, TAB, SPACE = (Action("keys", (code,)) for code in (28, 14, 111, 1, 15, 57))
 COPY, PASTE, CUT, SELECT_ALL, UNDO = (Action("keys", (29, code)) for code in (46, 47, 45, 30, 44))     # Ctrl + C, V, X, A, Z
 
-MINIMIZE, MAXIMIZE, CLOSE_WINDOW, NEXT_WINDOW, PREVIOUS_WINDOW = SYSTEM_ACTIONS = (
-    "minimize", "maximize", "close", "next_window", "previous_window")
+MINIMIZE, MAXIMIZE, CLOSE_WINDOW, NEXT_WINDOW, PREVIOUS_WINDOW, BRIGHTER, DARKER = SYSTEM_ACTIONS = (
+    "minimize", "maximize", "close", "next_window", "previous_window", "brightness_up", "brightness_down")
 # Trocar de janela é Alt+Tab, com o Alt segurado entre um aperto e o outro (`devices/mouse_session.py`)
 ALT_KEY = 56
 SWITCH_KEYS = {NEXT_WINDOW: (15,), PREVIOUS_WINDOW: (42, 15)}       # Tab; Shift+Tab
 MOUSE_BUTTONS = (LEFT_CLICK, MIDDLE_CLICK, RIGHT_CLICK, BACK, FORWARD)
 # Os botões que podem receber uma função, na ordem da tela. O HOME, que começa os atalhos, só age solto sozinho e não entra em
 # combinação de regra.
-ASSIGNABLE = (RT, LT, RB, LB, 304, B, X, Y, LEFT, RIGHT, 544, 545, L3, R3, SELECT, START, HOME)
+ASSIGNABLE = (RT, LT, RB, LB, A, B, X, Y, LEFT, RIGHT, 544, 545, L3, R3, SELECT, START, HOME)
 DEFAULT_ACTIONS = {
     RT: Action("button", LEFT_CLICK),
     LT: Action("button", RIGHT_CLICK),
@@ -70,6 +70,7 @@ DEFAULT_ACTIONS = {
     LB: Action("system", PREVIOUS_WINDOW),
     SELECT: COPY,
     START: PASTE,
+    A: ENTER,
     X: BACKSPACE,
     B: UNDO,
     Y: ENTER,
@@ -92,7 +93,7 @@ class Rule(NamedTuple):
         return self.program.casefold() == program.casefold() and self.title.casefold() in title.casefold()
 
 
-DEFAULT_RULES = (Rule("firefox", "YouTube", {(LB, 304): PLAY_PAUSE}),)
+DEFAULT_RULES = (Rule("firefox", "YouTube", {(LB, A): PLAY_PAUSE}),)
 
 
 class MouseSettings(NamedTuple):
@@ -156,13 +157,14 @@ def actions_from_json(raw) -> dict:
 def with_new_defaults(raw):
     """Mapa gravado por uma versão sem X, B e Y nas funções iniciais (até a 1.1.1). Se ele ainda é o inicial de então, ninguém
     o personalizou: vale o de agora. Outro mapa fica como está."""
-    before = {code: action for code, action in DEFAULT_ACTIONS.items() if code not in (X, B, Y, HOME)}
+    before = {code: action for code, action in DEFAULT_ACTIONS.items() if code not in (A, X, B, Y, HOME)}
     return actions_to_json(DEFAULT_ACTIONS) if actions_from_json(raw) == before else raw
 
 
-def with_home(raw):
-    """Mapa gravado antes de o HOME poder ter função (formato 15): recebe a inicial. O vazio fica vazio."""
-    return {**actions_to_json({HOME: DEFAULT_ACTIONS[HOME]}), **raw} if isinstance(raw, dict) and raw else raw
+def with_default(raw, code):
+    """Mapa gravado antes de o botão ter função inicial (HOME no formato 16, A no 17): recebe-a, se não tiver outra. O vazio
+    fica vazio."""
+    return {**actions_to_json({code: DEFAULT_ACTIONS[code]}), **raw} if isinstance(raw, dict) and raw else raw
 
 
 def _actions(raw) -> dict:

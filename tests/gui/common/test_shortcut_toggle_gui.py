@@ -209,6 +209,14 @@ class ConfigToggle(ConfigCase):
         self.assertTrue(self.closed())
         self.assertEqual(opened, [True])
 
+    def test_nao_fecha_durante_uma_instalacao(self):
+        editor = self.open()
+        with mock.patch.object(editor, "any_window_active", return_value=True), \
+                mock.patch.object(editor, "active_window", return_value=mock.Mock(busy=True)):
+            editor.toggle_by_shortcut()
+        gui_support.pump(200)
+        self.assertTrue(self.alive and not editor.closed_by_shortcut)
+
     def shortcut_inside(self, editor, open_dialog):
         """Abre um diálogo pelo caminho real (roda o próprio laço) e manda o atalho de dentro dele."""
         seen = []
@@ -468,6 +476,17 @@ class RealProcesses(unittest.TestCase):
     def test_launcher_avulso(self):
         process = self.start("monitor_main", "--open-launcher")
         self.assertEqual(self.toggle_until_closed(process, paths.prompt_lock_path()), 0)
+
+    def test_abrir_pelo_menu_com_uma_tela_aberta_a_traz_de_volta_sem_fechar(self):
+        for lock, arguments in ((paths.prompt_lock_path(), ("monitor_main", "--open-launcher")),
+                                (paths.config_window_lock_path(), ("config_main",))):
+            with self.subTest(arguments[0]):
+                process = self.start(*arguments)
+                self.assertTrue(gui_support.pump_until(lambda: open_screen.request_raise(lock), 12000), "nunca anunciou a tela")
+                self.assertEqual(self.start("monitor_main", "--open-launcher").wait(12), 0)
+                self.assertIsNone(process.poll(), "a tela aberta não fecha")
+                process.kill()
+                process.wait()
 
     def test_configuracoes(self):
         process = self.start("config_main")

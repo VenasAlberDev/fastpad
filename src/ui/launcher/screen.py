@@ -131,4 +131,62 @@ class WindowsScreen(Screen):
         return self.launcher.windows_hint_text("windows")
 
 
-SCREENS: tuple = (WindowsScreen, QuickMenu, ProgramsScreen)      # na ordem da barra; o Launcher abre no menu rápido, onde ele estiver
+class UsageScreen(Screen):
+    """O uso do sistema (usage.py). Mede apenas enquanto a aba está à vista."""
+    id, icon, mode = "usage", "power-profile-performance", "usage"
+
+    def title(self):
+        return _("System usage")
+
+    def build(self):
+        return self.launcher.build_usage()
+
+    def set_focused(self, focused):
+        _set_away(self.launcher.usage_view, not focused)
+
+    def shown(self):
+        self.launcher.show_usage_tab()
+
+    def hidden(self):
+        self.launcher.leave_usage()
+
+    def move(self, direction):
+        return self.launcher.move_in_usage(direction) or direction != "up"
+
+    def perform(self, action):
+        return self.launcher.usage_action(action)
+
+    def hint(self, _mode):
+        return self.launcher.usage_hint_text()
+
+
+class LevelsScreen(Screen):
+    """O brilho, o som e os monitores (levels.py). Lê o sistema apenas enquanto a aba está à vista."""
+    id, icon, mode = "levels", "video-display", "levels"
+
+    def title(self):
+        return _("Screen and sound")
+
+    def build(self):
+        return self.launcher.build_levels()
+
+    def set_focused(self, focused):
+        _set_away(self.launcher.levels_view, not focused)
+
+    def shown(self):
+        self.launcher.show_levels_tab()
+
+    def hidden(self):
+        self.launcher.leave_levels()
+
+    def move(self, direction):
+        return self.launcher.move_in_levels(direction) or direction != "up"
+
+    def perform(self, action):
+        return self.launcher.levels_action(action)
+
+    def hint(self, _mode):
+        return self.launcher.levels_hint_text()
+
+
+SCREENS: tuple = (WindowsScreen, LevelsScreen, QuickMenu, ProgramsScreen, UsageScreen)      # na ordem da barra; o Launcher abre no menu rápido, onde ele estiver

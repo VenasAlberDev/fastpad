@@ -138,11 +138,17 @@ def test_so_documentacao_nao_roda_nada(index):
     assert not chosen.full and not chosen.no_gui and not chosen.gui
 
 
-def test_documento_publico_roda_o_teste_dos_idiomas(index):
-    chosen = st.select(["docs/user/referencia.md", "docs/features/sons.en.md"], "affected", index)
-    assert not chosen.full and names(chosen.no_gui) == {"test_public_docs_languages.py"} and not chosen.gui
-    chosen = st.select(["CHANGELOG.en.md"], "affected", index)
-    assert not chosen.full and "test_public_docs_languages.py" in names(chosen.no_gui)
+def test_documento_em_uso_roda_o_teste_dos_links(index):
+    chosen = st.select(["docs/user/reference.md", "docs/features/x.md", "docs/working/workflow.md"], "affected", index)
+    assert not chosen.full and names(chosen.no_gui) == {"test_docs_links.py"} and not chosen.gui
+    chosen = st.select(["CHANGELOG.md"], "affected", index)
+    assert not chosen.full and "test_docs_links.py" in names(chosen.no_gui)
+
+
+def test_documento_dos_problemas_roda_tambem_a_conferencia_das_contas(index):
+    guard = {"test_problem_guard.py"} if (Path(st.__file__).parents[1] / "docs/problems").is_dir() else set()
+    for path in ("docs/problems/x.md", "docs/todo/x.md", "docs/architecture/overview.md"):
+        assert names(st.select([path], "affected", index).no_gui) == {"test_docs_links.py"} | guard
 
 
 def test_texto_citado_por_teste_roda_esse_teste(index):

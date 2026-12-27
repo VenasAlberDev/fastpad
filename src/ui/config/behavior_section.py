@@ -1,4 +1,4 @@
-"""Seção "Comportamento": opções gerais, pasta de logs e idioma."""
+"""Seção "Comportamento": opções gerais, pasta de logs idioma e preparar o sistema."""
 from __future__ import annotations
 
 import paths
@@ -54,10 +54,14 @@ class BehaviorSectionMixin:
         for widget in self.behavior_widgets:
             self.behavior_section.pack_start(widget, False, False, 0)
 
-        # Última linha: só o botão da pasta de logs.
+        # Última linha: a pasta de logs e preparar o sistema.
         logs_row = Gtk.Box(spacing=UI_GAP_S)
         self.open_logs_button = Button(_("Open logs folder"), self.open_logs_folder, size=(190, 44))
         logs_row.pack_start(self.open_logs_button, False, False, 0)
+        self.system_setup_button = Button(
+            _("Prepare the system"), self.open_system_setup, size=(190, 44),
+            tooltip=_("Installs what some features need outside FastPad, or undoes it"))
+        logs_row.pack_start(self.system_setup_button, False, False, 0)
         self.behavior_section.pack_start(logs_row, False, False, 0)
         root.pack_start(self.behavior_section, False, False, 0)
 

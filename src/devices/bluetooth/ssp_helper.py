@@ -20,6 +20,7 @@ from __future__ import annotations
 import ctypes
 import logging
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -59,6 +60,11 @@ BTMGMT_TIMEOUT_S = 1
 BTMGMT_KILL_AFTER_S = 5
 # Código de saída de `disable`: o serviço saiu, mas algum adaptador não voltou ao padrão.
 EXIT_NOT_RESTORED = 3
+# Cópia do root deste módulo, para o AppImage e o código-fonte, cujos arquivos o usuário pode mudar. Quem a cria e a remove
+# é "Preparar o sistema" (`system/system_setup.py`, `resources/setup/setup.sh`).
+ROOT_COPY = Path("/opt/fastpad-bluetooth")
+COPIED_FILES = ("devices/__init__.py", "devices/bluetooth/__init__.py", "devices/bluetooth/rules.py",
+                "devices/bluetooth/ssp_helper.py")
 
 BLUEZ_BUS_NAME = "org.bluez"
 DBUS_BUS_NAME = "org.freedesktop.DBus"
@@ -93,6 +99,44 @@ def only_root_can_change(script: Path) -> bool:
         return False
 
 
+def root_copy_state(copy: Path = ROOT_COPY) -> str:
+    """"missing", "outdated" (de outra versão do FastPad) ou "current"."""
+    source = helper_script_path().parents[2]
+    try:
+        if not (copy / COPIED_FILES[-1]).is_file():
+            return "missing"
+        same = all((copy / name).read_bytes() == (source / name).read_bytes() for name in COPIED_FILES)
+    except OSError:
+        return "outdated"
+    return "current" if same else "outdated"
+
+
+def unit_helper(unit_path: Path | str) -> Path | None:
+    """O módulo que o serviço instalado roda, lido da unidade."""
+    try:
+        text = Path(unit_path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    found = re.search(r'^ExecStart="[^"]*" "([^"]*)" daemon$', text, re.MULTILINE)
+    return Path(found.group(1)) if found else None
+
+
+def privileged_helper(enabled: bool, *, copy: Path = ROOT_COPY, unit_path: Path | str = DEFAULT_UNIT_PATH) -> Path | None:
+    """O módulo que o `pkexec` pode rodar: este, se só o root o muda; senão a cópia do root. None se é preciso preparar o
+    sistema antes. Para desligar serve também o que o serviço já usa, mesmo de outra versão."""
+    own = helper_script_path()
+    if only_root_can_change(own):
+        return own
+    helper = copy / COPIED_FILES[-1]
+    if root_copy_state(copy) == "current" and only_root_can_change(helper):
+        return helper
+    if not enabled:
+        helper = unit_helper(unit_path)
+        if helper is not None and only_root_can_change(helper):
+            return helper
+    return None
+
+
 def set_ssp_workaround_privileged(
     enabled: bool,
     *,
@@ -101,7 +145,7 @@ def set_ssp_workaround_privileged(
     runner: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> tuple[bool, ErrorCode | None, str]:
     """Ativa ou desativa o serviço de sistema pedindo autorização única ao Polkit (`pkexec`)."""
-    script = Path(helper_path) if helper_path is not None else helper_script_path()
+    script = Path(helper_path) if helper_path is not None else privileged_helper(enabled) or helper_script_path()
     action = "enable" if enabled else "disable"
     try:
         result = runner(

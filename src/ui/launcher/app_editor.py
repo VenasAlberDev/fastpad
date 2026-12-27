@@ -1,10 +1,11 @@
-"""O configurador aberto a partir do Launcher: configurações, editor de um iniciador e janela Bluetooth."""
+"""O configurador aberto a partir do Launcher: configurações, editor de um iniciador, janela Bluetooth e Preparar o sistema."""
 from __future__ import annotations
 
 import logging
 
 from config.store import STORE
-from system import instance
+from launcher.rules import TAB_MODES
+from system import instance, system_setup
 from system.sounds import PLAYER
 from ui.gtk import Gdk, GLib
 
@@ -31,6 +32,15 @@ class AppEditorMixin:
             PLAYER.play("error")
             print(f"FastPad: could not open the settings: {exc}", flush=True)
 
+    def offer_system_setup(self):
+        """Na primeira vez que o Launcher do AppImage abre com algo faltando no sistema, Preparar o sistema vem por cima. Quem a
+        marca como oferecida é ela mesma, ao abrir."""
+        if self.closed or self.app_editor_active or self.mode not in TAB_MODES or not system_setup.should_offer():
+            return GLib.SOURCE_REMOVE
+        LOG.info("Something is missing in the system: opening Prepare the system over the Launcher")
+        self.open_over_launcher(instance.setup_command(self.input_tracker.mode, self.device_path))
+        return GLib.SOURCE_REMOVE
+
     def stop_app_editor(self):
         """Fecha o editor do iniciador (sem salvar) e espera o processo soltar o lock do configurador."""
         process = self.app_editor_process
@@ -55,7 +65,7 @@ class AppEditorMixin:
             instance.config_command(self.input_tracker.mode, device_path, edit_app_index=index))
 
     def open_over_launcher(self, command):
-        """Abre o configurador (editor de um iniciador ou Bluetooth) por cima desta janela, que o espera fechar."""
+        """Abre o configurador (editor de um iniciador, Bluetooth ou Preparar o sistema) por cima desta janela, que o espera fechar."""
         try:
             self.app_editor_process = instance.start(command)
         except OSError as exc:

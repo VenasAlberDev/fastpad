@@ -67,6 +67,8 @@ class BluetoothMixin:
         """Abre a janela Bluetooth por cima, com o Launcher aberto embaixo, como o editor de um iniciador."""
         if self.closed or self.mode not in TAB_MODES or self.app_editor_active:
             return
+        if self.changing_displays:           # "Manter?" ficaria embaixo da janela
+            return
         device_path = self.device_path
         LOG.info("Opening the Bluetooth window without closing the Launcher; controller=%s", device_path)
         self.open_over_launcher(instance.bluetooth_command(self.input_tracker.mode, device_path))

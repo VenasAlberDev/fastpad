@@ -13,14 +13,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from paths import config_window_lock_path, prompt_lock_path
-from system.open_screen import lock_in_use, withdraw
+from paths import config_window_lock_path, lock_screen_lock_path, lock_screen_shown_path, prompt_lock_path
+from system.open_screen import lock_in_use, request_raise, withdraw
 
 LOG = logging.getLogger("fastpad")
 
 MONITOR_EXECUTABLE = "fastpad-monitor"
 CONFIG_EXECUTABLE = "fastpad-config"
 BLUETOOTH_OPTION = "--bluetooth"
+SETUP_OPTION = "--system-setup"
 EXIT_LAUNCHER_ALREADY_OPEN = 3
 
 _config_lock_fd = None
@@ -49,6 +50,11 @@ def config_command(input_mode, device_path=None, edit_app_index=None):
 def bluetooth_command(input_mode, device_path=None):
     """Linha de comando que abre direto a janela de dispositivos Bluetooth."""
     return _command(CONFIG_EXECUTABLE, input_mode, device_path, BLUETOOTH_OPTION)
+
+
+def setup_command(input_mode, device_path=None):
+    """Linha de comando que abre direto a janela Preparar o sistema."""
+    return _command(CONFIG_EXECUTABLE, input_mode, device_path, SETUP_OPTION)
 
 
 # Variável de ambiente que o serviço deixa para o processo que o substitui ao trocar o idioma; o novo a apaga na partida.
@@ -104,6 +110,11 @@ def config_window_is_open():
     return lock_in_use(config_window_lock_path())
 
 
+def raise_open_screen():
+    """Traz para a frente a tela do FastPad já aberta: a do configurador, que fica por cima, ou o Launcher."""
+    return request_raise(config_window_lock_path()) or request_raise(prompt_lock_path())
+
+
 def acquire_prompt_lock(lock_path=None):
     """Acquire exclusive prompt lock unless the settings window is open."""
     if config_window_is_open():
@@ -115,6 +126,30 @@ def acquire_prompt_lock(lock_path=None):
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
         withdraw(descriptor)
+        return descriptor
+    except BlockingIOError:
+        os.close(descriptor)
+        return None
+
+
+def lock_screen_lock():
+    """Só uma tela de bloqueio por sessão: o descritor da trava, que dura o processo, ou None se já houver outra."""
+    return _hold(lock_screen_lock_path())
+
+
+def hold_lock_screen_shown():
+    """A tela de bloqueio à vista, até `release_prompt_lock`: enquanto isso o modo mouse lhe cede o controle."""
+    return _hold(lock_screen_shown_path())
+
+
+def lock_screen_is_shown():
+    return lock_in_use(lock_screen_shown_path())
+
+
+def _hold(path):
+    descriptor = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return descriptor
     except BlockingIOError:
         os.close(descriptor)

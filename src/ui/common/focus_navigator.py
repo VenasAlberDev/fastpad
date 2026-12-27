@@ -67,7 +67,7 @@ class FocusNavigator:
 
     def __init__(self, focus):
         self.focus = focus
-        self.trail = []         # (de, direção, para) dos movimentos para cima/baixo: voltar refaz o caminho
+        self.trail = spatial.Trail()
 
     @staticmethod
     def current(window, items):
@@ -96,19 +96,17 @@ class FocusNavigator:
         vertical = direction in ("up", "down")
         if vertical and isinstance(here, Gtk.TreeView) and self._move_in_table(here, direction):
             return
+        target = self.trail.back(here, direction, layout[0])
         if not vertical:
-            self.trail = []
             entry = self._row_entry(here, layout[0])
             if entry is not None:
                 self.focus(entry, 0)
                 return
-        target = self._way_back(here, direction, layout[0])
         if target is None:
             target = self.neighbor(window, here, direction, layout)
             if target is None:
                 return
-            if vertical:
-                self.trail.append((here, direction, target))
+            self.trail.went(here, direction, target)
         self.focus(target, self._row_on_arrival(target, here, direction))
 
     def tab(self, window, forward=True):
@@ -149,18 +147,3 @@ class FocusNavigator:
             return False
         self.focus(table, row + step)
         return True
-
-    def _way_back(self, here, direction, items):
-        """De onde se veio, se o movimento desfaz o último; senão None."""
-        if not self.trail or self.trail[-1][2] is not here:
-            self.trail = []         # o foco mudou por fora (mouse, outra janela)
-            return None
-        origin, came, _here = self.trail[-1]
-        if spatial.OPPOSITE[direction] != came or origin not in items:
-            return None
-        (area, there), (here_area, place) = items[origin], items[here]
-        if area == here_area and (there.center_y < place.center_y) != (direction == "up"):
-            self.trail = []         # a linha mudou de lugar (tabela de categorias): voltar iria para o outro lado
-            return None
-        self.trail.pop()
-        return origin

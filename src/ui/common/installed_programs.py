@@ -12,12 +12,13 @@ MENU_FILE = "cinnamon-applications.menu"
 
 
 def read_installed_programs(visible_only=False):
-    """(nome, executável, ícone ou None) de cada programa; `visible_only` deixa só os que o menu mostra."""
+    """(nome, executável, ícone ou None, identificador, classe das janelas) de cada programa; `visible_only` deixa só os que o menu mostra."""
     from gi.repository import Gio
     for info in Gio.AppInfo.get_all():
         if visible_only and not info.should_show():
             continue
-        yield info.get_name(), info.get_executable(), info.get_icon()
+        yield (info.get_name(), info.get_executable(), info.get_icon(), (info.get_id() or "").removesuffix(".desktop"),
+               info.get_startup_wm_class())
 
 
 def _split(command_line):

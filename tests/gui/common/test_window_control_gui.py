@@ -1,4 +1,5 @@
 """Listar e comandar janelas de outros programas (`system/window_control.py`), com um gerenciador de janelas real."""
+import os
 import unittest
 
 import gui_support
@@ -6,6 +7,7 @@ import gui_support
 gui_support.bootstrap()
 
 import window_support  # noqa: E402
+from system import processes  # noqa: E402
 from system.window_control import WindowControl  # noqa: E402
 from ui.gtk import Gtk  # noqa: E402
 
@@ -48,6 +50,16 @@ class Control(unittest.TestCase):
         self.assertTrue(wait(lambda: [w.title for w in self.control.windows()] == ["Primeira", "Segunda"]),
                         [w for w in self.control.windows()])
         self.assertEqual(self.see("Primeira").program, "Programa-de-teste")
+
+    def test_o_servidor_diz_de_que_processo_e_a_janela(self):
+        child, xid = window_support.open_window(self.control, "Dono")
+        self.addCleanup(child.stop)
+        table = processes.process_table()
+        self.assertIn(table[self.control.process_of(xid)][0], (os.getpid(), child.pid))
+        self.assertIsNone(self.control.process_of(0x7FFFFFF))
+        self.control._resources = None              # sem a libxcb-res
+        self.addCleanup(self.control._bind)
+        self.assertIsNone(self.control.process_of(xid))
 
     def test_minimizar_vai_para_o_fim_e_ativar_a_traz_de_volta(self):
         self.open("Fica")

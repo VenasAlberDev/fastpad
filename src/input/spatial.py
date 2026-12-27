@@ -1,13 +1,14 @@
 """Quem é o vizinho de cada item numa tela, pela posição: as regras da navegação, sem GTK.
 
 Regra única para controle e teclado: esquerda/direita andam entre itens lado a lado; cima/baixo vão para a
-linha mais próxima naquele sentido. Nas pontas não dá a volta. Toda tela usa isto por `ui/common/focus_navigator.py`.
+linha mais próxima naquele sentido. Nas pontas não dá a volta, a não ser em quem pede (`around`, no teclado da senha). Toda tela usa isto por `ui/common/focus_navigator.py`.
 """
 from __future__ import annotations
 
 from typing import NamedTuple
 
 DIRECTIONS = ("up", "down", "left", "right")
+TIE = 4        # px: diferença de distância que é só arredondamento do tamanho de cada item
 OPPOSITE = {"up": "down", "down": "up", "left": "right", "right": "left"}
 
 
@@ -64,15 +65,20 @@ def next_row(rects, here, direction):
     return sorted(row, key=lambda key: rects[key].x)
 
 
-def _pick(rects, row, here):
-    """Da linha, o de centro mais próximo. Quem cobre a linha inteira (campo largo, tabela) entra pelo começo."""
+def _pick(rects, row, here, direction):
+    """Da linha, o de centro mais próximo. Quem cobre a linha inteira (campo largo, tabela) entra pelo começo.
+
+    Bem no meio de dois, descer vai ao da direita e subir ao da esquerda: em linhas deslocadas em meio item, como as de
+    um teclado, cada um desce para o seu e subir volta a ele."""
     if not row:
         return None
     left = min(rects[key].x for key in row)
     right = max(rects[key].x + rects[key].width for key in row)
     if here.x <= left and here.x + here.width >= right:
         return row[0]
-    return min(row, key=lambda key: abs(rects[key].center_x - here.center_x))
+    away = {key: abs(rects[key].center_x - here.center_x) for key in row}
+    nearest = [key for key in row if away[key] - min(away.values()) <= TIE]
+    return nearest[-1 if direction == "down" else 0]
 
 
 def neighbor(rects, current, direction):
@@ -83,7 +89,46 @@ def neighbor(rects, current, direction):
     others = {key: rect for key, rect in rects.items() if key != current}
     if direction in ("left", "right"):
         return _sideways(others, here, -1 if direction == "left" else 1)
-    return _pick(others, next_row(others, here, direction), here)
+    return _pick(others, next_row(others, here, direction), here, direction)
+
+
+def around(rects, current, direction):
+    """Como `neighbor` para os lados, mas sem sair da linha: depois da última tecla vem a primeira."""
+    here = rects[current]
+    row = {key: rect for key, rect in rects.items() if same_row(rect, here)}
+    return neighbor(row, current, direction) or (min if direction == "right" else max)(row, key=lambda key: row[key].x)
+
+
+class Trail:
+    """Os movimentos para cima e para baixo de uma tela: voltar refaz o caminho, mesmo que o vizinho calculado seja outro.
+
+    `items`, como em `find`: {chave: (região ou None, Rect)}.
+    """
+
+    def __init__(self):
+        self.steps = []         # (de, direção, para)
+
+    def back(self, here, direction, items):
+        """De onde se veio, se o movimento desfaz o último; senão None."""
+        if direction not in ("up", "down"):
+            self.steps = []
+            return None
+        if not self.steps or self.steps[-1][2] != here:
+            self.steps = []     # o foco mudou por fora (mouse, outra janela)
+            return None
+        origin, came, _here = self.steps[-1]
+        if OPPOSITE[direction] != came or origin not in items:
+            return None
+        (area, there), (here_area, place) = items[origin], items[here]
+        if area == here_area and (there.center_y < place.center_y) != (direction == "up"):
+            self.steps = []     # a linha mudou de lugar (tabela de categorias): voltar iria para o outro lado
+            return None
+        self.steps.pop()
+        return origin
+
+    def went(self, here, direction, target):
+        if direction in ("up", "down"):
+            self.steps.append((here, direction, target))
 
 
 def _enter(members, areas, area, here, direction):
@@ -96,7 +141,7 @@ def _enter(members, areas, area, here, direction):
             edge = (min(rect.y for rect in inside.values()) - 2 if direction == "down"
                     else max(rect.y + rect.height for rect in inside.values()) + 1)
             here = here._replace(y=edge, height=1)
-            area = _pick(inside, next_row(inside, here, direction), here)
+            area = _pick(inside, next_row(inside, here, direction), here, direction)
         else:
             area = (_sideways(inside, here, -1 if direction == "left" else 1)
                     or min(inside, key=lambda key: abs(inside[key].center_y - here.center_y)))

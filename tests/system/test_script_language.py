@@ -164,11 +164,12 @@ def test_start_service_do_pacote_no_idioma_do_sistema(tmp_path, language, expect
     assert expected in output, output
 
 
-@pytest.mark.parametrize("name", ["usr/share/applications/fastpad-config.desktop",
-                                  "etc/xdg/autostart/fastpad-autostart.desktop"])
-def test_atalhos_do_pacote_em_ingles_com_traducao(name):
+@pytest.mark.parametrize("name, translated", [       # o nome no menu é a marca, igual nos dois idiomas
+    ("usr/share/applications/fastpad-config.desktop", ("GenericName", "Comment")),
+    ("etc/xdg/autostart/fastpad-autostart.desktop", ("Name", "Comment"))])
+def test_atalhos_do_pacote_em_ingles_com_traducao(name, translated):
     keys = dict(line.split("=", 1) for line in (ROOT / "debian" / name).read_text(encoding="utf-8").splitlines()
                 if "=" in line)
-    for key in ("Name", "Comment"):
+    for key in translated:
         assert_english(keys[key])
         assert keys[f"{key}[pt_BR]"] != keys[key]

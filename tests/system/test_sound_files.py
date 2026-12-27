@@ -63,3 +63,8 @@ def test_descer_soa_como_subir_e_ligar_difere_de_desligar():
     sound = {event: (paths.sounds_dir() / f"{event}.ogg").read_bytes() for event in sounds.EVENTS}
     assert sound["navigate_down"] == sound["navigate_up"] and sound["item_down"] == sound["item_up"]
     assert sound["switch_on"] != sound["switch_off"]
+
+
+def test_as_teclas_especiais_do_login_soam_todas_diferentes():
+    names = ("click", "erase", "reveal_on", "reveal_off", "page", "shift_on", "shift_lock", "shift_off")
+    assert len({(paths.sounds_dir() / f"{name}.ogg").read_bytes() for name in names}) == len(names)

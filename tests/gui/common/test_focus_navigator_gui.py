@@ -13,13 +13,18 @@ import gui_support
 
 HOME = gui_support.bootstrap()
 
+import setup_support  # noqa: E402
+
 from bluetooth_support import FakeBluetoothTransport, isolated_service  # noqa: E402
 from config_support import sample_config  # noqa: E402
+from display_support import FakeDisplayService, FakeTvService, laptop_only, tv  # noqa: E402
+from system.displays.autorandr import Profile  # noqa: E402
 from input.mouse import Action  # noqa: E402
 from input.spatial import DIRECTIONS, Rect  # noqa: E402
+from system.system_setup import LOGIN  # noqa: E402
 from spatial_support import complaint, in_rows, reachable, scattered  # noqa: E402
 from ui.common.focus_navigator import FocusNavigator, read_layout  # noqa: E402
-from ui.config import devices_section, icon_picker  # noqa: E402
+from ui.config import devices_section, displays_section, icon_picker  # noqa: E402
 from ui.config import window as cg  # noqa: E402
 from ui.config.file_picker import FilePicker  # noqa: E402
 from ui.config.onscreen_keyboard import OnScreenKeyboard  # noqa: E402
@@ -222,6 +227,30 @@ class Telas(unittest.TestCase):
     def test_teclado_virtual(self):
         self.assert_all_reachable(self.use(OnScreenKeyboard(self.e.win, Gtk.Entry())))
 
+    def test_preparar_o_sistema(self):
+        with mock.patch.dict("os.environ", FASTPAD_SYSTEM_ROOT=str(setup_support.bare_system(HOME / "falta"))):
+            self.assertGreaterEqual(len(self.assert_all_reachable(self.use(
+                self.e.build_system_setup(only=(LOGIN,))))), 4)     # as três escolhas e Fechar
+            dialog = self.e.build_system_setup()
+            dialog.command_label.set_text("comando")
+            dialog.fallback.show()
+            dialog.undo_button.show()
+            items = self.assert_all_reachable(self.use(dialog))
+        for item in (*dialog.checks.values(), dialog.undo_button, dialog.copy_button, *dialog.buttons):
+            self.assertIn(item, items)
+
+    def test_avisos_do_que_falta(self):
+        with mock.patch.dict("os.environ", FASTPAD_SYSTEM_ROOT=str(setup_support.bare_system(HOME / "falta"))):
+            self.e.refresh_setup_state()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        service = isolated_service(FakeBluetoothTransport(), Path(folder.name))
+        for dialog, button in (
+                (self.e.build_bluetooth_dialog(service), lambda opened: opened.bluez_notice.button),
+                (self.e.build_remap_dialog("keyboard"), lambda _opened: self.e.remap_shortcut_notice.button)):
+            items = self.assert_all_reachable(self.use(dialog))
+            self.assertIn(button(dialog), items)
+
     def test_bluetooth(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -235,6 +264,21 @@ class Telas(unittest.TestCase):
                      dialog.ssp_switch,
                      *dialog.buttons):
             self.assertIn(item, items)
+
+    def test_monitores(self):
+        service = FakeDisplayService(laptop_only(tv()), profiles=[Profile("notebook", True, True)])
+        lg = FakeTvService(paired=True)
+        with mock.patch.object(displays_section, "DisplayService", lambda _call_soon: service), \
+                mock.patch.object(displays_section, "TvService", lambda _call_soon: lg):
+            page = cg.Editor()
+        self.addCleanup(page.win.destroy)
+        gui_support.wait_shown(page.win)
+        section = page.displays_section
+        items, automation = self.assert_all_reachable(page.win), section.automation
+        for item in (section.tv.pair_button, section.tv.input_dropdown, section.tv.switch, automation.event_dropdown,
+                     automation.script_field, automation.browse_button, section.scale_switch, section.scale_info):
+            self.assertIn(item, items)
+        self.assertNotIn(automation.unload_button, items)
 
     def test_grade_de_icones_grande_sem_demora(self):
         """600 programas: um passo não pode ser percebido. O limite folgado é para a máquina carregada."""
@@ -258,9 +302,10 @@ class Telas(unittest.TestCase):
         return {"ajuda": e.help_button, "apps": e.view, **{f"app{n}": b for n, b in enumerate(e.action_buttons)}, "inicial": e.default_combo,
                 **{f"olho{n}": row.eye for n, row in enumerate(e.category_table.rows)}, "editar": e.category_table.rows[1].edit,
                 "tirar": e.category_table.rows[1].remove, "mais": e.category_table.add_button,
-                **{f"opção{n}": b for n, b in enumerate(e.behavior_widgets)}, "logs": e.open_logs_button,
+                **{f"opção{n}": b for n, b in enumerate(e.behavior_widgets)}, "logs": e.open_logs_button, "preparar": e.system_setup_button,
                 "idioma": e.language_combo,
                 "tocar": e.sounds_enabled, "volume": e.sounds_volume,
+                "bloqueio": e.lock_screen, "fundo": e.background_button,
                 "controles": e.device_view, "remover": e.remove_device_button, "bluetooth": e.bluetooth_button,
                 "funcoes": e.mouse_buttons_button, "combinacao": e.mouse_combo_button, "ponteiro": e.mouse_pointer_speed,
                 "rolagem": e.mouse_scroll_speed, "remapear": e.remap_button,
@@ -284,10 +329,13 @@ class Telas(unittest.TestCase):
         opção1             opção0             opção2             ""        ""
         opção2             opção1             opção3             ""        ""
         opção3             opção2             logs               ""        ""
-        logs               opção3             tocar              ""        ""
+        logs               opção3             tocar              ""        preparar
+        preparar           opção3             tocar              logs      ""
         tocar              logs               volume             ""        ""
-        volume             tocar              controles          ""        ""
-        controles          volume             remover            remover   remover
+        volume             tocar              bloqueio           ""        ""
+        bloqueio           volume             fundo              ""        ""
+        fundo              bloqueio           controles          ""        ""
+        controles          fundo              remover            remover   remover
         remover            controles          funcoes            ""        bluetooth
         bluetooth          controles          funcoes            remover   ""
         funcoes            bluetooth          combinacao         ""        ""
@@ -316,7 +364,7 @@ class Telas(unittest.TestCase):
                 continue
             name, *targets = line.split()
             for direction, target in zip(DIRECTIONS, targets):
-                self.e.focus_navigator.trail = []
+                self.e.focus_navigator.trail.steps = []
                 self.e._focus(names[name])
                 self.e.navigate_focus(direction)
                 expected = names[name if target == '""' else target]

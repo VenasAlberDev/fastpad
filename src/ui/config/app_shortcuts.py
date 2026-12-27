@@ -7,6 +7,7 @@ from input import app_shortcuts, keyboard as keyboard_mapping
 from input.mouse import TOGGLE_COMBO
 from launcher.rules import global_shortcut_home_codes
 from system.desktop import shortcuts as key_shortcuts
+from system.system_setup import SHORTCUT
 from ui.common.button_labels import friendly_button_label
 from ui.components.shortcut_field import ShortcutField
 from ui.gtk import Gdk, GLib
@@ -151,6 +152,9 @@ class AppShortcutsMixin:
                 _("Keyboard shortcut") if keyboard else _("Controller shortcut"),
                 self.app_keys_text(draft["keys"]) if keyboard else self.app_buttons_text(draft["buttons"]),
                 can_clear=bool(draft[shown()]), warning=_("Warning: {message}").format(message=conflict) if conflict else "")
+            reason = self.setup_reason(SHORTCUT) if keyboard else None
+            field.choose.set_sensitive(reason is None)
+            notice.show_reason(reason)
 
         def capture(_button):
             (self._begin_keyboard_capture if shown() == "keys" else self._begin_button_capture)(APP_ACTION)
@@ -160,10 +164,12 @@ class AppShortcutsMixin:
             refresh()
 
         field = ShortcutField(capture, clear)
+        notice = self.setup_notice(SHORTCUT, lambda: self.active_app_dialog)
+        field.pack_start(notice, False, False, 0)
         draft["refresh"] = refresh
         draft["parts"] = {"title": field.title, "choose": field.choose, "clear": field.clear, "warning": field.warning}
         refresh()
-        return field, draft, [field.choose, field.clear]
+        return field, draft, [field.choose, field.clear, notice.button]
 
     def refresh_app_shortcut(self):
         """O modo de entrada mudou: o iniciador aberto passa a mostrar o outro atalho."""

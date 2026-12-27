@@ -43,9 +43,9 @@ def run_diagnostics():
     try:
         import dbus
         assert dbus.Interface is not None
-        print(_("[OK] python3-dbus available (Bluetooth window)."))
+        print(_("[OK] python3-dbus available (Bluetooth, monitors and power menu)."))
     except Exception:
-        print(_("[WARNING] python3-dbus is not installed: the Bluetooth window will not work."))
+        print(_("[WARNING] python3-dbus is not installed: the Bluetooth window, the monitors and the power menu will not work."))
 
     if library_available():
         print(_("[OK] libcanberra available (sounds)."))
